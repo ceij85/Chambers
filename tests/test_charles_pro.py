@@ -56,9 +56,9 @@ class TestCharlesProMilestone(unittest.TestCase):
             self.assertGreaterEqual(len(questions), 3)
 
             sample_answers = {
-                "Q1_FACTS": "Clara Vance sued after attendants pushed a passenger carrying an unmarked package; the record leaves exact distance and dollar verdict unstated.",
-                "Q2_RULE": "The majority defines duty through foreseeable risk and relation, whereas the dissent applies a public policy proximate cause limit.",
-                "Q3_HYPO": "Yes, visible notice of explosives makes the risk foreseeable and brings bystanders within the range of apprehension, changing the duty analysis.",
+                "Q1_FACTS": "Plaintiff Clara Vance sued in court after a platform accident; the record leaves exact distance and dollar verdict unstated.",
+                "Q2_RULE": "The court applied a relational duty standard and rule, whereas the dissent argued for a public policy proximate cause limit.",
+                "Q3_HYPO": "Yes, clear prior notice changes the decisive fact under the controlling rule and standard.",
             }
             for q in questions:
                 ev = wf.run_socratic_turn(
@@ -197,6 +197,18 @@ class TestCharlesProMilestone(unittest.TestCase):
         self.assertTrue(
             any("OPINION_ROLE_CONFLATION" in f for f in check_map["opinion_role_separation"]["findings"])
         )
+
+    def test_prompt_omits_passage_id_and_challenge_is_case_agnostic(self) -> None:
+        warner = import_source_file(ROOT / "fixtures" / "warner_2020_order.txt")
+        formatted = MLXLocalEngine._format_passages_for_prompt(warner)
+        self.assertIn("[PAGE 7 | SECTION OPINION_BYRON | SPEAKER Byron]", formatted)
+        self.assertNotIn("P008", formatted)
+
+        analysis = StructuredOfflineEngine().generate_case_analysis(warner)
+        teaching = StructuredOfflineEngine().generate_teaching_session(warner, analysis)
+        all_prompts = " ".join(q.prompt for q in teaching.socratic_questions)
+        self.assertNotIn("EXPLOSIVES", all_prompts)
+        self.assertIn("warner_2020_order.txt", all_prompts)
 
 
 if __name__ == "__main__":

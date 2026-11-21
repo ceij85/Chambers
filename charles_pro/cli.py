@@ -95,6 +95,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         _print_banner(f"DO — Case Analysis ({analysis.engine_used})")
         print(f"Source: {analysis.case_title} (SHA-256: {analysis.source_sha256[:12]}...)")
         print(f"Verification Gate: {report.overall_status} ({report.citations_verified_count}/{report.citations_total_count} citations verified)")
+        for chk in report.checks:
+            if not chk["passed"]:
+                print(f"  [!] {chk['check']} ({chk['status']}): {'; '.join(chk['findings'])}")
         for key in ("issue", "rule", "application", "conclusion"):
             print(f"\n[{key.upper()}]\n{analysis.irac.get(key, '')}")
 

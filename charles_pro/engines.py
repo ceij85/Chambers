@@ -169,11 +169,15 @@ class MLXLocalEngine:
             )
         return proc.stdout
 
-    def generate_case_analysis(self, source: PinnedSource) -> CaseAnalysis:
-        passages_block = "\n".join(
-            f"[{p.passage_id} | page={p.page} | section={p.section} | speaker={p.speaker}] {p.text}"
+    @staticmethod
+    def _format_passages_for_prompt(source: PinnedSource) -> str:
+        return "\n".join(
+            f"[PAGE {p.page} | SECTION {p.section} | SPEAKER {p.speaker}] {p.text}"
             for p in source.passages
         )
+
+    def generate_case_analysis(self, source: PinnedSource) -> CaseAnalysis:
+        passages_block = self._format_passages_for_prompt(source)
         prompt = (
             "Analyze ONLY the supplied source passages below. Return ONLY valid JSON with keys:\n"
             "  irac: {issue, rule, application, conclusion} (each complete sentences, no truncation)\n"
@@ -181,7 +185,8 @@ class MLXLocalEngine:
             "  inferences: [legal inferences clearly labeled as inferences]\n"
             "  uncertainties: [facts not established by the source or requiring verification]\n"
             "  citations: [{quote, claimed_page, claimed_section, claimed_speaker, supporting_point}]\n"
-            "    (every quote MUST be an exact verbatim substring from the passages below)\n"
+            "    (every quote MUST be an exact verbatim substring from the passages below, "
+            "and claimed_page MUST be the exact integer immediately after 'PAGE ')\n"
             "  external_citations: [plain reporter citation strings ONLY, e.g. \"312 Ill. App. 2d 101\", never objects]\n\n"
             "CRITICAL LEGAL ACCURACY RULES:\n"
             "- Strictly separate majority reasoning from dissenting reasoning and reporter notes.\n"
@@ -219,8 +224,55 @@ class MLXLocalEngine:
     def generate_teaching_session(
         self, source: PinnedSource, analysis: CaseAnalysis
     ) -> TeachingSession:
-        # Reuse deterministic structure enriched by local model explanation
-        return StructuredOfflineEngine().generate_teaching_session(source, analysis)
+        fallback = StructuredOfflineEngine().generate_teaching_session(source, analysis)
+        first_page = analysis.citations[0].claimed_page if analysis.citations else source.passages[0].page
+        first_sec = analysis.citations[0].claimed_section if analysis.citations else source.passages[0].section
+        prompt = (
+            "You are Charles conducting a Teach + Socratic Challenge session strictly grounded in this case.\n"
+            "Return ONLY valid JSON with keys:\n"
+            "  overview: short 2-sentence British-scholar overview of what this opinion turns on\n"
+            "  controlling_principles: [3 concise doctrinal takeaways strictly from this case]\n"
+            "  socratic_questions: [\n"
+            "    {question_id: \"Q1_FACTS\", stage: \"FACTS\", prompt, expected_concepts: [4-6 lowercase keywords], anchor_page, anchor_section, model_guidance},\n"
+            "    {question_id: \"Q2_RULE\", stage: \"RULE\", prompt, expected_concepts: [4-6 lowercase keywords], anchor_page, anchor_section, model_guidance},\n"
+            "    {question_id: \"Q3_HYPO\", stage: \"HYPOTHETICAL\", prompt, expected_concepts: [4-6 lowercase keywords], anchor_page, anchor_section, model_guidance}\n"
+            "  ]\n"
+            "Tailor every question—especially Q3_HYPO—strictly to THIS case's actual facts and legal rule.\n\n"
+            f"CASE TITLE: {source.title}\n"
+            f"ISSUE: {analysis.irac.get('issue', '')}\n"
+            f"RULE: {analysis.irac.get('rule', '')}\n"
+            f"APPLICATION: {analysis.irac.get('application', '')}\n"
+            f"CONCLUSION: {analysis.irac.get('conclusion', '')}\n"
+            f"UNCERTAINTIES: {'; '.join(analysis.uncertainties)}\n"
+        )
+        try:
+            raw = self._run_mlx(prompt, max_tokens=1100)
+            data = _extract_json_block(raw)
+            questions = [
+                SocraticQuestion(
+                    question_id=str(q.get("question_id", f"Q{idx}")),
+                    stage=str(q.get("stage", "RULE")),
+                    prompt=str(q["prompt"]),
+                    expected_concepts=[str(k).lower() for k in q.get("expected_concepts", [])] or ["rule", "fact"],
+                    anchor_page=int(q.get("anchor_page", first_page)),
+                    anchor_section=str(q.get("anchor_section", first_sec)),
+                    model_guidance=str(q.get("model_guidance", "")),
+                )
+                for idx, q in enumerate(data.get("socratic_questions", []), start=1)
+                if q.get("prompt")
+            ]
+            if len(questions) < 2:
+                return fallback
+            return TeachingSession(
+                session_id=f"teach_{source.source_id}",
+                overview=str(data.get("overview") or fallback.overview),
+                controlling_principles=[str(p) for p in data.get("controlling_principles", [])] or fallback.controlling_principles,
+                source_walkthrough=fallback.source_walkthrough,
+                uncertainties_to_verify=list(analysis.uncertainties),
+                socratic_questions=questions,
+            )
+        except Exception:
+            return fallback
 
     def evaluate_socratic_answer(
         self,
@@ -332,9 +384,9 @@ class StructuredOfflineEngine:
             for c in analysis.citations
         ]
         principles = [
-            "Separate procedural posture and reporter headnotes from binding judicial reasoning.",
-            "Anchor every doctrinal proposition to an exact page and speaker before outlining.",
-            "Distinguish threshold duty limits from proximate-cause policy limits when briefing tort opinions.",
+            "Separate procedural posture, reporter notes, and party arguments from the court's binding holding.",
+            "Anchor every doctrinal rule and quotation to its exact page and speaker before outlining.",
+            "Flag open record limits and subsequent-history checks explicitly rather than assuming unstated facts.",
         ]
 
         first_cite = analysis.citations[0] if analysis.citations else None
@@ -352,43 +404,43 @@ class StructuredOfflineEngine:
                     f"Right then—setting your notes aside for a moment, what are the material facts "
                     f"and procedural posture in {source.title}, and what key fact does the record leave unstated?"
                 ),
-                expected_concepts=["fact", "record", "plaintiff", "package", "duty", "unstated"],
+                expected_concepts=["fact", "record", "plaintiff", "court", "unstated"],
                 anchor_page=p1,
                 anchor_section=s1,
                 model_guidance=(
-                    "A strong cold-call answer states the exact parties, the triggering conduct from "
-                    f"p. {p1}, and candidly flags any detail not established in the text."
+                    "A strong cold-call answer identifies the exact parties, procedural posture from "
+                    f"p. {p1}, and candidly flags any detail not established in the record."
                 ),
             ),
             SocraticQuestion(
                 question_id="Q2_RULE",
                 stage="RULE",
                 prompt=(
-                    f"How does the controlling opinion define the boundary of liability here, and how "
-                    f"does that differ from the competing view in the text?"
+                    f"What controlling legal standard did the court apply in {source.title}, "
+                    f"and what threshold element or distinction drove the disposition?"
                 ),
-                expected_concepts=["duty", "risk", "foreseeable", "relation", "proximate", "policy"],
+                expected_concepts=["standard", "rule", "duty", "policy", "court"],
                 anchor_page=p2,
                 anchor_section=s2,
                 model_guidance=(
-                    f"Contrast the majority's relational-duty threshold against any dissenting "
-                    f"proximate-cause/policy framework, anchoring each to its proper speaker (p. {p2})."
+                    f"State the governing legal test from p. {p2} ({s2}) and explain why the "
+                    "decisive element was or was not satisfied on these facts."
                 ),
             ),
             SocraticQuestion(
                 question_id="Q3_HYPO",
                 stage="HYPOTHETICAL",
                 prompt=(
-                    "Now let's test the boundary: suppose the package had been clearly labeled 'EXPLOSIVES' "
-                    "in bold red lettering before the guard intervened. Would the majority's duty analysis change, "
-                    "and why?"
+                    f"Now let's test the boundary of {source.title}: if the decisive fact that "
+                    f"defeated the claim on p. {p2} were reversed (for instance, clear prior notice, "
+                    "direct party control, or proven bad faith), would the court's disposition change, and why?"
                 ),
-                expected_concepts=["foreseeable", "notice", "risk", "duty", "apprehension", "change"],
+                expected_concepts=["notice", "change", "rule", "standard", "fact"],
                 anchor_page=p2,
                 anchor_section=s2,
                 model_guidance=(
-                    "Visible notice of an explosive hazard brings distant bystanders within the range "
-                    "of foreseeable apprehension, shifting the majority's threshold duty inquiry."
+                    "Identify which threshold element flips under the altered fact, and note whether "
+                    "the court would then have to reach an issue it previously left undecided."
                 ),
             ),
         ]
