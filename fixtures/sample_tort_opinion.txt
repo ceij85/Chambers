@@ -1,0 +1,17 @@
+=== SECTION: REPORTER | SPEAKER: Reporter ===
+[p. 101]
+Vance v. Midland Rail Transit Co., 312 Ill. App. 2d 101 (2024).
+Plaintiff Clara Vance sued Midland Rail Transit Co. for negligence after a station platform accident. A jury returned a verdict for plaintiff, the intermediate appellate panel affirmed by a divided vote, and the high court granted review. Reversed, and complaint dismissed.
+Note: The supplied reporter excerpt does not state the dollar amount of the jury verdict or the exact measured distance between the train door and the fallen luggage rack.
+
+=== SECTION: MAJORITY_ELLIS | SPEAKER: Ellis ===
+[p. 102]
+Two commuters sprinted toward a departing commuter car. One stepped inside safely; the second carried an unmarked cardboard parcel wrapped in brown paper and lost his balance on the step. An attendant inside the vestibule reached out to steady him while a second attendant on the platform pushed his shoulder from behind, knocking the parcel onto the track bed.
+[p. 103]
+The parcel contained commercial pyrotechnic cartridges that detonated on impact, rattling an overhead luggage sign several yards down the platform so that it fell and injured Clara Vance. Nothing on the exterior of the brown paper parcel gave reasonable notice of explosives.
+[p. 104]
+Negligence is a relational obligation defined by the risk reasonably apparent to ordinary vigilance. Conduct that may be careless toward the carrier of an unmarked parcel does not create an actionable duty toward a distant commuter outside the foreseeable zone of apprehension. Because no duty to Vance was breached, we need not decide whether extraordinary consequences would be recoverable once a duty to the plaintiff is established.
+
+=== SECTION: DISSENT_MERCER | SPEAKER: Mercer ===
+[p. 105]
+Every actor owes a general duty to the public at large to refrain from unreasonable acts that threaten the safety of others. Liability should be bounded not by a narrow relational duty cutoff, but by proximate cause guided by directness, substantial-factor causation, and practical public policy. Because the detonation directly shook the platform fixture in a continuous sequence, I cannot hold as a matter of law that Vance's injury was too remote, and I would affirm.

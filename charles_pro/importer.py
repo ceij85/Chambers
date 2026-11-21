@@ -1,0 +1,247 @@
+"""Fail-closed importer and passage extractor for judicial opinions and academic texts."""
+
+from __future__ import annotations
+
+import hashlib
+import re
+import unicodedata
+from pathlib import Path
+from typing import Dict, List, Optional
+
+from .models import PinnedSource, SourcePassage
+
+_QUOTE_MAP = str.maketrans(
+    {
+        "\u2018": "'",
+        "\u2019": "'",
+        "\u201c": '"',
+        "\u201d": '"',
+        "\u2013": "-",
+        "\u2014": "--",
+    }
+)
+
+CITATION_RE = re.compile(
+    r"\b\d+\s+(?:N\.?\s*Y\.?(?:\s*S\.?|\s*2d|\s*3d)?|U\.?\s*S\.?|"
+    r"S\.?\s*Ct\.?|F\.?(?:\s*2d|\s*3d|\s*4th)?|F\.?\s*Supp\.?(?:\s*2d|\s*3d)?|"
+    r"N\.?\s*E\.?(?:\s*2d)?|A\.?\s*L\.?\s*R\.?|App\.?\s*Div\.?)\s+\d+\b"
+)
+
+_SECTION_BANNER_RE = re.compile(
+    r"^===\s*SECTION:\s*([A-Za-z0-9_]+)\s*\|\s*SPEAKER:\s*([A-Za-z0-9_.\- ]+?)\s*===$"
+)
+_PAGE_TAG_RE = re.compile(r"\[(?:PDF\s+)?p\.\s*(\d+)\]", re.I)
+_MD_REPORTER_PAGE_RE = re.compile(
+    r"^##\s+\d+\s+[A-Za-z.]+\s+(\d+)\s*[^\w\n]\s*scan\s+page\s+(\d+)$", re.I
+)
+_MD_OPINION_HEADING_RE = re.compile(
+    r"^###\s+([A-Za-z]+)\s*[^\w\n]\s*(opinion of the court|dissent|concurrence)$", re.I
+)
+_REPORTER_SUBHEADINGS = {
+    "caption and editorial headnotes",
+    "reporter's vote summary, procedural history and counsel",
+    "vote and reported judgment",
+}
+
+
+def normalize_text(text: str) -> str:
+    """Normalize Unicode punctuation and whitespace without altering wording."""
+    cleaned = unicodedata.normalize("NFC", text).translate(_QUOTE_MAP)
+    return re.sub(r"\s+", " ", cleaned).strip()
+
+
+def extract_citations(text: str) -> List[str]:
+    """Extract legal reporter citations appearing verbatim in text."""
+    return sorted({normalize_text(m.group(0)) for m in CITATION_RE.finditer(text)})
+
+
+def compute_sha256(path: Path) -> str:
+    """Return lowercase SHA-256 hex digest of a file's raw bytes."""
+    return hashlib.sha256(path.read_bytes()).hexdigest().lower()
+
+
+def import_source_file(
+    path: Path,
+    expected_sha256: Optional[str] = None,
+    title: Optional[str] = None,
+) -> PinnedSource:
+    """Import a judicial opinion or supplied academic text; fail closed on missing/tampered input."""
+    if not path.exists() or not path.is_file():
+        raise FileNotFoundError(f"Source file not found: {path}")
+
+    raw_bytes = path.read_bytes()
+    if not raw_bytes.strip():
+        raise ValueError(f"Source file is empty: {path}")
+
+    actual_sha = hashlib.sha256(raw_bytes).hexdigest().lower()
+    if expected_sha256 is not None and actual_sha != expected_sha256.strip().lower():
+        raise ValueError(
+            f"SOURCE_SHA256_MISMATCH: expected {expected_sha256.strip().lower()}, got {actual_sha}"
+        )
+
+    raw_text = raw_bytes.decode("utf-8-sig")
+    passages = parse_passages(raw_text)
+    if not passages:
+        raise ValueError("No readable passages could be extracted from the supplied source.")
+
+    return PinnedSource(
+        source_id=path.stem,
+        title=title or path.name,
+        source_path=str(path.resolve()),
+        sha256=actual_sha,
+        passages=passages,
+        allowed_citations=extract_citations(raw_text),
+        raw_text=raw_text,
+    )
+
+
+def parse_passages(raw_text: str) -> List[SourcePassage]:
+    """Parse reviewed reporter Markdown, structured [p. N] text, or plain academic text."""
+    if any(_MD_REPORTER_PAGE_RE.fullmatch(line.strip()) for line in raw_text.splitlines()):
+        return _parse_reporter_markdown(raw_text)
+    if _SECTION_BANNER_RE.search(raw_text) or _PAGE_TAG_RE.search(raw_text):
+        return _parse_tagged_transcript(raw_text)
+    return _parse_plain_academic_text(raw_text)
+
+
+def _parse_reporter_markdown(raw_text: str) -> List[SourcePassage]:
+    passages: List[SourcePassage] = []
+    current_page: Optional[int] = None
+    current_section: Optional[str] = None
+    current_speaker: Optional[str] = None
+    current_sub = ""
+    idx = 0
+
+    for block in re.split(r"(?:\r?\n){2,}", raw_text):
+        p = block.strip()
+        if not p:
+            continue
+        m_page = _MD_REPORTER_PAGE_RE.fullmatch(p)
+        if m_page:
+            current_page = int(m_page.group(1))
+            current_section = None
+            current_speaker = None
+            current_sub = ""
+            continue
+        m_op = _MD_OPINION_HEADING_RE.fullmatch(p)
+        if m_op:
+            judge = m_op.group(1).title()
+            role = m_op.group(2).lower()
+            prefix = "MAJORITY" if "opinion" in role else role.upper()
+            current_section = f"{prefix}_{judge.upper()}"
+            current_speaker = judge
+            current_sub = f"{judge} ({role})"
+            continue
+        if p.startswith("### "):
+            norm_h = normalize_text(p[4:]).lower()
+            if norm_h in _REPORTER_SUBHEADINGS:
+                current_section = "REPORTER"
+                current_speaker = "Reporter"
+                current_sub = normalize_text(p[4:])
+                continue
+        if current_page is not None and current_section and current_speaker:
+            idx += 1
+            passages.append(
+                SourcePassage(
+                    passage_id=f"P{idx:03d}-p{current_page}",
+                    page=current_page,
+                    section=current_section,
+                    speaker=current_speaker,
+                    text=normalize_text(p),
+                    subsection=current_sub,
+                )
+            )
+    return passages
+
+
+def _parse_tagged_transcript(raw_text: str) -> List[SourcePassage]:
+    passages: List[SourcePassage] = []
+    section = "BODY"
+    speaker = "Court"
+    page = 1
+    buf: List[str] = []
+    idx = 0
+
+    def flush() -> None:
+        nonlocal buf, idx
+        joined = normalize_text(" ".join(buf))
+        if joined:
+            idx += 1
+            passages.append(
+                SourcePassage(
+                    passage_id=f"P{idx:03d}-p{page}",
+                    page=page,
+                    section=section,
+                    speaker=speaker,
+                    text=joined,
+                )
+            )
+        buf = []
+
+    for line in raw_text.splitlines():
+        stripped = line.strip()
+        if not stripped:
+            continue
+        m_sec = _SECTION_BANNER_RE.match(stripped)
+        if m_sec:
+            flush()
+            section = m_sec.group(1).strip()
+            speaker = m_sec.group(2).strip()
+            continue
+        parts = _PAGE_TAG_RE.split(stripped)
+        if len(parts) == 1:
+            buf.append(stripped)
+        else:
+            if parts[0].strip():
+                buf.append(parts[0].strip())
+            for i in range(1, len(parts), 2):
+                flush()
+                page = int(parts[i])
+                following = parts[i + 1].strip() if i + 1 < len(parts) else ""
+                if following:
+                    buf.append(following)
+    flush()
+    return passages
+
+
+def _parse_plain_academic_text(raw_text: str) -> List[SourcePassage]:
+    passages: List[SourcePassage] = []
+    for i, block in enumerate(re.split(r"(?:\r?\n){2,}", raw_text), start=1):
+        cleaned = normalize_text(block)
+        if cleaned:
+            passages.append(
+                SourcePassage(
+                    passage_id=f"P{i:03d}-p1",
+                    page=1,
+                    section="ACADEMIC_TEXT",
+                    speaker="Author",
+                    text=cleaned,
+                )
+            )
+    return passages
+
+
+def extract_key_passages(source: PinnedSource, limit: int = 8) -> List[SourcePassage]:
+    """Deterministically select representative passages across all sections/speakers."""
+    selected: List[SourcePassage] = []
+    seen_ids = set()
+    by_section: Dict[str, List[SourcePassage]] = {}
+    for p in source.passages:
+        by_section.setdefault(p.section, []).append(p)
+
+    depth = 0
+    while len(selected) < limit:
+        added_this_round = False
+        for sec_passages in by_section.values():
+            if depth < len(sec_passages):
+                cand = sec_passages[depth]
+                if cand.passage_id not in seen_ids:
+                    selected.append(cand)
+                    seen_ids.add(cand.passage_id)
+                    added_this_round = True
+                    if len(selected) >= limit:
+                        break
+        if not added_this_round:
+            break
+        depth += 1
+    return selected

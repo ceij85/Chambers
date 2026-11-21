@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""Offline unit and end-to-end tests for Charles Pro (zero external dependencies)."""
+
+from __future__ import annotations
+
+import dataclasses
+import tempfile
+import unittest
+from pathlib import Path
+
+from charles_pro.engines import MLXLocalEngine, StructuredOfflineEngine
+from charles_pro.importer import compute_sha256, import_source_file
+from charles_pro.models import CitationClaim, CoursePolicyMode
+from charles_pro.verifier import verify_analysis
+from charles_pro.workflow import CharlesProWorkflow, PolicyViolationError
+
+ROOT = Path(__file__).resolve().parents[1]
+FIXTURE = ROOT / "fixtures" / "sample_tort_opinion.txt"
+
+
+class TestCharlesProMilestone(unittest.TestCase):
+    def test_end_to_end_seven_step_workflow_and_deferred_learning(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            store_dir = Path(tmp) / "sessions"
+            wf = CharlesProWorkflow(store_dir=store_dir, engine=StructuredOfflineEngine())
+            expected_sha = compute_sha256(FIXTURE)
+
+            result = wf.run_do_and_teach(
+                source_path=FIXTURE,
+                course_name="1L Fall Torts",
+                policy_mode=CoursePolicyMode.STUDY_ONLY,
+                expected_sha256=expected_sha,
+            )
+
+            report = result["verification"]
+            self.assertEqual(report.overall_status, "PASS_DETERMINISTIC_PENDING_HUMAN_REVIEW")
+            self.assertTrue(report.source_pinned)
+            self.assertGreaterEqual(report.citations_verified_count, 3)
+            self.assertEqual(report.citations_verified_count, report.citations_total_count)
+            self.assertGreaterEqual(len(report.human_review_queue), 3)
+
+            # Epistemic separation: facts, inferences, uncertainties
+            analysis = result["analysis"]
+            self.assertTrue(analysis.verified_facts)
+            self.assertTrue(analysis.inferences)
+            self.assertTrue(analysis.uncertainties)
+
+            # Deferred Learning persistence
+            saved_records = wf.store.list_records()
+            self.assertEqual(len(saved_records), 1)
+            self.assertFalse(saved_records[0]["review_completed"])
+
+            # Interactive Socratic Challenge across all generated questions
+            pinned = result["pinned_source"]
+            questions = result["teaching_session"].socratic_questions
+            self.assertGreaterEqual(len(questions), 3)
+
+            sample_answers = {
+                "Q1_FACTS": "Clara Vance sued after attendants pushed a passenger carrying an unmarked package; the record leaves exact distance and dollar verdict unstated.",
+                "Q2_RULE": "The majority defines duty through foreseeable risk and relation, whereas the dissent applies a public policy proximate cause limit.",
+                "Q3_HYPO": "Yes, visible notice of explosives makes the risk foreseeable and brings bystanders within the range of apprehension, changing the duty analysis.",
+            }
+            for q in questions:
+                ev = wf.run_socratic_turn(
+                    result["record_id"],
+                    q.question_id,
+                    sample_answers.get(q.question_id, "duty risk foreseeable"),
+                    pinned,
+                )
+                self.assertEqual(ev["verdict"], "SOLID_FOUNDATION")
+                self.assertTrue(ev["needs_human_review"])
+
+            reloaded = wf.store.load(result["record_id"])
+            self.assertTrue(reloaded.review_completed)
+            self.assertEqual(len(reloaded.socratic_history), len(questions))
+
+    def test_fail_closed_on_missing_or_tampered_source(self) -> None:
+        pinned = import_source_file(FIXTURE)
+        analysis = StructuredOfflineEngine().generate_case_analysis(pinned)
+
+        missing_report = verify_analysis(analysis, None)
+        self.assertEqual(missing_report.overall_status, "UNVERIFIED")
+        self.assertFalse(missing_report.source_pinned)
+
+        with self.assertRaises(ValueError) as ctx:
+            import_source_file(FIXTURE, expected_sha256="0" * 64)
+        self.assertIn("SOURCE_SHA256_MISMATCH", str(ctx.exception))
+
+    def test_fail_closed_on_wrong_speaker_and_fabricated_quote(self) -> None:
+        pinned = import_source_file(FIXTURE)
+        base = StructuredOfflineEngine().generate_case_analysis(pinned)
+
+        # Attribute Mercer's dissent quote to Majority / Ellis
+        bad_speaker = dataclasses.replace(
+            base,
+            citations=[
+                CitationClaim(
+                    quote="Every actor owes a general duty to the public at large to refrain from unreasonable acts that threaten the safety of others.",
+                    claimed_page=105,
+                    claimed_section="MAJORITY_ELLIS",
+                    claimed_speaker="Ellis",
+                )
+            ],
+        )
+        rep_speaker = verify_analysis(bad_speaker, pinned)
+        self.assertEqual(rep_speaker.overall_status, "FAIL_WITH_UNVERIFIED_CLAIMS")
+        self.assertEqual(rep_speaker.citations_verified_count, 0)
+        self.assertIn("ATTRIBUTION_MISMATCH", rep_speaker.citation_results[0]["reason"])
+
+        # Fabricated quote not in source
+        bad_quote = dataclasses.replace(
+            base,
+            citations=[
+                CitationClaim(
+                    quote="The railroad strictly guaranteed passenger safety in all circumstances.",
+                    claimed_page=104,
+                    claimed_section="MAJORITY_ELLIS",
+                    claimed_speaker="Ellis",
+                )
+            ],
+        )
+        rep_quote = verify_analysis(bad_quote, pinned)
+        self.assertEqual(rep_quote.overall_status, "FAIL_WITH_UNVERIFIED_CLAIMS")
+        self.assertEqual(rep_quote.citations_verified_count, 0)
+
+    def test_catches_invented_external_citation_and_truncation(self) -> None:
+        pinned = import_source_file(FIXTURE)
+        base = StructuredOfflineEngine().generate_case_analysis(pinned)
+
+        bad = dataclasses.replace(
+            base,
+            irac={
+                **base.irac,
+                "rule": base.irac["rule"] + " See also Fictional Case, 999 U.S. 777.",
+                "application": "The attendant pushed the passenger, which caused...",
+            },
+            external_citations=["999 U.S. 777"],
+        )
+        rep = verify_analysis(bad, pinned)
+        self.assertEqual(rep.overall_status, "FAIL")
+        check_map = {c["check"]: c for c in rep.checks}
+        self.assertFalse(check_map["no_invented_citations"]["passed"])
+        self.assertFalse(check_map["irac_structure_and_truncation"]["passed"])
+
+    def test_academic_integrity_strict_no_ai_lockout(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            wf = CharlesProWorkflow(store_dir=Path(tmp), engine=StructuredOfflineEngine())
+            with self.assertRaises(PolicyViolationError) as ctx:
+                wf.run_do_and_teach(
+                    source_path=FIXTURE,
+                    course_name="LARC I Graded Memo",
+                    policy_mode=CoursePolicyMode.STRICT_NO_AI,
+                )
+            self.assertIn("POLICY_LOCKOUT", str(ctx.exception))
+
+    def test_mlx_engine_points_read_only_to_charles_saturday_lab(self) -> None:
+        engine = MLXLocalEngine(tier="30b-a3b")
+        self.assertTrue(str(engine.model_path).startswith("/Users/cj/Documents/CharlesSaturdayLab/cache/huggingface"))
+        self.assertTrue((engine.model_path / "config.json").exists())
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

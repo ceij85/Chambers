@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""Command-line interface for Charles Pro (Do -> Teach -> Challenge + Deferred Learning)."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import List, Optional
+
+from .engines import MLXLocalEngine, StructuredOfflineEngine
+from .importer import import_source_file
+from .models import CoursePolicyMode, SocraticQuestion
+from .workflow import CharlesProWorkflow, PolicyViolationError
+
+DEFAULT_STORE = Path(__file__).resolve().parents[1] / "saved_sessions"
+
+
+def _print_banner(title: str) -> None:
+    print(f"\n=== {title} ===")
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Charles Pro — Local Academic Assistant (Do -> Teach -> Challenge)"
+    )
+    parser.add_argument("--source", type=Path, help="Path to opinion or academic text (.md/.txt)")
+    parser.add_argument("--expected-sha256", type=str, default=None, help="Optional SHA-256 pin")
+    parser.add_argument("--course", type=str, default="1L Torts", help="Course label")
+    parser.add_argument(
+        "--policy",
+        choices=[m.value for m in CoursePolicyMode],
+        default=CoursePolicyMode.STUDY_ONLY.value,
+        help="Syllabus AI policy guardrail",
+    )
+    parser.add_argument(
+        "--engine",
+        choices=["offline", "mlx"],
+        default="offline",
+        help="Inference engine (offline deterministic or local CharlesSaturdayLab MLX-LM)",
+    )
+    parser.add_argument(
+        "--tier",
+        choices=["30b-a3b", "14b", "8b"],
+        default="30b-a3b",
+        help="MLX model tier inside CharlesSaturdayLab (read-only)",
+    )
+    parser.add_argument("--store", type=Path, default=DEFAULT_STORE, help="Saved session directory")
+    parser.add_argument("--interactive", action="store_true", help="Run interactive Socratic review")
+    parser.add_argument("--list-deferred", action="store_true", help="List saved Deferred Learning sessions")
+    parser.add_argument("--json", action="store_true", help="Print machine-readable JSON summary")
+    args = parser.parse_args(argv)
+
+    engine = MLXLocalEngine(tier=args.tier) if args.engine == "mlx" else StructuredOfflineEngine()
+    workflow = CharlesProWorkflow(store_dir=args.store, engine=engine)
+
+    if args.list_deferred:
+        records = workflow.store.list_records()
+        print(json.dumps(records, indent=2))
+        return 0
+
+    if not args.source:
+        parser.error("Provide --source <file> or --list-deferred")
+
+    try:
+        result = workflow.run_do_and_teach(
+            source_path=args.source,
+            course_name=args.course,
+            policy_mode=CoursePolicyMode(args.policy),
+            expected_sha256=args.expected_sha256,
+        )
+    except PolicyViolationError as exc:
+        print(f"BLOCKED: {exc}", file=sys.stderr)
+        return 3
+    except (FileNotFoundError, ValueError, RuntimeError) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 2
+
+    report = result["verification"]
+    analysis = result["analysis"]
+    teaching = result["teaching_session"]
+
+    if args.json:
+        out = {
+            "record_id": result["record_id"],
+            "saved_path": result["saved_path"],
+            "engine": analysis.engine_used,
+            "verification_status": report.overall_status,
+            "citations_verified": f"{report.citations_verified_count}/{report.citations_total_count}",
+            "human_review_items": len(report.human_review_queue),
+        }
+        print(json.dumps(out, indent=2))
+    else:
+        _print_banner(f"DO — Case Analysis ({analysis.engine_used})")
+        print(f"Source: {analysis.case_title} (SHA-256: {analysis.source_sha256[:12]}...)")
+        print(f"Verification Gate: {report.overall_status} ({report.citations_verified_count}/{report.citations_total_count} citations verified)")
+        for key in ("issue", "rule", "application", "conclusion"):
+            print(f"\n[{key.upper()}]\n{analysis.irac.get(key, '')}")
+
+        _print_banner("Verified Facts vs. Inferences vs. Uncertainties")
+        print("Verified Facts:")
+        for item in analysis.verified_facts:
+            print(f"  - {item}")
+        print("Inferences:")
+        for item in analysis.inferences:
+            print(f"  - {item}")
+        print("Uncertainties / Record Limits:")
+        for item in analysis.uncertainties:
+            print(f"  - {item}")
+
+        _print_banner("NEEDS_REVIEW (Human Legal Judgment Required)")
+        for hr in report.human_review_queue:
+            print(f"  - {hr['review_id']} ({hr['area']}): {hr['prompt']}")
+
+        _print_banner("TEACH — Deferred Learning Session Saved")
+        print(f"Saved Record ID: {result['record_id']}")
+        print(f"Saved Path: {result['saved_path']}")
+        print(teaching.overview)
+        for p in teaching.controlling_principles:
+            print(f"  * {p}")
+
+    if args.interactive:
+        _print_banner("CHALLENGE — Interactive Socratic Review (Charles)")
+        pinned = result["pinned_source"]
+        for q in teaching.socratic_questions:
+            print(f"\n[{q.stage}] {q.prompt}")
+            try:
+                ans = input("Your response (or 'skip'): ").strip()
+            except EOFError:
+                break
+            if ans.lower() == "skip":
+                continue
+            ev = workflow.run_socratic_turn(result["record_id"], q.question_id, ans, pinned)
+            print(f"Charles ({ev['verdict']}): {ev['feedback']}")
+            print(f"Guidance: {ev['model_guidance']}")
+
+    return 0 if report.overall_status.startswith("PASS") else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
