@@ -67,6 +67,8 @@ class InferenceEngine(Protocol):
 
 def _extract_json_block(text: str) -> Dict[str, Any]:
     """Parse a JSON object from model output, stripping optional thinking tags or fences."""
+    if "<think>" in text and "</think>" not in text:
+        raise ValueError("Model output truncated inside <think> block before emitting JSON.")
     cleaned = re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()
     cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned, flags=re.M)
     cleaned = re.sub(r"\s*```$", "", cleaned, flags=re.M).strip()
@@ -106,7 +108,7 @@ class MLXLocalEngine:
         self,
         tier: str = "30b-a3b",
         lab_python: Path = DEFAULT_LAB_PYTHON,
-        max_tokens: int = 1800,
+        max_tokens: int = 3072,
     ) -> None:
         if tier not in MODEL_TIERS:
             raise ValueError(f"Unknown tier {tier!r}; choose from {sorted(MODEL_TIERS)}")
@@ -196,7 +198,12 @@ class MLXLocalEngine:
             f"PASSAGES:\n{passages_block}\n"
         )
         raw = self._run_mlx(prompt, max_tokens=self.max_tokens)
-        data = _extract_json_block(raw)
+        try:
+            data = _extract_json_block(raw)
+        except (ValueError, json.JSONDecodeError):
+            # Retry once with Qwen3's /no_think directive so reasoning tokens cannot exhaust the JSON budget.
+            raw = self._run_mlx(prompt + "\n/no_think\n", max_tokens=self.max_tokens)
+            data = _extract_json_block(raw)
         citations = [
             CitationClaim(
                 quote=str(c["quote"]),
@@ -246,7 +253,7 @@ class MLXLocalEngine:
             f"UNCERTAINTIES: {'; '.join(analysis.uncertainties)}\n"
         )
         try:
-            raw = self._run_mlx(prompt, max_tokens=1100)
+            raw = self._run_mlx(prompt + "\n/no_think\n", max_tokens=1800)
             data = _extract_json_block(raw)
             questions = [
                 SocraticQuestion(

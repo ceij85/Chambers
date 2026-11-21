@@ -210,6 +210,16 @@ class TestCharlesProMilestone(unittest.TestCase):
         self.assertNotIn("EXPLOSIVES", all_prompts)
         self.assertIn("warner_2020_order.txt", all_prompts)
 
+    def test_extract_json_block_detects_unclosed_think_truncation(self) -> None:
+        from charles_pro.engines import _extract_json_block
+
+        with self.assertRaises(ValueError) as ctx:
+            _extract_json_block("<think>still reasoning and hit token limit...")
+        self.assertIn("truncated inside <think>", str(ctx.exception))
+
+        parsed = _extract_json_block('<think>done</think>\n```json\n{"ok": true}\n```')
+        self.assertEqual(parsed, {"ok": True})
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
