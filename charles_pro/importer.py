@@ -22,10 +22,12 @@ _QUOTE_MAP = str.maketrans(
 )
 
 CITATION_RE = re.compile(
-    r"\b\d+\s+(?:N\.?\s*Y\.?(?:\s*S\.?|\s*2d|\s*3d)?|U\.?\s*S\.?|"
+    r"\b(?:\d+\s+(?:N\.?\s*Y\.?(?:\s*S\.?|\s*2d|\s*3d)?|U\.?\s*S\.?|"
     r"S\.?\s*Ct\.?|F\.?(?:\s*2d|\s*3d|\s*4th)?|F\.?\s*Supp\.?(?:\s*2d|\s*3d)?|"
+    r"F\.?\s*R\.?\s*D\.?|Fed\.?\s*App['’]?x\.?|"
     r"N\.?\s*E\.?(?:\s*2d)?|A\.?\s*L\.?\s*R\.?|App\.?\s*Div\.?|"
-    r"Ill\.?(?:\s*App\.?)?(?:\s*2d|\s*3d)?)\s+\d+\b"
+    r"Ill\.?(?:\s*App\.?)?(?:\s*2d|\s*3d)?)\s+\d+|"
+    r"\d{4}\s+(?:U\.S\.\s+Dist\.\s+LEXIS|WL)\s+\d+)\b"
 )
 
 _SECTION_BANNER_RE = re.compile(
