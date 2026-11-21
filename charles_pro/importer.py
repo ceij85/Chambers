@@ -24,7 +24,8 @@ _QUOTE_MAP = str.maketrans(
 CITATION_RE = re.compile(
     r"\b\d+\s+(?:N\.?\s*Y\.?(?:\s*S\.?|\s*2d|\s*3d)?|U\.?\s*S\.?|"
     r"S\.?\s*Ct\.?|F\.?(?:\s*2d|\s*3d|\s*4th)?|F\.?\s*Supp\.?(?:\s*2d|\s*3d)?|"
-    r"N\.?\s*E\.?(?:\s*2d)?|A\.?\s*L\.?\s*R\.?|App\.?\s*Div\.?)\s+\d+\b"
+    r"N\.?\s*E\.?(?:\s*2d)?|A\.?\s*L\.?\s*R\.?|App\.?\s*Div\.?|"
+    r"Ill\.?(?:\s*App\.?)?(?:\s*2d|\s*3d)?)\s+\d+\b"
 )
 
 _SECTION_BANNER_RE = re.compile(

@@ -158,6 +158,46 @@ class TestCharlesProMilestone(unittest.TestCase):
         self.assertTrue(str(engine.model_path).startswith("/Users/cj/Documents/CharlesSaturdayLab/cache/huggingface"))
         self.assertTrue((engine.model_path / "config.json").exists())
 
+    def test_illinois_reporter_and_external_citation_normalization(self) -> None:
+        from charles_pro.engines import _normalize_external_citations
+
+        pinned = import_source_file(FIXTURE)
+        self.assertIn("312 Ill. App. 2d 101", pinned.allowed_citations)
+
+        normalized = _normalize_external_citations(
+            [
+                {
+                    "quote": "Vance v. Midland Rail Transit Co., 312 Ill. App. 2d 101 (2024).",
+                    "claimed_page": "101",
+                    "claimed_section": "REPORTER",
+                    "claimed_speaker": "Reporter",
+                }
+            ]
+        )
+        self.assertEqual(normalized, ["312 Ill. App. 2d 101"])
+
+        # Unrecognized/invented citations must still be preserved so verifier fails closed
+        invented = _normalize_external_citations(["Made Up Authority 999"])
+        self.assertEqual(invented, ["Made Up Authority 999"])
+
+    def test_catches_majority_dissent_causation_conflation(self) -> None:
+        """Replays the observed 30B-A3B failure mode attributing dissenting proximate cause to the majority."""
+        pinned = import_source_file(FIXTURE)
+        base = StructuredOfflineEngine().generate_case_analysis(pinned)
+        conflated = dataclasses.replace(
+            base,
+            inferences=[
+                "The majority inferred that proximate cause requires a direct, continuous sequence of events, which was lacking here."
+            ],
+        )
+        rep = verify_analysis(conflated, pinned)
+        self.assertEqual(rep.overall_status, "FAIL")
+        check_map = {c["check"]: c for c in rep.checks}
+        self.assertFalse(check_map["opinion_role_separation"]["passed"])
+        self.assertTrue(
+            any("OPINION_ROLE_CONFLATION" in f for f in check_map["opinion_role_separation"]["findings"])
+        )
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

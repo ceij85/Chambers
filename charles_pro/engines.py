@@ -9,7 +9,7 @@ import subprocess
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Protocol
 
-from .importer import extract_key_passages
+from .importer import extract_citations, extract_key_passages
 from .models import (
     CaseAnalysis,
     CitationClaim,
@@ -77,6 +77,25 @@ def _extract_json_block(text: str) -> Dict[str, Any]:
     return json.loads(cleaned[start : end + 1])
 
 
+def _normalize_external_citations(raw_items: Any) -> List[str]:
+    """Normalize model-returned external_citations into plain reporter citation strings."""
+    normalized: List[str] = []
+    if not isinstance(raw_items, list):
+        return normalized
+    for item in raw_items:
+        text = ""
+        if isinstance(item, dict):
+            text = str(item.get("citation") or item.get("quote") or item.get("text") or "")
+        else:
+            text = str(item)
+        found = extract_citations(text)
+        if found:
+            normalized.extend(found)
+        elif text.strip():
+            normalized.append(text.strip())
+    return sorted(set(normalized))
+
+
 class MLXLocalEngine:
     """
     Runs local offline inference using the existing read-only CharlesSaturdayLab MLX-LM
@@ -124,7 +143,8 @@ class MLXLocalEngine:
         cmd = [
             str(self.lab_python),
             "-m",
-            "mlx_lm.generate",
+            "mlx_lm",
+            "generate",
             "--model",
             str(self.model_path),
             "--max-tokens",
@@ -145,7 +165,7 @@ class MLXLocalEngine:
         )
         if proc.returncode != 0:
             raise RuntimeError(
-                f"mlx_lm.generate failed (exit {proc.returncode}): {proc.stderr.strip()[:400]}"
+                f"mlx_lm generate failed (exit {proc.returncode}): {proc.stderr.strip()[:400]}"
             )
         return proc.stdout
 
@@ -162,7 +182,11 @@ class MLXLocalEngine:
             "  uncertainties: [facts not established by the source or requiring verification]\n"
             "  citations: [{quote, claimed_page, claimed_section, claimed_speaker, supporting_point}]\n"
             "    (every quote MUST be an exact verbatim substring from the passages below)\n"
-            "  external_citations: [only citations that appear verbatim in the supplied source]\n\n"
+            "  external_citations: [plain reporter citation strings ONLY, e.g. \"312 Ill. App. 2d 101\", never objects]\n\n"
+            "CRITICAL LEGAL ACCURACY RULES:\n"
+            "- Strictly separate majority reasoning from dissenting reasoning and reporter notes.\n"
+            "- If the majority decides the case on duty and expressly declines to reach proximate cause, "
+            "do NOT attribute proximate-cause or continuous-sequence tests to the majority.\n\n"
             f"SOURCE TITLE: {source.title}\n"
             f"PASSAGES:\n{passages_block}\n"
         )
@@ -188,7 +212,7 @@ class MLXLocalEngine:
             inferences=[str(x) for x in data.get("inferences", [])],
             uncertainties=[str(x) for x in data.get("uncertainties", [])],
             citations=citations,
-            external_citations=[str(x) for x in data.get("external_citations", [])],
+            external_citations=_normalize_external_citations(data.get("external_citations", [])),
             raw_output=raw,
         )
 

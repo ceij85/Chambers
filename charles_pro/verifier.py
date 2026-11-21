@@ -208,6 +208,46 @@ def verify_analysis(
         }
     )
 
+    # 3b. Majority/Dissent opinion-role separation check (multi-opinion sources)
+    role_findings: List[str] = []
+    majority_text = " ".join(
+        p.text.lower() for p in pinned_source.passages if p.section.upper().startswith("MAJORITY")
+    )
+    dissent_text = " ".join(
+        p.text.lower() for p in pinned_source.passages if p.section.upper().startswith("DISSENT")
+    )
+    if majority_text and dissent_text:
+        majority_declines_causation = (
+            "need not decide" in majority_text
+            or "foreign to the case" in majority_text
+            or "without deciding" in majority_text
+        )
+        dissent_uses_proximate = "proximate cause" in dissent_text
+        if majority_declines_causation and dissent_uses_proximate:
+            combined_claims = " ".join(
+                list(analysis.irac.values()) + list(analysis.inferences)
+            ).lower()
+            conflation_patterns = [
+                r"the\s+majority\s+(?:inferred|held|concluded|ruled)\s+that\s+proximate\s+cause",
+                r"majority\s+(?:relied\s+on|applied|decided\s+the\s+case\s+on)\s+proximate\s+cause",
+            ]
+            for pat in conflation_patterns:
+                if re.search(pat, combined_claims):
+                    role_findings.append(
+                        "OPINION_ROLE_CONFLATION: Analysis attributes proximate-cause reasoning "
+                        "to the majority, even though the pinned majority opinion expressly "
+                        "declined to decide causation and proximate cause appears in the dissent."
+                    )
+                    break
+    checks.append(
+        {
+            "check": "opinion_role_separation",
+            "passed": not role_findings,
+            "status": "PASS" if not role_findings else "FAIL",
+            "findings": role_findings,
+        }
+    )
+
     # 4. Human-review queue (substantive legal reasoning always requires human judgment)
     human_review_queue = [
         {
