@@ -158,6 +158,15 @@ final class CharlesProStore: ObservableObject {
         for p in rec.teachingSession.controllingPrinciples {
             lines.append("• \(p.replacingOccurrences(of: "*", with: ""))")
         }
+
+        let unverifiedCites = rec.verification.citationResults.filter { !$0.verified }
+        if !unverifiedCites.isEmpty {
+            lines.append("")
+            lines.append("DIRECT READING CHECK — WHERE TO LOOK IN THE PDF")
+            for cite in unverifiedCites {
+                lines.append("• p. \(cite.claimedPage) (\(cite.claimedSpeaker)): Read directly to confirm — \"\(cite.quote)\"")
+            }
+        }
         return lines.joined(separator: "\n")
     }
 
@@ -250,6 +259,14 @@ final class CharlesProStore: ObservableObject {
         lines.append("")
         for p in rec.teachingSession.controllingPrinciples {
             lines.append("- \(p)")
+        }
+        let unverifiedCites = rec.verification.citationResults.filter { !$0.verified }
+        if !unverifiedCites.isEmpty {
+            lines.append("")
+            lines.append("## Direct Reading Check — Where to Look in the PDF")
+            for cite in unverifiedCites {
+                lines.append("- **p. \(cite.claimedPage) (\(cite.claimedSpeaker)):** Read directly to confirm — \"\(cite.quote)\"")
+            }
         }
         lines.append("")
         return lines.joined(separator: "\n")
