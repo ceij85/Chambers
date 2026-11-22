@@ -272,6 +272,31 @@ public final class CharlesProMobileStore: ObservableObject {
         statusMessage = "Connection failed."
     }
 
+    private func fetchFirstServedModelID(baseURLString: String, token: String) async -> String? {
+        let trimmed = baseURLString.hasSuffix("/") ? String(baseURLString.dropLast()) : baseURLString
+        let base = trimmed.replacingOccurrences(of: "/v1/chat/completions", with: "")
+        guard let url = URL(string: "\(base)/v1/models") else { return nil }
+
+        var req = URLRequest(url: url)
+        req.httpMethod = "GET"
+        req.timeoutInterval = 10
+        let cleanToken = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !cleanToken.isEmpty {
+            req.setValue("Bearer \(cleanToken)", forHTTPHeaderField: "Authorization")
+        }
+
+        guard let (data, response) = try? await URLSession.shared.data(for: req),
+              let http = response as? HTTPURLResponse,
+              (200...299).contains(http.statusCode),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let list = json["data"] as? [[String: Any]],
+              let firstId = list.first?["id"] as? String,
+              !firstId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return nil
+        }
+        return firstId
+    }
+
     private func queryChatCompletions(
         baseURLString: String,
         model: String,
@@ -285,21 +310,25 @@ public final class CharlesProMobileStore: ObservableObject {
             throw URLError(.badURL)
         }
 
+        // Auto-discover the exact model ID served by mlx_lm.server / OMEN so offline local paths never 404.
+        let resolvedModel = await fetchFirstServedModelID(baseURLString: trimmed, token: token) ?? model
+
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.timeoutInterval = 90
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        if !token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            request.setValue("Bearer \(token.trimmingCharacters(in: .whitespacesAndNewlines))", forHTTPHeaderField: "Authorization")
+        let cleanToken = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !cleanToken.isEmpty {
+            request.setValue("Bearer \(cleanToken)", forHTTPHeaderField: "Authorization")
         }
 
         let body: [String: Any] = [
-            "model": model,
+            "model": resolvedModel,
             "temperature": 0.2,
             "max_tokens": 1200,
             "messages": [
                 ["role": "system", "content": systemPrompt],
-                ["role": "user", "content": userPrompt]
+                ["role": "user", "content": "\(userPrompt)\n/no_think"]
             ]
         ]
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
@@ -307,7 +336,9 @@ public final class CharlesProMobileStore: ObservableObject {
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
             let code = (response as? HTTPURLResponse)?.statusCode ?? -1
-            throw NSError(domain: "CharlesPro", code: code, userInfo: [NSLocalizedDescriptionKey: "HTTP \(code)"])
+            let snippet = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines).prefix(180) ?? ""
+            let detail = snippet.isEmpty ? "HTTP \(code)" : "HTTP \(code) (\(snippet))"
+            throw NSError(domain: "CharlesPro", code: code, userInfo: [NSLocalizedDescriptionKey: detail])
         }
 
         guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -316,6 +347,11 @@ public final class CharlesProMobileStore: ObservableObject {
               let content = message["content"] as? String else {
             throw NSError(domain: "CharlesPro", code: -2, userInfo: [NSLocalizedDescriptionKey: "Unexpected response format."])
         }
-        return content.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleaned = content.replacingOccurrences(
+            of: #"<think>[\s\S]*?</think>"#,
+            with: "",
+            options: .regularExpression
+        )
+        return cleaned.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
