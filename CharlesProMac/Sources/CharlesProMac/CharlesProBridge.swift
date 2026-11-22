@@ -47,8 +47,16 @@ final class CharlesProStore: ObservableObject {
     @Published var iCloudMirrorAvailable: Bool = false
     @Published var iCloudMirrorStatusText: String = "Checking iCloud Drive..."
 
+    // Living Subject Outlines (synthesized automatically by Subject tag)
+    @Published var subjectOutlines: [LivingSubjectOutline] = []
+    @Published var selectedOutlineSubjectId: String? = nil
+
     private let iCloudMirror = ICloudSessionMirror()
     private static let iCloudMirrorEnabledKey = "charles_pro_icloud_mirror_enabled_v1"
+
+    var selectedOutline: LivingSubjectOutline? {
+        subjectOutlines.first(where: { $0.id == selectedOutlineSubjectId }) ?? subjectOutlines.first
+    }
 
     func saveStudentNote(for recordId: String) {
         let noteText = draftNotes[recordId] ?? selectedRecord?.studentNotes ?? ""
@@ -199,6 +207,7 @@ final class CharlesProStore: ObservableObject {
             self.records = []
             self.selectedRecordId = nil
             self.failedRun = nil
+            rebuildSubjectOutlines()
             if iCloudMirrorEnabled {
                 syncSessionsToICloudDrive(userInitiated: false)
             }
@@ -374,6 +383,92 @@ final class CharlesProStore: ObservableObject {
         }
     }
 
+    func rebuildSubjectOutlines() {
+        let inputs: [OutlineBriefInput] = records.map { rec in
+            let verifiedQuotes = rec.verification.citationResults
+                .filter(\.verified)
+                .map { cite in
+                    OutlineVerifiedQuote(
+                        recordId: rec.recordId,
+                        caseTitle: rec.sourceTitle,
+                        quote: cite.quote,
+                        page: cite.claimedPage,
+                        speaker: cite.claimedSpeaker
+                    )
+                }
+            return OutlineBriefInput(
+                recordId: rec.recordId,
+                createdAt: rec.createdAt,
+                subjectTag: rec.courseName,
+                sourceTitle: rec.sourceTitle,
+                sourceSha256: rec.sourceSha256,
+                engineUsed: rec.analysis.engineUsed,
+                verificationPassed: rec.verification.isPassed,
+                citationsVerifiedCount: rec.verification.citationsVerifiedCount,
+                citationsTotalCount: rec.verification.citationsTotalCount,
+                issue: rec.analysis.irac["issue"] ?? "",
+                rule: rec.analysis.irac["rule"] ?? "",
+                application: rec.analysis.irac["application"] ?? "",
+                conclusion: rec.analysis.irac["conclusion"] ?? "",
+                controllingPrinciples: rec.teachingSession.controllingPrinciples,
+                verifiedQuotes: verifiedQuotes,
+                uncertainties: rec.analysis.uncertainties,
+                studentNotes: rec.studentNotes
+            )
+        }
+        let rebuilt = LivingSubjectOutlineEngine.buildOutlines(from: inputs)
+        self.subjectOutlines = rebuilt
+        if let currentId = selectedOutlineSubjectId, rebuilt.contains(where: { $0.id == currentId }) {
+            self.selectedOutlineSubjectId = currentId
+        } else if let active = selectedRecord {
+            let activeKey = LivingSubjectOutlineEngine.normalizedSubjectKey(active.courseName)
+            self.selectedOutlineSubjectId = rebuilt.first(where: { $0.id == activeKey })?.id ?? rebuilt.first?.id
+        } else {
+            self.selectedOutlineSubjectId = rebuilt.first?.id
+        }
+
+        if iCloudMirrorEnabled && iCloudMirror.isICloudDriveAvailable {
+            let cloudRoot = iCloudMirror.mirrorDirectory
+                .deletingLastPathComponent()
+                .deletingLastPathComponent()
+            _ = try? LivingSubjectOutlineEngine.mirrorOutlines(rebuilt, cloudDocsRoot: cloudRoot)
+        }
+    }
+
+    func copySelectedOutline() {
+        guard let outline = selectedOutline else { return }
+        let text = LivingSubjectOutlineEngine.formatForWordProcessor(outline)
+        let pb = NSPasteboard.general
+        pb.clearContents()
+        pb.setString(text, forType: .string)
+        statusLine = "Copied \(outline.subjectName) outline — ready to paste into Pages."
+    }
+
+    func exportSelectedOutline() {
+        guard let outline = selectedOutline else { return }
+        let panel = NSSavePanel()
+        panel.title = "Save Living Subject Outline"
+        panel.message = "Save the synthesized \(outline.subjectName) outline as Markdown."
+        panel.nameFieldStringValue = LivingSubjectOutlineEngine.outlineFilename(subjectName: outline.subjectName)
+        panel.allowedContentTypes = [UTType(filenameExtension: "md") ?? .plainText]
+
+        let defaultDocs = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Documents/CharlesPro_Outlines", isDirectory: true)
+        try? FileManager.default.createDirectory(at: defaultDocs, withIntermediateDirectories: true)
+        panel.directoryURL = defaultDocs
+
+        if panel.runModal() == .OK, let dest = panel.url {
+            let markdown = LivingSubjectOutlineEngine.formatMarkdown(outline)
+            do {
+                try markdown.write(to: dest, atomically: true, encoding: .utf8)
+                statusLine = "Saved outline to \(dest.lastPathComponent)"
+                errorBanner = nil
+            } catch {
+                errorBanner = "Could not save outline: \(error.localizedDescription)"
+            }
+        }
+    }
+
     private static func locateRepoRoot() -> URL {
         let fm = FileManager.default
         let candidates: [URL] = [
@@ -432,6 +527,7 @@ final class CharlesProStore: ObservableObject {
         if loaded.isEmpty && !decodeErrors.isEmpty {
             self.errorBanner = "Could not load saved sessions: \(decodeErrors.first ?? "")"
         }
+        rebuildSubjectOutlines()
         if iCloudMirrorEnabled {
             syncSessionsToICloudDrive(userInitiated: false)
         }

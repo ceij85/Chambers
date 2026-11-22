@@ -393,6 +393,11 @@ struct ScholarMainWorkspaceView: View {
                     AskCharlesStageView(store: store)
                         .padding(26)
                 }
+            } else if store.activeStage == .outlinesStage {
+                ScrollView {
+                    OutlinesStageView(store: store)
+                        .padding(26)
+                }
             } else if let failed = store.failedRun {
                 ScrollView {
                     FailedRunDiagnosticView(notice: failed) {
@@ -411,6 +416,8 @@ struct ScholarMainWorkspaceView: View {
                             TeachStageView(record: record)
                         case .challengeStage:
                             ChallengeStageView(store: store, record: record)
+                        case .outlinesStage:
+                            OutlinesStageView(store: store)
                         case .askStage:
                             AskCharlesStageView(store: store)
                         }

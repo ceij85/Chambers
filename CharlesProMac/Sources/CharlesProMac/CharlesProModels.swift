@@ -69,6 +69,7 @@ enum WorkspaceStage: String, CaseIterable, Identifiable {
     case doStage = "DO"
     case teachStage = "TEACH"
     case challengeStage = "CHALLENGE"
+    case outlinesStage = "OUTLINES"
     case askStage = "ASK CHARLES"
 
     var id: String { rawValue }
@@ -78,6 +79,7 @@ enum WorkspaceStage: String, CaseIterable, Identifiable {
         case .doStage: return "Grounded Brief & Gate"
         case .teachStage: return "Doctrine & Audit"
         case .challengeStage: return "Socratic Cold-Call"
+        case .outlinesStage: return "Living Subject Rules"
         case .askStage: return "Direct Task & Desk"
         }
     }
