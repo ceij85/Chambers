@@ -15,6 +15,11 @@ let package = Package(
         .target(
             name: "CharlesProShared",
             path: "Sources/CharlesProShared"
+        ),
+        .testTarget(
+            name: "CharlesProSharedTests",
+            dependencies: ["CharlesProShared"],
+            path: "Tests/CharlesProSharedTests"
         )
     ]
 )

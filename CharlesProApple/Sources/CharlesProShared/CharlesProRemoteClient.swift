@@ -32,20 +32,79 @@ public final class CharlesProMobileStore: ObservableObject {
     @Published public var selectedTab: MobileWorkspaceTab = .brief
     @Published public var showJSONImporter: Bool = false
 
+    public typealias RequestLoader = @Sendable (URLRequest) async throws -> (Data, URLResponse)
+
     private static let configKey = "charles_pro_endpoint_config_v1"
+    private let requestLoader: RequestLoader
+    private let customSessionsDirectory: URL?
 
     public var selectedRecord: DeferredLearningRecord? {
         records.first(where: { $0.recordId == selectedRecordId })
     }
 
-    public init() {
-        if let data = UserDefaults.standard.data(forKey: Self.configKey),
-           let decoded = try? JSONDecoder().decode(CharlesProEndpointConfig.self, from: data) {
+    public init(
+        requestLoader: @escaping RequestLoader = { try await URLSession.shared.data(for: $0) },
+        sessionsDirectory: URL? = nil,
+        initialConfig: CharlesProEndpointConfig? = nil
+    ) {
+        self.requestLoader = requestLoader
+        self.customSessionsDirectory = sessionsDirectory
+        if let initialConfig {
+            self.config = initialConfig
+        } else if let data = UserDefaults.standard.data(forKey: Self.configKey),
+                  let decoded = try? JSONDecoder().decode(CharlesProEndpointConfig.self, from: data) {
             self.config = decoded
         } else {
             self.config = CharlesProEndpointConfig()
         }
         loadLocalSessions()
+    }
+
+    public static func normalizedBaseURLString(_ raw: String) -> String {
+        var trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        while trimmed.hasSuffix("/") {
+            trimmed.removeLast()
+        }
+        if trimmed.hasSuffix("/v1/chat/completions") {
+            trimmed = String(trimmed.dropLast("/v1/chat/completions".count))
+        } else if trimmed.hasSuffix("/v1/models") {
+            trimmed = String(trimmed.dropLast("/v1/models".count))
+        } else if trimmed.hasSuffix("/v1") {
+            trimmed = String(trimmed.dropLast("/v1".count))
+        }
+        while trimmed.hasSuffix("/") {
+            trimmed.removeLast()
+        }
+        return trimmed
+    }
+
+    public static func modelsEndpointURL(from baseURLString: String) -> URL? {
+        let base = normalizedBaseURLString(baseURLString)
+        guard !base.isEmpty else { return nil }
+        return URL(string: "\(base)/v1/models")
+    }
+
+    public static func chatCompletionsEndpointURL(from baseURLString: String) -> URL? {
+        let base = normalizedBaseURLString(baseURLString)
+        guard !base.isEmpty else { return nil }
+        return URL(string: "\(base)/v1/chat/completions")
+    }
+
+    public static func shortModelLabel(_ modelId: String) -> String {
+        let trimmed = modelId.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return "unknown" }
+        if trimmed.contains("/") {
+            let parts = trimmed.split(separator: "/").map(String.init)
+            if let modelsIdx = parts.firstIndex(where: { $0.hasPrefix("models--") }) {
+                return parts[modelsIdx]
+                    .replacingOccurrences(of: "models--", with: "")
+                    .replacingOccurrences(of: "--", with: "/")
+            }
+            if let last = parts.last, !last.isEmpty {
+                return last
+            }
+        }
+        return trimmed
     }
 
     public func saveConfig() {
@@ -76,22 +135,24 @@ public final class CharlesProMobileStore: ObservableObject {
 
         var results: [String] = []
         for candidate in candidates {
-            let trimmed = candidate.url.hasSuffix("/") ? String(candidate.url.dropLast()) : candidate.url
-            let base = trimmed.replacingOccurrences(of: "/v1/chat/completions", with: "")
-            guard let url = URL(string: "\(base)/v1/models") else {
+            guard let url = Self.modelsEndpointURL(from: candidate.url) else {
                 results.append("\(candidate.label): Invalid URL")
                 continue
             }
             var req = URLRequest(url: url)
             req.httpMethod = "GET"
-            req.timeoutInterval = 12
+            req.timeoutInterval = 8
             if !config.bearerToken.isEmpty {
                 req.setValue("Bearer \(config.bearerToken)", forHTTPHeaderField: "Authorization")
             }
             do {
-                let (_, response) = try await URLSession.shared.data(for: req)
+                let (data, response) = try await requestLoader(req)
                 if let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) {
-                    results.append("\(candidate.label): Connected")
+                    if let discovered = Self.parseFirstModelID(from: data) {
+                        results.append("\(candidate.label): Connected (\(Self.shortModelLabel(discovered)))")
+                    } else {
+                        results.append("\(candidate.label): Connected")
+                    }
                 } else {
                     let code = (response as? HTTPURLResponse)?.statusCode ?? -1
                     results.append("\(candidate.label): HTTP \(code)")
@@ -104,6 +165,10 @@ public final class CharlesProMobileStore: ObservableObject {
     }
 
     private var sessionsDirectory: URL {
+        if let customSessionsDirectory {
+            try? FileManager.default.createDirectory(at: customSessionsDirectory, withIntermediateDirectories: true)
+            return customSessionsDirectory
+        }
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
             ?? FileManager.default.temporaryDirectory
         let dir = docs.appendingPathComponent("CharlesProSessions", isDirectory: true)
@@ -132,20 +197,39 @@ public final class CharlesProMobileStore: ObservableObject {
     }
 
     public func importSessionJSON(from url: URL) {
-        let granted = url.startAccessingSecurityScopedResource()
-        defer { if granted { url.stopAccessingSecurityScopedResource() } }
+        importSessionJSONs(from: [url])
+    }
 
-        do {
-            let data = try Data(contentsOf: url)
-            let rec = try JSONDecoder().decode(DeferredLearningRecord.self, from: data)
-            let dest = sessionsDirectory.appendingPathComponent("\(rec.recordId).json")
-            try data.write(to: dest, options: .atomic)
-            loadLocalSessions()
-            selectedRecordId = rec.recordId
-            statusMessage = "Imported \(rec.sourceTitle) for offline study."
-            errorMessage = nil
-        } catch {
-            errorMessage = "Could not import session JSON: \(error.localizedDescription)"
+    public func importSessionJSONs(from urls: [URL]) {
+        guard !urls.isEmpty else { return }
+        var importedCount = 0
+        var lastImportedRecord: DeferredLearningRecord?
+        var lastError: String?
+
+        for url in urls {
+            let granted = url.startAccessingSecurityScopedResource()
+            defer { if granted { url.stopAccessingSecurityScopedResource() } }
+            do {
+                let data = try Data(contentsOf: url)
+                let rec = try JSONDecoder().decode(DeferredLearningRecord.self, from: data)
+                let dest = sessionsDirectory.appendingPathComponent("\(rec.recordId).json")
+                try data.write(to: dest, options: .atomic)
+                importedCount += 1
+                lastImportedRecord = rec
+            } catch {
+                lastError = "\(url.lastPathComponent): \(error.localizedDescription)"
+            }
+        }
+
+        loadLocalSessions()
+        if let last = lastImportedRecord {
+            selectedRecordId = last.recordId
+            statusMessage = importedCount == 1
+                ? "Imported \(last.sourceTitle) for offline study."
+                : "Imported \(importedCount) briefs for offline study."
+            errorMessage = lastError
+        } else if let lastError {
+            errorMessage = "Could not import session JSON: \(lastError)"
         }
     }
 
@@ -494,29 +578,34 @@ public final class CharlesProMobileStore: ObservableObject {
         statusMessage = "Connection failed."
     }
 
-    private func fetchFirstServedModelID(baseURLString: String, token: String) async -> String? {
-        let trimmed = baseURLString.hasSuffix("/") ? String(baseURLString.dropLast()) : baseURLString
-        let base = trimmed.replacingOccurrences(of: "/v1/chat/completions", with: "")
-        guard let url = URL(string: "\(base)/v1/models") else { return nil }
-
-        var req = URLRequest(url: url)
-        req.httpMethod = "GET"
-        req.timeoutInterval = 10
-        let cleanToken = token.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !cleanToken.isEmpty {
-            req.setValue("Bearer \(cleanToken)", forHTTPHeaderField: "Authorization")
-        }
-
-        guard let (data, response) = try? await URLSession.shared.data(for: req),
-              let http = response as? HTTPURLResponse,
-              (200...299).contains(http.statusCode),
-              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+    private static func parseFirstModelID(from data: Data) -> String? {
+        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let list = json["data"] as? [[String: Any]],
               let firstId = list.first?["id"] as? String,
               !firstId.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             return nil
         }
         return firstId
+    }
+
+    private func fetchFirstServedModelID(baseURLString: String, token: String) async throws -> String? {
+        guard let url = Self.modelsEndpointURL(from: baseURLString) else { return nil }
+
+        var req = URLRequest(url: url)
+        req.httpMethod = "GET"
+        req.timeoutInterval = 6
+        let cleanToken = token.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !cleanToken.isEmpty {
+            req.setValue("Bearer \(cleanToken)", forHTTPHeaderField: "Authorization")
+        }
+
+        // Propagate transport errors (offline/timeout/refused) so failover to OMEN 8B happens in seconds.
+        let (data, response) = try await requestLoader(req)
+        guard let http = response as? HTTPURLResponse,
+              (200...299).contains(http.statusCode) else {
+            return nil
+        }
+        return Self.parseFirstModelID(from: data)
     }
 
     private func queryChatCompletions(
@@ -526,14 +615,12 @@ public final class CharlesProMobileStore: ObservableObject {
         systemPrompt: String,
         userPrompt: String
     ) async throws -> String {
-        let trimmed = baseURLString.hasSuffix("/") ? String(baseURLString.dropLast()) : baseURLString
-        let endpointStr = trimmed.hasSuffix("/v1/chat/completions") ? trimmed : "\(trimmed)/v1/chat/completions"
-        guard let url = URL(string: endpointStr) else {
+        guard let url = Self.chatCompletionsEndpointURL(from: baseURLString) else {
             throw URLError(.badURL)
         }
 
         // Auto-discover the exact model ID served by mlx_lm.server / OMEN so offline local paths never 404.
-        let resolvedModel = await fetchFirstServedModelID(baseURLString: trimmed, token: token) ?? model
+        let resolvedModel = try await fetchFirstServedModelID(baseURLString: baseURLString, token: token) ?? model
 
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
@@ -555,7 +642,7 @@ public final class CharlesProMobileStore: ObservableObject {
         ]
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
 
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await requestLoader(request)
         guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
             let code = (response as? HTTPURLResponse)?.statusCode ?? -1
             let snippet = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines).prefix(180) ?? ""

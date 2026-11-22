@@ -34,10 +34,10 @@ public struct CharlesProAppleRootView: View {
         .fileImporter(
             isPresented: $store.showJSONImporter,
             allowedContentTypes: [.json],
-            allowsMultipleSelection: false
+            allowsMultipleSelection: true
         ) { result in
-            if case .success(let urls) = result, let first = urls.first {
-                store.importSessionJSON(from: first)
+            if case .success(let urls) = result {
+                store.importSessionJSONs(from: urls)
             }
         }
     }
@@ -98,6 +98,14 @@ public struct CharlesProAppleRootView: View {
                     case .challenge: challengeContent
                     case .ask: askContent
                     case .desk: queueAndSettingsContent
+                    }
+                }
+            }
+            .toolbar {
+                if store.selectedRecord != nil {
+                    ToolbarItem(placement: .automatic) {
+                        Button("Copy") { store.copySelectedAnalysisForPages() }
+                            .foregroundStyle(ScholarPalette.brass)
                     }
                 }
             }
