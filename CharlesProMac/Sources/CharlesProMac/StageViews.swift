@@ -21,7 +21,6 @@ struct DoStageView: View {
             escalationBannerIfNeeded
             iracSection
             evidenceTriadSection
-            needsReviewSection
         }
     }
 
@@ -263,34 +262,6 @@ struct DoStageView: View {
         }
     }
 
-    private var needsReviewSection: some View {
-        ScholarCard(accentBorder: ScholarPalette.brass) {
-            VStack(alignment: .leading, spacing: 12) {
-                ScholarEyebrow(text: "Human Legal Judgment Required")
-                Text("NEEDS_REVIEW Checklist")
-                    .font(ScholarType.sectionTitle)
-                    .foregroundStyle(ScholarPalette.inkPrimary)
-
-                ForEach(record.verification.humanReviewQueue) { item in
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack(spacing: 8) {
-                            Text(item.reviewId)
-                                .font(ScholarType.monoBold)
-                                .foregroundStyle(ScholarPalette.brass)
-                            Text(item.area)
-                                .font(ScholarType.bodyMedium)
-                                .foregroundStyle(ScholarPalette.inkPrimary)
-                        }
-                        Text(item.prompt)
-                            .font(ScholarType.body)
-                            .foregroundStyle(ScholarPalette.inkSecondary)
-                            .lineSpacing(3)
-                    }
-                    .padding(.vertical, 4)
-                }
-            }
-        }
-    }
 }
 
 // MARK: - TEACH Stage: Doctrine, Controlling Principles & Citation Audit

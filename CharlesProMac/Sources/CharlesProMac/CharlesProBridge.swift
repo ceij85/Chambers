@@ -154,9 +154,9 @@ final class CharlesProStore: ObservableObject {
         }
 
         lines.append("DOCTRINAL OVERVIEW & CONTROLLING PRINCIPLES")
-        lines.append(rec.teachingSession.overview)
+        lines.append(rec.teachingSession.overview.replacingOccurrences(of: "*", with: ""))
         for p in rec.teachingSession.controllingPrinciples {
-            lines.append("• \(p)")
+            lines.append("• \(p.replacingOccurrences(of: "*", with: ""))")
         }
         return lines.joined(separator: "\n")
     }
