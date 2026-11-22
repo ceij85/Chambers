@@ -116,9 +116,9 @@ DEFAULT_ERROR_LOG = Path(__file__).resolve().parents[1] / "logs" / "last_inferen
 
 # Safe prompt character budgets for 24 GB unified memory (prevents swap thrashing & Metal OOM).
 MAX_PROMPT_CHARS_BY_TIER: Dict[str, int] = {
-    "30b-a3b": 22_000,  # ~5,500 tokens (comfortably fits cleaned 3-4 page opinion on 24 GB RAM)
-    "14b": 32_000,      # ~8,000 tokens
-    "8b": 48_000,       # ~12,000 tokens (~5.6 GB weights)
+    "30b-a3b": 36_000,  # ~9,000 tokens (fits cleaned 3-4 page dense 2-column opinions under ~18 GB peak)
+    "14b": 48_000,      # ~12,000 tokens
+    "8b": 64_000,       # ~16,000 tokens (~6-7 GB peak)
 }
 
 
