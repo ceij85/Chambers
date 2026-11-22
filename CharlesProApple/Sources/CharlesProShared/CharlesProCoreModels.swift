@@ -1,0 +1,301 @@
+import Foundation
+
+// MARK: - Tailscale Multi-Device Endpoint Configuration
+// Connects iPhone, iPad, and Apple Watch securely over your private Tailscale tailnet
+// to your MacBook Pro (30B-A3B Pro) with automatic fallback to your OMEN (8B Duo).
+
+public struct CharlesProEndpointConfig: Codable, Equatable {
+    public var primaryURL: String
+    public var primaryModel: String
+    public var fallbackURL: String
+    public var fallbackModel: String
+    public var bearerToken: String
+
+    public init(
+        primaryURL: String = "",
+        primaryModel: String = "Qwen3-30B-A3B-MLX-4bit",
+        fallbackURL: String = "",
+        fallbackModel: String = "Qwen3-8B-4bit",
+        bearerToken: String = ""
+    ) {
+        self.primaryURL = primaryURL
+        self.primaryModel = primaryModel
+        self.fallbackURL = fallbackURL
+        self.fallbackModel = fallbackModel
+        self.bearerToken = bearerToken
+    }
+}
+
+public enum MobileWorkspaceTab: String, CaseIterable, Identifiable {
+    case brief = "Brief"
+    case teach = "Teach"
+    case challenge = "Challenge"
+    case ask = "Ask Charles"
+    case desk = "Queue"
+
+    public var id: String { rawValue }
+
+    public var systemImage: String {
+        switch self {
+        case .brief: return "doc.text.magnifyingglass"
+        case .teach: return "book.pages"
+        case .challenge: return "bolt.shield"
+        case .ask: return "bubble.left.and.text.bubble.right"
+        case .desk: return "tray.full"
+        }
+    }
+}
+
+public struct DirectDeskMessage: Identifiable, Codable, Equatable {
+    public let id: UUID
+    public let isUser: Bool
+    public let text: String
+    public let engineLabel: String?
+    public let timestamp: Date
+
+    public init(
+        id: UUID = UUID(),
+        isUser: Bool,
+        text: String,
+        engineLabel: String? = nil,
+        timestamp: Date = Date()
+    ) {
+        self.id = id
+        self.isUser = isUser
+        self.text = text
+        self.engineLabel = engineLabel
+        self.timestamp = timestamp
+    }
+}
+
+// MARK: - Shared Deferred Learning Record Schema (100% compatible with CharlesProMac & Python CLI)
+
+public struct DeferredLearningRecord: Codable, Identifiable, Equatable {
+    public var id: String { recordId }
+
+    public let recordId: String
+    public let createdAt: String
+    public let courseName: String
+    public let policyMode: String
+    public let sourceTitle: String
+    public let sourceSha256: String
+    public let analysis: CaseAnalysisDTO
+    public let verification: VerificationReportDTO
+    public let teachingSession: TeachingSessionDTO
+    public var reviewCompleted: Bool
+    public var socraticHistory: [SocraticHistoryEntry]
+    public var studentNotes: String?
+
+    public enum CodingKeys: String, CodingKey {
+        case recordId = "record_id"
+        case createdAt = "created_at"
+        case courseName = "course_name"
+        case policyMode = "policy_mode"
+        case sourceTitle = "source_title"
+        case sourceSha256 = "source_sha256"
+        case analysis
+        case verification
+        case teachingSession = "teaching_session"
+        case reviewCompleted = "review_completed"
+        case socraticHistory = "socratic_history"
+        case studentNotes = "student_notes"
+    }
+}
+
+public struct CaseAnalysisDTO: Codable, Equatable {
+    public let caseId: String
+    public let caseTitle: String
+    public let sourceSha256: String
+    public let engineUsed: String
+    public let irac: [String: String]
+    public let verifiedFacts: [String]
+    public let inferences: [String]
+    public let uncertainties: [String]
+    public let citations: [CitationClaimDTO]
+    public let externalCitations: [String]
+
+    public enum CodingKeys: String, CodingKey {
+        case caseId = "case_id"
+        case caseTitle = "case_title"
+        case sourceSha256 = "source_sha256"
+        case engineUsed = "engine_used"
+        case irac
+        case verifiedFacts = "verified_facts"
+        case inferences
+        case uncertainties
+        case citations
+        case externalCitations = "external_citations"
+    }
+}
+
+public struct CitationClaimDTO: Codable, Equatable, Identifiable {
+    public var id: String { "\(claimedPage)-\(claimedSection)-\(quote.prefix(24))" }
+
+    public let quote: String
+    public let claimedPage: Int
+    public let claimedSection: String
+    public let claimedSpeaker: String
+    public let supportingPoint: String?
+
+    public enum CodingKeys: String, CodingKey {
+        case quote
+        case claimedPage = "claimed_page"
+        case claimedSection = "claimed_section"
+        case claimedSpeaker = "claimed_speaker"
+        case supportingPoint = "supporting_point"
+    }
+}
+
+public struct VerificationReportDTO: Codable, Equatable {
+    public let overallStatus: String
+    public let sourcePinned: Bool
+    public let citationsVerifiedCount: Int
+    public let citationsTotalCount: Int
+    public let checks: [VerificationCheckDTO]
+    public let citationResults: [CitationResultDTO]
+    public let humanReviewQueue: [HumanReviewItemDTO]
+
+    public var isPassed: Bool {
+        overallStatus.hasPrefix("PASS")
+    }
+
+    public enum CodingKeys: String, CodingKey {
+        case overallStatus = "overall_status"
+        case sourcePinned = "source_pinned"
+        case citationsVerifiedCount = "citations_verified_count"
+        case citationsTotalCount = "citations_total_count"
+        case checks
+        case citationResults = "citation_results"
+        case humanReviewQueue = "human_review_queue"
+    }
+}
+
+public struct VerificationCheckDTO: Codable, Equatable, Identifiable {
+    public var id: String { check }
+    public let check: String
+    public let passed: Bool
+    public let status: String
+    public let findings: [String]
+}
+
+public struct CitationResultDTO: Codable, Equatable, Identifiable {
+    public var id: String { "\(index)-\(claimedPage)" }
+    public let index: Int
+    public let quote: String
+    public let claimedPage: Int
+    public let claimedSection: String
+    public let claimedSpeaker: String
+    public let status: String
+    public let reason: String?
+
+    public var verified: Bool {
+        status.uppercased() == "VERIFIED"
+    }
+
+    public enum CodingKeys: String, CodingKey {
+        case index
+        case quote
+        case claimedPage = "claimed_page"
+        case claimedSection = "claimed_section"
+        case claimedSpeaker = "claimed_speaker"
+        case status
+        case reason
+    }
+}
+
+public struct HumanReviewItemDTO: Codable, Equatable, Identifiable {
+    public var id: String { reviewId }
+    public let reviewId: String
+    public let area: String
+    public let prompt: String
+    public let status: String?
+
+    public enum CodingKeys: String, CodingKey {
+        case reviewId = "review_id"
+        case area
+        case prompt
+        case status
+    }
+}
+
+public struct TeachingSessionDTO: Codable, Equatable {
+    public let sessionId: String
+    public let overview: String
+    public let controllingPrinciples: [String]
+    public let sourceWalkthrough: [String]
+    public let uncertaintiesToVerify: [String]
+    public let socraticQuestions: [SocraticQuestionDTO]
+
+    public enum CodingKeys: String, CodingKey {
+        case sessionId = "session_id"
+        case overview
+        case controllingPrinciples = "controlling_principles"
+        case sourceWalkthrough = "source_walkthrough"
+        case uncertaintiesToVerify = "uncertainties_to_verify"
+        case socraticQuestions = "socratic_questions"
+    }
+}
+
+public struct SocraticQuestionDTO: Codable, Equatable, Identifiable {
+    public var id: String { questionId }
+    public let questionId: String
+    public let stage: String
+    public let prompt: String
+    public let expectedConcepts: [String]
+    public let anchorPage: Int
+    public let anchorSection: String
+    public let modelGuidance: String
+
+    public enum CodingKeys: String, CodingKey {
+        case questionId = "question_id"
+        case stage
+        case prompt
+        case expectedConcepts = "expected_concepts"
+        case anchorPage = "anchor_page"
+        case anchorSection = "anchor_section"
+        case modelGuidance = "model_guidance"
+    }
+}
+
+public struct SocraticHistoryEntry: Codable, Equatable, Identifiable {
+    public var id: String { "\(questionId)-\(timestamp)" }
+    public let timestamp: String
+    public let questionId: String
+    public let stage: String
+    public let studentAnswer: String
+    public let evaluation: SocraticEvaluationDTO
+
+    public enum CodingKeys: String, CodingKey {
+        case timestamp
+        case questionId = "question_id"
+        case stage
+        case studentAnswer = "student_answer"
+        case evaluation
+    }
+}
+
+public struct SocraticEvaluationDTO: Codable, Equatable {
+    public let questionId: String
+    public let stage: String
+    public let verdict: String
+    public let conceptCoverage: Double
+    public let matchedConcepts: [String]
+    public let missedConcepts: [String]
+    public let anchorPage: Int
+    public let anchorSection: String
+    public let feedback: String
+    public let modelGuidance: String
+
+    public enum CodingKeys: String, CodingKey {
+        case questionId = "question_id"
+        case stage
+        case verdict
+        case conceptCoverage = "concept_coverage"
+        case matchedConcepts = "matched_concepts"
+        case missedConcepts = "missed_concepts"
+        case anchorPage = "anchor_page"
+        case anchorSection = "anchor_section"
+        case feedback
+        case modelGuidance = "model_guidance"
+    }
+}

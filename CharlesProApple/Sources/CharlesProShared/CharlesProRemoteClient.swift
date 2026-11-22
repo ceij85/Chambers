@@ -1,0 +1,271 @@
+import Foundation
+#if canImport(PDFKit)
+import PDFKit
+#endif
+#if canImport(UIKit)
+import UIKit
+#elseif canImport(AppKit)
+import AppKit
+#endif
+
+// MARK: - Multiplatform Charles Pro Store (iPhone, iPad, Mac, Apple Watch)
+// Uses private HTTPS Tailscale endpoint (MacBook Pro 30B-A3B primary, OMEN 8B fallback)
+// and caches Deferred Learning JSON records locally for offline study.
+
+@MainActor
+public final class CharlesProMobileStore: ObservableObject {
+    @Published public var config: CharlesProEndpointConfig
+    @Published public var records: [DeferredLearningRecord] = []
+    @Published public var selectedRecordId: String?
+    @Published public var directMessages: [DirectDeskMessage] = []
+    @Published public var directPrompt: String = ""
+    @Published public var includeActiveCaseContext: Bool = true
+    @Published public var isBusy: Bool = false
+    @Published public var statusMessage: String = "Ready"
+    @Published public var errorMessage: String?
+    @Published public var selectedTab: MobileWorkspaceTab = .brief
+    @Published public var showJSONImporter: Bool = false
+
+    private static let configKey = "charles_pro_endpoint_config_v1"
+
+    public var selectedRecord: DeferredLearningRecord? {
+        records.first(where: { $0.recordId == selectedRecordId })
+    }
+
+    public init() {
+        if let data = UserDefaults.standard.data(forKey: Self.configKey),
+           let decoded = try? JSONDecoder().decode(CharlesProEndpointConfig.self, from: data) {
+            self.config = decoded
+        } else {
+            self.config = CharlesProEndpointConfig()
+        }
+        loadLocalSessions()
+    }
+
+    public func saveConfig() {
+        if let data = try? JSONEncoder().encode(config) {
+            UserDefaults.standard.set(data, forKey: Self.configKey)
+            statusMessage = "Saved Tailscale connection settings."
+        }
+    }
+
+    private var sessionsDirectory: URL {
+        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        let dir = docs.appendingPathComponent("CharlesProSessions", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
+    public func loadLocalSessions() {
+        let fm = FileManager.default
+        guard let files = try? fm.contentsOfDirectory(at: sessionsDirectory, includingPropertiesForKeys: nil) else {
+            return
+        }
+        let decoder = JSONDecoder()
+        var loaded: [DeferredLearningRecord] = []
+        for file in files where file.pathExtension.lowercased() == "json" {
+            if let data = try? Data(contentsOf: file),
+               let rec = try? decoder.decode(DeferredLearningRecord.self, from: data) {
+                loaded.append(rec)
+            }
+        }
+        loaded.sort { $0.createdAt > $1.createdAt }
+        self.records = loaded
+        if selectedRecordId == nil || !loaded.contains(where: { $0.recordId == selectedRecordId }) {
+            self.selectedRecordId = loaded.first?.recordId
+        }
+    }
+
+    public func importSessionJSON(from url: URL) {
+        let granted = url.startAccessingSecurityScopedResource()
+        defer { if granted { url.stopAccessingSecurityScopedResource() } }
+
+        do {
+            let data = try Data(contentsOf: url)
+            let rec = try JSONDecoder().decode(DeferredLearningRecord.self, from: data)
+            let dest = sessionsDirectory.appendingPathComponent("\(rec.recordId).json")
+            try data.write(to: dest, options: .atomic)
+            loadLocalSessions()
+            selectedRecordId = rec.recordId
+            statusMessage = "Imported \(rec.sourceTitle) for offline study."
+            errorMessage = nil
+        } catch {
+            errorMessage = "Could not import session JSON: \(error.localizedDescription)"
+        }
+    }
+
+    public func updateStudentNotes(_ notes: String, for recordId: String) {
+        guard let idx = records.firstIndex(where: { $0.recordId == recordId }) else { return }
+        records[idx].studentNotes = notes
+        persistRecord(records[idx])
+        statusMessage = "Interpretation saved."
+    }
+
+    public func archiveAllSessions() {
+        let fm = FileManager.default
+        let archiveDir = sessionsDirectory.appendingPathComponent("archived", isDirectory: true)
+        try? fm.createDirectory(at: archiveDir, withIntermediateDirectories: true)
+        if let files = try? fm.contentsOfDirectory(at: sessionsDirectory, includingPropertiesForKeys: nil) {
+            for f in files where f.pathExtension.lowercased() == "json" {
+                let dst = archiveDir.appendingPathComponent(f.lastPathComponent)
+                try? fm.removeItem(at: dst)
+                try? fm.moveItem(at: f, to: dst)
+            }
+        }
+        records = []
+        selectedRecordId = nil
+        statusMessage = "Queue cleared (archived safely)."
+    }
+
+    private func persistRecord(_ rec: DeferredLearningRecord) {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        if let data = try? encoder.encode(rec) {
+            let dest = sessionsDirectory.appendingPathComponent("\(rec.recordId).json")
+            try? data.write(to: dest, options: .atomic)
+        }
+    }
+
+    public func copySelectedAnalysisForPages() {
+        guard let rec = selectedRecord else { return }
+        var lines: [String] = []
+        lines.append(rec.sourceTitle)
+        lines.append("Subject: \(rec.courseName.isEmpty ? "General Study" : rec.courseName) | Engine: \(rec.analysis.engineUsed)")
+        lines.append("")
+        if let notes = rec.studentNotes, !notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            lines.append("YOUR INTERPRETATION & NOTES")
+            lines.append(notes)
+            lines.append("")
+        }
+        lines.append("CASE BRIEF (IRAC)")
+        for key in ["facts", "issue", "rule", "application", "conclusion"] {
+            if let text = rec.analysis.irac[key], !text.isEmpty {
+                lines.append("\(key.uppercased()):")
+                lines.append(text)
+                lines.append("")
+            }
+        }
+        let unverified = rec.verification.citationResults.filter { !$0.verified }
+        if !unverified.isEmpty {
+            lines.append("DIRECT READING CHECK — WHERE TO LOOK IN THE PDF")
+            for cite in unverified {
+                lines.append("• p. \(cite.claimedPage) (\(cite.claimedSpeaker)): Read directly to confirm — \"\(cite.quote)\"")
+            }
+        }
+        let text = lines.joined(separator: "\n")
+        #if canImport(UIKit) && !os(watchOS)
+        UIPasteboard.general.string = text
+        #elseif canImport(AppKit)
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        #endif
+        statusMessage = "Copied clean brief for Pages."
+    }
+
+    // MARK: - Tailscale OpenAI-Compatible Ask Charles (Primary MacBook Pro -> Fallback OMEN)
+
+    public func sendDirectAsk(_ customPrompt: String? = nil) async {
+        let prompt = (customPrompt ?? directPrompt).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !prompt.isEmpty else { return }
+        if customPrompt == nil { directPrompt = "" }
+
+        directMessages.append(DirectDeskMessage(isUser: true, text: prompt))
+        isBusy = true
+        errorMessage = nil
+        statusMessage = "Asking Charles over Tailscale..."
+
+        var systemPrompt = """
+        You are Charles, a steady, rigorous, British-voiced academic legal study partner. \
+        Be concise, candid, and strictly grounded in supplied facts. Never invent case law or citations.
+        """
+        if includeActiveCaseContext, let rec = selectedRecord {
+            let iracBlock = ["facts", "issue", "rule", "application", "conclusion"]
+                .compactMap { k in rec.analysis.irac[k].map { "\(k.uppercased()): \($0)" } }
+                .joined(separator: "\n")
+            systemPrompt += "\n\nACTIVE CASE CONTEXT (\(rec.sourceTitle)):\n\(iracBlock)"
+        }
+
+        let candidates: [(url: String, model: String, label: String)] = [
+            (config.primaryURL.trimmingCharacters(in: .whitespacesAndNewlines), config.primaryModel, "Charles Pro (Mac)"),
+            (config.fallbackURL.trimmingCharacters(in: .whitespacesAndNewlines), config.fallbackModel, "Charles Duo (OMEN)")
+        ].filter { !$0.url.isEmpty }
+
+        guard !candidates.isEmpty else {
+            isBusy = false
+            errorMessage = "Configure your MacBook Pro or OMEN Tailscale HTTPS URL in Queue → Connection Settings."
+            statusMessage = "No Tailscale host configured."
+            return
+        }
+
+        var lastError = "Could not reach any configured Tailscale host."
+        for candidate in candidates {
+            do {
+                let reply = try await queryChatCompletions(
+                    baseURLString: candidate.url,
+                    model: candidate.model,
+                    token: config.bearerToken,
+                    systemPrompt: systemPrompt,
+                    userPrompt: prompt
+                )
+                directMessages.append(DirectDeskMessage(isUser: false, text: reply, engineLabel: candidate.label))
+                isBusy = false
+                statusMessage = "Responded via \(candidate.label)."
+                return
+            } catch {
+                lastError = "\(candidate.label): \(error.localizedDescription)"
+            }
+        }
+
+        isBusy = false
+        errorMessage = lastError
+        statusMessage = "Connection failed."
+    }
+
+    private func queryChatCompletions(
+        baseURLString: String,
+        model: String,
+        token: String,
+        systemPrompt: String,
+        userPrompt: String
+    ) async throws -> String {
+        let trimmed = baseURLString.hasSuffix("/") ? String(baseURLString.dropLast()) : baseURLString
+        let endpointStr = trimmed.hasSuffix("/v1/chat/completions") ? trimmed : "\(trimmed)/v1/chat/completions"
+        guard let url = URL(string: endpointStr) else {
+            throw URLError(.badURL)
+        }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 90
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        if !token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            request.setValue("Bearer \(token.trimmingCharacters(in: .whitespacesAndNewlines))", forHTTPHeaderField: "Authorization")
+        }
+
+        let body: [String: Any] = [
+            "model": model,
+            "temperature": 0.2,
+            "max_tokens": 1200,
+            "messages": [
+                ["role": "system", "content": systemPrompt],
+                ["role": "user", "content": userPrompt]
+            ]
+        ]
+        request.httpBody = try JSONSerialization.data(withJSONObject: body)
+
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
+            let code = (response as? HTTPURLResponse)?.statusCode ?? -1
+            throw NSError(domain: "CharlesPro", code: code, userInfo: [NSLocalizedDescriptionKey: "HTTP \(code)"])
+        }
+
+        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let choices = json["choices"] as? [[String: Any]],
+              let message = choices.first?["message"] as? [String: Any],
+              let content = message["content"] as? String else {
+            throw NSError(domain: "CharlesPro", code: -2, userInfo: [NSLocalizedDescriptionKey: "Unexpected response format."])
+        }
+        return content.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}
