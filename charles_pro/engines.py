@@ -116,9 +116,9 @@ DEFAULT_ERROR_LOG = Path(__file__).resolve().parents[1] / "logs" / "last_inferen
 
 # Safe prompt character budgets for 24 GB unified memory (prevents swap thrashing & Metal OOM).
 MAX_PROMPT_CHARS_BY_TIER: Dict[str, int] = {
-    "30b-a3b": 18_000,  # ~4,500 tokens (3-4 PDF pages safely within 24 GB with macOS + GUI open)
-    "14b": 28_000,      # ~7,000 tokens
-    "8b": 42_000,       # ~10,500 tokens (~5.6 GB weights)
+    "30b-a3b": 22_000,  # ~5,500 tokens (comfortably fits cleaned 3-4 page opinion on 24 GB RAM)
+    "14b": 32_000,      # ~8,000 tokens
+    "8b": 48_000,       # ~12,000 tokens (~5.6 GB weights)
 }
 
 

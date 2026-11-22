@@ -65,12 +65,38 @@ def compute_sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest().lower()
 
 
+_STAR_PAGE_RE = re.compile(r"\[\*{1,3}\d+\]")
+_HEADNOTE_BADGE_RE = re.compile(r"\bHN\d+\s*\[[^\]]*\]\s*-?")
+_PAGE_OF_RE = re.compile(r"\bPage\s+\d+\s+of\s+\d+\b", re.I)
+_OPINION_MARKER_RE = re.compile(
+    r"\b(Opinion|Dissent|Concurrence)\s+by:\s*([A-Za-z]+)\b", re.I
+)
+
+
+def clean_legal_pdf_text(text: str) -> str:
+    """Deterministically strip LexisNexis/Westlaw formatting noise without altering judicial prose."""
+    cleaned = _STAR_PAGE_RE.sub(" ", text)
+    cleaned = _HEADNOTE_BADGE_RE.sub(" ", cleaned)
+    cleaned = _PAGE_OF_RE.sub(" ", cleaned)
+    cleaned = re.sub(r"\bEnd of Document\b", " ", cleaned, flags=re.I)
+    cleaned = normalize_text(cleaned)
+    # Deduplicate double-embedded PDF text layers (e.g., scanned OCR + digital text layer).
+    if len(cleaned) > 600:
+        probe = cleaned[:100].strip()
+        second = cleaned.find(probe, len(cleaned) // 3)
+        if second != -1:
+            first_half = cleaned[:second].strip()
+            second_half = cleaned[second:].strip()
+            cleaned = second_half if len(second_half) >= int(len(first_half) * 0.85) else first_half
+    return cleaned
+
+
 def _extract_pdf_passages(
     path: Path,
     start_page: Optional[int] = None,
     end_page: Optional[int] = None,
 ) -> tuple[List[SourcePassage], str]:
-    """Extract page-anchored text from a PDF using native macOS PDFKit (zero external deps)."""
+    """Extract, deterministically clean, and split page-anchored text from a PDF using macOS PDFKit."""
     helper = Path(__file__).resolve().parent / "pdf_extract.swift"
     if not helper.exists():
         raise RuntimeError(f"PDF extractor script not found: {helper}")
@@ -96,6 +122,20 @@ def _extract_pdf_passages(
             "A searchable/OCR'd PDF is required (failing closed)."
         )
 
+    cleaned_pages: List[tuple[int, str]] = []
+    for item in pages_data:
+        pg = int(item["page"])
+        cleaned = clean_legal_pdf_text(str(item["text"]))
+        if cleaned:
+            cleaned_pages.append((pg, cleaned))
+
+    # If the PDF contains an explicit judicial "Opinion by:" header, skip pre-opinion
+    # LexisNexis editorial summaries, headnotes, and counsel string-cites.
+    has_opinion_header = any(
+        re.search(r"\bOpinion\s+by:\s*[A-Za-z]+\b", txt, re.I)
+        for _, txt in cleaned_pages
+    )
+
     passages: List[SourcePassage] = []
     chunks: List[str] = []
     if unreadable:
@@ -103,37 +143,71 @@ def _extract_pdf_passages(
             f"NO SELECTABLE TEXT in PDF pages {', '.join(str(p) for p in unreadable)}. "
             "Treat source as partial."
         )
-    current_section = "PDF_PAGE"
-    current_speaker = "Document"
-    for item in pages_data:
-        pg = int(item["page"])
-        cleaned = normalize_text(str(item["text"]))
-        if not cleaned:
+
+    current_section = "REPORTER" if has_opinion_header else "PDF_PAGE"
+    current_speaker = "Reporter" if has_opinion_header else "Document"
+    in_judicial_opinion = not has_opinion_header
+    seg_idx = 0
+
+    for pg, txt in cleaned_pages:
+        matches = list(_OPINION_MARKER_RE.finditer(txt))
+        if not matches:
+            if in_judicial_opinion:
+                seg_idx += 1
+                passages.append(
+                    SourcePassage(
+                        passage_id=f"PDF-p{pg}-s{seg_idx}",
+                        page=pg,
+                        section=current_section,
+                        speaker=current_speaker,
+                        text=txt,
+                        subsection=f"PDF page {pg}",
+                    )
+                )
+                chunks.append(f"[PDF p. {pg} | {current_section} | {current_speaker}]\n{txt}")
             continue
-        if re.search(r"\b(?:LexisNexis®?\s+Headnotes|Case Summary|Headnotes/Syllabus)\b", cleaned, re.I) and current_section == "PDF_PAGE":
-            current_section = "REPORTER"
-            current_speaker = "Reporter"
-        m_op = re.search(r"\bOpinion by:\s*(?:\[\*{3}\d+\]\s*)?([A-Za-z]+)\b", cleaned, re.I)
-        if m_op:
-            judge = m_op.group(1).title()
-            current_section = f"MAJORITY_{judge.upper()}"
+
+        # Split mid-page at Opinion by / Dissent by / Concurrence by boundaries
+        cursor = 0
+        for m in matches:
+            before = txt[cursor : m.start()].strip()
+            if before and in_judicial_opinion:
+                seg_idx += 1
+                passages.append(
+                    SourcePassage(
+                        passage_id=f"PDF-p{pg}-s{seg_idx}",
+                        page=pg,
+                        section=current_section,
+                        speaker=current_speaker,
+                        text=before,
+                        subsection=f"PDF page {pg}",
+                    )
+                )
+                chunks.append(f"[PDF p. {pg} | {current_section} | {current_speaker}]\n{before}")
+
+            role = m.group(1).lower()
+            judge = m.group(2).title()
+            prefix = "MAJORITY" if role == "opinion" else role.upper()
+            current_section = f"{prefix}_{judge.upper()}"
             current_speaker = judge
-        m_dis = re.search(r"\bDissent by:\s*(?:\[\*{3}\d+\]\s*)?([A-Za-z]+)\b", cleaned, re.I)
-        if m_dis:
-            judge = m_dis.group(1).title()
-            current_section = f"DISSENT_{judge.upper()}"
-            current_speaker = judge
-        passages.append(
-            SourcePassage(
-                passage_id=f"PDF-p{pg}",
-                page=pg,
-                section=current_section,
-                speaker=current_speaker,
-                text=cleaned,
-                subsection=f"PDF page {pg}",
+            in_judicial_opinion = True
+            cursor = m.start()
+
+        tail = txt[cursor:].strip()
+        if tail and in_judicial_opinion:
+            seg_idx += 1
+            passages.append(
+                SourcePassage(
+                    passage_id=f"PDF-p{pg}-s{seg_idx}",
+                    page=pg,
+                    section=current_section,
+                    speaker=current_speaker,
+                    text=tail,
+                    subsection=f"PDF page {pg}",
+                )
             )
-        )
-        chunks.append(f"[PDF p. {pg} | {current_section} | {current_speaker}]\n{cleaned}")
+            chunks.append(f"[PDF p. {pg} | {current_section} | {current_speaker}]\n{tail}")
+
     return passages, "\n\n".join(chunks)
 
 
@@ -167,13 +241,16 @@ def import_source_file(
     if not passages:
         raise ValueError("No readable passages could be extracted from the supplied source.")
 
+    resolved_title = title or path.name
+    allowed_cites = sorted(set(extract_citations(raw_text)) | set(extract_citations(resolved_title)))
+
     return PinnedSource(
         source_id=path.stem,
-        title=title or path.name,
+        title=resolved_title,
         source_path=str(path.resolve()),
         sha256=actual_sha,
         passages=passages,
-        allowed_citations=extract_citations(raw_text),
+        allowed_citations=allowed_cites,
         raw_text=raw_text,
     )
 
