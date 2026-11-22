@@ -234,12 +234,18 @@ def verify_analysis(
     # 3. External / invented citation check
     ext_findings: List[str] = []
     allowed_canon = {_canon_cite(c) for c in pinned_source.allowed_citations}
+    raw_norm_lower = normalize_text(pinned_source.raw_text).lower()
+    title_norm_lower = normalize_text(pinned_source.title).lower()
     for cite in analysis.external_citations:
-        if _canon_cite(cite) not in allowed_canon:
+        cite_norm = normalize_text(cite).lower()
+        in_allowed = _canon_cite(cite) in allowed_canon
+        in_source_text = bool(cite_norm) and (cite_norm in raw_norm_lower or cite_norm in title_norm_lower)
+        if not in_allowed and not in_source_text:
             ext_findings.append(f"INVENTED_EXTERNAL_CITATION: {cite!r} not in pinned source.")
     prose_blob = " ".join(analysis.irac.values())
     for found in extract_citations(prose_blob):
-        if _canon_cite(found) not in allowed_canon:
+        found_norm = normalize_text(found).lower()
+        if _canon_cite(found) not in allowed_canon and found_norm not in raw_norm_lower and found_norm not in title_norm_lower:
             ext_findings.append(f"INVENTED_PROSE_CITATION: {found!r} not in pinned source.")
     checks.append(
         {
