@@ -80,14 +80,22 @@ def clean_legal_pdf_text(text: str) -> str:
     cleaned = _PAGE_OF_RE.sub(" ", cleaned)
     cleaned = re.sub(r"\bEnd of Document\b", " ", cleaned, flags=re.I)
     cleaned = normalize_text(cleaned)
-    # Deduplicate double-embedded PDF text layers (e.g., scanned OCR + digital text layer).
-    if len(cleaned) > 600:
-        probe = cleaned[:100].strip()
-        second = cleaned.find(probe, len(cleaned) // 3)
-        if second != -1:
-            first_half = cleaned[:second].strip()
-            second_half = cleaned[second:].strip()
-            cleaned = second_half if len(second_half) >= int(len(first_half) * 0.85) else first_half
+    # Deduplicate double-embedded PDF text layers (scanned OCR layer + clean digital layer).
+    if len(cleaned) > 800:
+        half = len(cleaned) // 2
+        for offset in (80, 220, 420, 700):
+            if offset + 35 >= half:
+                break
+            probe = cleaned[offset : offset + 35]
+            search_start = max(int(len(cleaned) * 0.42), offset + 60)
+            hit = cleaned.find(probe, search_start)
+            if hit != -1:
+                split_at = max(0, hit - offset)
+                if int(len(cleaned) * 0.38) <= split_at <= int(len(cleaned) * 0.62):
+                    first_layer = cleaned[:split_at].strip()
+                    second_layer = cleaned[split_at:].strip()
+                    cleaned = second_layer if len(second_layer) >= int(len(first_layer) * 0.75) else first_layer
+                    break
     return cleaned
 
 
