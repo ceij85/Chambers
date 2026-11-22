@@ -15,6 +15,48 @@ def _canon_cite(cite: str) -> str:
     return re.sub(r"\s+", "", normalize_text(cite).lower())
 
 
+def build_escalation_recommendation(
+    overall_status: str,
+    checks: List[Dict[str, Any]],
+    engine_used: str,
+) -> Dict[str, Any]:
+    """Deterministically recommend Charles Pro (30B-A3B) proofreading only when verification finds unverified/failed items on a lighter engine."""
+    failed_items = [
+        f"{chk['check']}: {'; '.join(chk.get('findings', []))}"
+        for chk in checks
+        if not chk.get("passed", False)
+    ]
+    if overall_status.startswith("PASS") or not failed_items:
+        return {
+            "recommended": False,
+            "target_engine": None,
+            "reasons": [],
+            "message": "All deterministic checks passed; no Charles Pro proofreading escalation needed.",
+        }
+
+    is_already_pro = "30b-a3b" in (engine_used or "").lower()
+    if is_already_pro:
+        return {
+            "recommended": False,
+            "target_engine": "human_review",
+            "reasons": failed_items,
+            "message": (
+                "Already running on Charles Pro (30b-a3b). Review the flagged unverified items "
+                "directly against the pinned source pages rather than escalating to another model."
+            ),
+        }
+
+    return {
+        "recommended": True,
+        "target_engine": "mlx-local:30b-a3b",
+        "reasons": failed_items,
+        "message": (
+            f"Unverified or failed items detected on {engine_used}. "
+            "Recommend queueing this session for Charles Pro (30b-a3b) on your MacBook Pro to proofread and re-verify."
+        ),
+    }
+
+
 def verify_analysis(
     analysis: CaseAnalysis,
     pinned_source: Optional[PinnedSource],
@@ -288,6 +330,7 @@ def verify_analysis(
     else:
         overall = "FAIL"
 
+    escalation = build_escalation_recommendation(overall, checks, analysis.engine_used)
     return VerificationReport(
         overall_status=overall,
         source_pinned=True,
@@ -296,4 +339,5 @@ def verify_analysis(
         checks=checks,
         citation_results=cite_results,
         human_review_queue=human_review_queue,
+        escalation_recommendation=escalation,
     )

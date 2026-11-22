@@ -79,6 +79,7 @@ class VerificationReport:
     checks: List[Dict[str, Any]]
     citation_results: List[Dict[str, Any]]
     human_review_queue: List[Dict[str, Any]]
+    escalation_recommendation: Dict[str, Any] = dataclasses.field(default_factory=dict)
 
 
 @dataclasses.dataclass

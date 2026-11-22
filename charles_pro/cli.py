@@ -103,6 +103,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         for chk in report.checks:
             if not chk["passed"]:
                 print(f"  [!] {chk['check']} ({chk['status']}): {'; '.join(chk['findings'])}")
+        esc = report.escalation_recommendation or {}
+        if esc.get("recommended"):
+            print(f"  [->] Escalation Suggested ({esc.get('target_engine')}): {esc.get('message')}")
         for key in ("facts", "issue", "rule", "application", "conclusion"):
             if key == "facts" and not analysis.irac.get(key):
                 continue

@@ -269,6 +269,28 @@ class TestCharlesProMilestone(unittest.TestCase):
             self.assertTrue(bad_engine.repair_called)
             self.assertEqual(res2["verification"].overall_status, "FAIL_WITH_UNVERIFIED_CLAIMS")
 
+    def test_verification_triggered_escalation_to_charles_pro(self) -> None:
+        pinned = import_source_file(FIXTURE)
+        base = StructuredOfflineEngine().generate_case_analysis(pinned)
+
+        # 1. Passing run on 8b -> no escalation needed
+        passing_8b = dataclasses.replace(base, engine_used="mlx-local:8b")
+        rep_pass = verify_analysis(passing_8b, pinned)
+        self.assertFalse(rep_pass.escalation_recommendation["recommended"])
+
+        # 2. Unverified quote on 8b -> recommends Charles Pro (30b-a3b) proofreading
+        bad_cite = [dataclasses.replace(base.citations[0], quote="Not in source text.")]
+        failing_8b = dataclasses.replace(base, engine_used="mlx-local:8b", citations=bad_cite)
+        rep_8b = verify_analysis(failing_8b, pinned)
+        self.assertTrue(rep_8b.escalation_recommendation["recommended"])
+        self.assertEqual(rep_8b.escalation_recommendation["target_engine"], "mlx-local:30b-a3b")
+
+        # 3. Unverified quote already on 30b-a3b -> routes to human_review (no self-loop)
+        failing_pro = dataclasses.replace(base, engine_used="mlx-local:30b-a3b", citations=bad_cite)
+        rep_pro = verify_analysis(failing_pro, pinned)
+        self.assertFalse(rep_pro.escalation_recommendation["recommended"])
+        self.assertEqual(rep_pro.escalation_recommendation["target_engine"], "human_review")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
