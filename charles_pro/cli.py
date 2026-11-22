@@ -52,6 +52,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--system-prompt-file", type=Path, default=None, help="Optional custom Charles system prompt file")
     parser.add_argument("--interactive", action="store_true", help="Run interactive Socratic review")
     parser.add_argument("--list-deferred", action="store_true", help="List saved Deferred Learning sessions")
+    parser.add_argument("--socratic-record", type=str, default=None, help="Record ID for single-turn Socratic evaluation")
+    parser.add_argument("--question-id", type=str, default=None, help="Question ID for single-turn Socratic evaluation")
+    parser.add_argument("--answer", type=str, default=None, help="Student answer for single-turn Socratic evaluation")
     parser.add_argument("--json", action="store_true", help="Print machine-readable JSON summary")
     args = parser.parse_args(argv)
 
@@ -67,8 +70,24 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(json.dumps(records, indent=2))
         return 0
 
+    if args.socratic_record:
+        if not args.question_id or args.answer is None:
+            parser.error("--socratic-record requires --question-id and --answer")
+        try:
+            ev = workflow.run_socratic_turn(
+                record_id=args.socratic_record,
+                question_id=args.question_id,
+                student_answer=args.answer,
+                pinned_source=None,
+            )
+        except (FileNotFoundError, KeyError) as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
+        print(json.dumps(ev, indent=2))
+        return 0
+
     if not args.source:
-        parser.error("Provide --source <file> or --list-deferred")
+        parser.error("Provide --source <file>, --list-deferred, or --socratic-record")
 
     try:
         result = workflow.run_do_and_teach(

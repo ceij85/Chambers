@@ -180,7 +180,7 @@ class CharlesProWorkflow:
         record_id: str,
         question_id: str,
         student_answer: str,
-        pinned_source: PinnedSource,
+        pinned_source: Optional[PinnedSource] = None,
     ) -> Dict[str, Any]:
         """Step 7: Evaluate a student's Socratic response and persist it to the Deferred Learning record."""
         record = self.store.load(record_id)
