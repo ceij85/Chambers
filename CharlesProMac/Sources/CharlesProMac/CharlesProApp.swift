@@ -143,26 +143,6 @@ struct ScholarSidebarView: View {
                                 .background(inputFieldBackground)
                         }
 
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Course Assignment Policy")
-                                .font(ScholarType.caption)
-                                .foregroundStyle(ScholarPalette.inkMuted)
-                            Picker("", selection: $store.policyMode) {
-                                ForEach(CoursePolicyMode.allCases) { mode in
-                                    Text(mode.label).tag(mode)
-                                }
-                            }
-                            .labelsHidden()
-                            .pickerStyle(.menu)
-                            .tint(ScholarPalette.brass)
-                            Text(store.policyMode.guidance)
-                                .font(ScholarType.caption)
-                                .foregroundStyle(
-                                    store.policyMode == .strictNoAI
-                                        ? ScholarPalette.danger
-                                        : ScholarPalette.inkMuted
-                                )
-                        }
 
                         VStack(alignment: .leading, spacing: 4) {
                             Text("Local Engine Gear")
@@ -398,11 +378,6 @@ struct ScholarMainWorkspaceView: View {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 8) {
                         ScholarEyebrow(text: activeCourseLabel)
-                        Text("·")
-                            .foregroundStyle(ScholarPalette.inkMuted)
-                        Text(store.selectedRecord?.policyMode ?? store.policyMode.rawValue)
-                            .font(ScholarType.mono)
-                            .foregroundStyle(ScholarPalette.inkMuted)
                         if intakeDiffersFromActive, let staged = store.selectedSourceURL?.lastPathComponent {
                             ScholarPill(
                                 text: "SAVED RECORD (INTAKE STAGED: \(staged.prefix(24)))",
