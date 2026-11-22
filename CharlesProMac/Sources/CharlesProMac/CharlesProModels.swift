@@ -31,7 +31,6 @@ enum CoursePolicyMode: String, CaseIterable, Identifiable {
 
 enum LocalEngineOption: String, CaseIterable, Identifiable {
     case mlx30b = "mlx:30b-a3b"
-    case mlx14b = "mlx:14b"
     case mlx8b = "mlx:8b"
     case offline = "offline"
 
@@ -40,7 +39,6 @@ enum LocalEngineOption: String, CaseIterable, Identifiable {
     var label: String {
         switch self {
         case .mlx30b: return "Charles Pro — Qwen3 30B-A3B (MLX)"
-        case .mlx14b: return "Charles — Qwen3 14B (MLX)"
         case .mlx8b: return "Charles Duo — Qwen3 8B (MLX)"
         case .offline: return "Deterministic Offline (Instant)"
         }
@@ -49,7 +47,6 @@ enum LocalEngineOption: String, CaseIterable, Identifiable {
     var shortLabel: String {
         switch self {
         case .mlx30b: return "30B-A3B Pro"
-        case .mlx14b: return "14B MLX"
         case .mlx8b: return "8B Duo"
         case .offline: return "Offline"
         }
@@ -62,7 +59,6 @@ enum LocalEngineOption: String, CaseIterable, Identifiable {
     var tierArg: String? {
         switch self {
         case .mlx30b: return "30b-a3b"
-        case .mlx14b: return "14b"
         case .mlx8b: return "8b"
         case .offline: return nil
         }
