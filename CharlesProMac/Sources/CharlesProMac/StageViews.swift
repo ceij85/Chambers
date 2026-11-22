@@ -3,7 +3,9 @@ import SwiftUI
 // MARK: - DO Stage: Grounded IRAC, Verification Gate, 3-Column Evidence Split & NEEDS_REVIEW
 
 struct DoStageView: View {
+    @ObservedObject var store: CharlesProStore
     let record: DeferredLearningRecord
+    @State private var showTechnicalDetails: Bool = false
 
     private let iracOrder: [(key: String, title: String)] = [
         ("facts", "Facts"),
@@ -15,7 +17,8 @@ struct DoStageView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
-            verificationBanner
+            readingCheckBanner
+            studentInterpretationCard
             escalationBannerIfNeeded
             iracSection
             evidenceTriadSection
@@ -23,23 +26,25 @@ struct DoStageView: View {
         }
     }
 
-    private var verificationBanner: some View {
+    private var readingCheckBanner: some View {
         let ver = record.verification
-        let tint: Color = ver.isPassed ? ScholarPalette.verified : ScholarPalette.danger
+        let tint: Color = ver.isPassed ? ScholarPalette.verified : ScholarPalette.warning
+        let unverifiedCites = ver.citationResults.filter { !$0.verified }
+        let failedChecks = ver.checks.filter { !$0.passed }
 
         return ScholarCard(accentBorder: tint) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .center, spacing: 10) {
                     ScholarPill(
-                        text: ver.isPassed ? "VERIFIED GATE PASSED" : "FAIL-CLOSED: UNVERIFIED CLAIMS",
+                        text: ver.isPassed ? "SOURCE CHECK PASSED" : "DIRECT READING CHECK",
                         tint: tint,
                         monospaced: true
                     )
                     ScholarPill(
-                        text: "\(ver.citationsVerifiedCount)/\(ver.citationsTotalCount) CITATIONS VERIFIED",
+                        text: "\(ver.citationsVerifiedCount)/\(ver.citationsTotalCount) QUOTES AUTO-MATCHED",
                         tint: ver.citationsVerifiedCount == ver.citationsTotalCount && ver.citationsTotalCount > 0
                             ? ScholarPalette.verified
-                            : ScholarPalette.warning,
+                            : ScholarPalette.brass,
                         monospaced: true
                     )
                     Spacer()
@@ -48,24 +53,111 @@ struct DoStageView: View {
                         .foregroundStyle(ScholarPalette.inkMuted)
                 }
 
-                let failedChecks = ver.checks.filter { !$0.passed }
-                if !failedChecks.isEmpty {
-                    VStack(alignment: .leading, spacing: 6) {
-                        ForEach(failedChecks) { check in
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(check.check)
-                                    .font(ScholarType.monoBold)
-                                    .foregroundStyle(ScholarPalette.danger)
-                                ForEach(check.findings, id: \.self) { finding in
-                                    Text("• \(finding)")
-                                        .font(ScholarType.body)
+                if !ver.isPassed {
+                    Text("Before relying on this brief, read the flagged passage(s) directly in your PDF and jot down your own interpretation below:")
+                        .font(ScholarType.body)
+                        .foregroundStyle(ScholarPalette.inkPrimary)
+
+                    if !unverifiedCites.isEmpty {
+                        VStack(alignment: .leading, spacing: 6) {
+                            ForEach(unverifiedCites) { cite in
+                                HStack(alignment: .top, spacing: 8) {
+                                    Text("p. \(cite.claimedPage)")
+                                        .font(ScholarType.monoBold)
+                                        .foregroundStyle(ScholarPalette.brass)
+                                    Text("Read \(cite.claimedSpeaker) directly to confirm: “\(cite.quote)”")
+                                        .font(ScholarType.subhead)
                                         .foregroundStyle(ScholarPalette.inkSecondary)
                                         .textSelection(.enabled)
                                 }
                             }
                         }
                     }
-                    .padding(.top, 4)
+
+                    if !failedChecks.isEmpty {
+                        DisclosureGroup(isExpanded: $showTechnicalDetails) {
+                            VStack(alignment: .leading, spacing: 6) {
+                                ForEach(failedChecks) { check in
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(check.check)
+                                            .font(ScholarType.monoBold)
+                                            .foregroundStyle(ScholarPalette.warning)
+                                        ForEach(check.findings, id: \.self) { finding in
+                                            Text("• \(finding)")
+                                                .font(ScholarType.mono)
+                                                .foregroundStyle(ScholarPalette.inkMuted)
+                                                .textSelection(.enabled)
+                                        }
+                                    }
+                                }
+                            }
+                            .padding(.top, 6)
+                        } label: {
+                            Text("Technical verification details")
+                                .font(ScholarType.caption)
+                                .foregroundStyle(ScholarPalette.inkMuted)
+                        }
+                        .tint(ScholarPalette.brass)
+                    }
+                }
+            }
+        }
+    }
+
+    private var studentInterpretationCard: some View {
+        let binding = Binding<String>(
+            get: { store.draftNotes[record.recordId] ?? record.studentNotes ?? "" },
+            set: { store.draftNotes[record.recordId] = $0 }
+        )
+
+        return ScholarCard(accentBorder: ScholarPalette.brass.opacity(0.75)) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        ScholarEyebrow(text: "Your Own Legal Reading")
+                        Text("Your Interpretation & Notes")
+                            .font(ScholarType.cardHeading)
+                            .foregroundStyle(ScholarPalette.inkPrimary)
+                    }
+                    Spacer()
+                    if let saved = record.studentNotes, !saved.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        ScholarPill(text: "SAVED", tint: ScholarPalette.verified, monospaced: true)
+                    }
+                }
+
+                Text("Write your own takeaway after checking the opinion directly—even a rough first read builds stronger recall and legal judgment than passive summaries.")
+                    .font(ScholarType.caption)
+                    .foregroundStyle(ScholarPalette.inkSecondary)
+
+                TextEditor(text: binding)
+                    .font(ScholarType.body)
+                    .foregroundStyle(ScholarPalette.inkPrimary)
+                    .scrollContentBackground(.hidden)
+                    .frame(minHeight: 74)
+                    .padding(10)
+                    .background(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(ScholarPalette.canvasDeep.opacity(0.55))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .strokeBorder(ScholarPalette.hairline, lineWidth: 1)
+                            )
+                    )
+
+                HStack {
+                    Spacer()
+                    Button {
+                        store.saveStudentNote(for: record.recordId)
+                    } label: {
+                        Text(store.isRunning ? "Saving..." : "Save My Interpretation")
+                            .font(ScholarType.subhead)
+                            .foregroundStyle(ScholarPalette.inkPrimary)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 7)
+                            .scholarGlassInteractive(tint: ScholarPalette.brass, cornerRadius: 999)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(store.isRunning)
                 }
             }
         }

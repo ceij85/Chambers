@@ -37,6 +37,44 @@ final class CharlesProStore: ObservableObject {
 
     // Socratic draft answers keyed by question_id
     @Published var draftAnswers: [String: String] = [:]
+    // Student interpretation drafts keyed by record_id
+    @Published var draftNotes: [String: String] = [:]
+
+    func saveStudentNote(for recordId: String) {
+        let noteText = draftNotes[recordId] ?? selectedRecord?.studentNotes ?? ""
+        isRunning = true
+        statusLine = "Saving your interpretation..."
+        errorBanner = nil
+
+        let repo = repoRoot
+        let hfCache = labHFCachePath
+
+        Task.detached(priority: .userInitiated) {
+            let args = [
+                "-m", "charles_pro.cli",
+                "--note-record", recordId,
+                "--student-note", noteText
+            ]
+            let result = Self.executeCLI(
+                pythonPath: "/usr/bin/python3",
+                arguments: args,
+                workingDirectory: repo,
+                hfCachePath: hfCache
+            )
+
+            await MainActor.run {
+                self.isRunning = false
+                if result.exitCode == 0 {
+                    self.refreshSavedSessions()
+                    self.selectedRecordId = recordId
+                    self.statusLine = "Your interpretation was saved to this session."
+                } else {
+                    let msg = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
+                    self.errorBanner = msg.isEmpty ? "Could not save your interpretation." : msg
+                }
+            }
+        }
+    }
 
     let repoRoot: URL
     let labPythonPath = "/Users/cj/Documents/CharlesSaturdayLab/.venv/bin/python"

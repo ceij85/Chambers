@@ -57,6 +57,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--answer", type=str, default=None, help="Student answer for single-turn Socratic evaluation")
     parser.add_argument("--ask", type=str, default=None, help="Direct task or question for Charles outside formal IRAC intake")
     parser.add_argument("--context-record", type=str, default=None, help="Optional saved record ID to ground --ask")
+    parser.add_argument("--note-record", type=str, default=None, help="Saved record ID to attach student interpretation notes")
+    parser.add_argument("--student-note", type=str, default=None, help="Student's own interpretation or reading notes")
     parser.add_argument("--json", action="store_true", help="Print machine-readable JSON summary")
     args = parser.parse_args(argv)
 
@@ -71,6 +73,19 @@ def main(argv: Optional[List[str]] = None) -> int:
         records = workflow.store.list_records()
         print(json.dumps(records, indent=2))
         return 0
+
+    if args.note_record is not None:
+        if args.student_note is None:
+            parser.error("--note-record requires --student-note")
+        try:
+            rec = workflow.store.load(args.note_record)
+            rec.student_notes = args.student_note
+            saved = workflow.store.save(rec)
+            print(json.dumps({"record_id": rec.record_id, "saved_path": str(saved), "saved": True}, indent=2))
+            return 0
+        except FileNotFoundError as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
 
     if args.ask is not None:
         ctx_title = None

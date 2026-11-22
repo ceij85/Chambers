@@ -6,14 +6,14 @@ struct UnverifiedStudyMaterialWarning: View {
     let record: DeferredLearningRecord
 
     var body: some View {
-        ScholarCard(accentBorder: ScholarPalette.danger, padding: 14) {
+        ScholarCard(accentBorder: ScholarPalette.warning, padding: 14) {
             HStack(alignment: .top, spacing: 10) {
-                Image(systemName: "exclamationmark.shield.fill")
-                    .foregroundStyle(ScholarPalette.danger)
+                Image(systemName: "book.pages.fill")
+                    .foregroundStyle(ScholarPalette.warning)
                     .padding(.top, 2)
                 VStack(alignment: .leading, spacing: 4) {
-                    ScholarEyebrow(text: "Unverified Draft — Not Verified Study Material")
-                    Text("This session failed deterministic verification (\(record.verification.citationsVerifiedCount)/\(record.verification.citationsTotalCount) citations verified). Treat this Teaching & Challenge content as an unverified draft until you audit each quote against the pinned PDF.")
+                    ScholarEyebrow(text: "Read Alongside the Primary Opinion")
+                    Text("Some quotes or citations in this session (\(record.verification.citationsVerifiedCount)/\(record.verification.citationsTotalCount) auto-matched) still need a quick direct check against the PDF. Use this briefing as a starting point and anchor your own interpretation in the pages.")
                         .font(ScholarType.subhead)
                         .foregroundStyle(ScholarPalette.inkPrimary)
                         .lineSpacing(3)

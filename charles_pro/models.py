@@ -122,3 +122,4 @@ class DeferredLearningRecord:
     teaching_session: Dict[str, Any]
     review_completed: bool = False
     socratic_history: List[Dict[str, Any]] = dataclasses.field(default_factory=list)
+    student_notes: str = ""

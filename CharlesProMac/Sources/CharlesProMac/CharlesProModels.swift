@@ -113,6 +113,7 @@ struct DeferredLearningRecord: Codable, Identifiable, Equatable {
     let teachingSession: TeachingSessionDTO
     let reviewCompleted: Bool
     let socraticHistory: [SocraticHistoryEntry]
+    let studentNotes: String?
 
     enum CodingKeys: String, CodingKey {
         case recordId = "record_id"
@@ -126,6 +127,7 @@ struct DeferredLearningRecord: Codable, Identifiable, Equatable {
         case teachingSession = "teaching_session"
         case reviewCompleted = "review_completed"
         case socraticHistory = "socratic_history"
+        case studentNotes = "student_notes"
     }
 }
 

@@ -238,7 +238,7 @@ struct ScholarSidebarView: View {
     private func sessionRow(_ rec: DeferredLearningRecord) -> some View {
         let isSelected = rec.recordId == store.selectedRecordId
         let isVerified = rec.verification.isPassed
-        let statusTint: Color = isVerified ? ScholarPalette.verified : ScholarPalette.danger
+        let statusTint: Color = isVerified ? ScholarPalette.verified : ScholarPalette.warning
 
         return Button {
             store.selectRecord(rec.recordId)
@@ -251,7 +251,7 @@ struct ScholarSidebarView: View {
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
                     Spacer(minLength: 4)
-                    Text(isVerified ? "VERIFIED" : "UNVERIFIED")
+                    Text(isVerified ? "VERIFIED" : "CHECK")
                         .font(ScholarType.monoBold)
                         .foregroundStyle(statusTint)
                 }
@@ -333,7 +333,7 @@ struct ScholarMainWorkspaceView: View {
                     Group {
                         switch store.activeStage {
                         case .doStage:
-                            DoStageView(record: record)
+                            DoStageView(store: store, record: record)
                         case .teachStage:
                             TeachStageView(record: record)
                         case .challengeStage:
