@@ -18,7 +18,7 @@ final class CharlesProStore: ObservableObject {
 
     // Intake controls
     @Published var selectedSourceURL: URL?
-    @Published var courseName: String = "1L Torts"
+    @Published var courseName: String = ""
     @Published var policyMode: CoursePolicyMode = .studyOnly
     @Published var engineOption: LocalEngineOption = .mlx8b
     @Published var startPageText: String = ""
@@ -75,6 +75,129 @@ final class CharlesProStore: ObservableObject {
                 }
             }
         }
+    }
+
+    func exportSelectedAnalysis() {
+        guard let record = selectedRecord else { return }
+        let panel = NSSavePanel()
+        panel.title = "Save Analysis to Folder"
+        panel.message = "Save this grounded brief, your interpretation, and Teach/Challenge notes as Markdown."
+        let safeName = record.sourceTitle
+            .replacingOccurrences(of: ".pdf", with: "", options: .caseInsensitive)
+            .replacingOccurrences(of: ".txt", with: "", options: .caseInsensitive)
+            .replacingOccurrences(of: "/", with: "-")
+        panel.nameFieldStringValue = "\(safeName)_CharlesPro_Analysis.md"
+        panel.allowedContentTypes = [UTType(filenameExtension: "md") ?? .plainText]
+
+        let defaultDocs = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Documents/CharlesPro_Analyses", isDirectory: true)
+        try? FileManager.default.createDirectory(at: defaultDocs, withIntermediateDirectories: true)
+        panel.directoryURL = defaultDocs
+
+        if panel.runModal() == .OK, let dest = panel.url {
+            let markdown = Self.formatAnalysisMarkdown(record)
+            do {
+                try markdown.write(to: dest, atomically: true, encoding: .utf8)
+                statusLine = "Saved analysis to \(dest.lastPathComponent)"
+                errorBanner = nil
+            } catch {
+                errorBanner = "Could not save analysis: \(error.localizedDescription)"
+            }
+        }
+    }
+
+    func archiveDeferredQueue() {
+        let fm = FileManager.default
+        let archiveDir = sessionsDirectory.appendingPathComponent("archived", isDirectory: true)
+        do {
+            try fm.createDirectory(at: archiveDir, withIntermediateDirectories: true)
+            let files = try fm.contentsOfDirectory(at: sessionsDirectory, includingPropertiesForKeys: nil)
+                .filter { $0.pathExtension.lowercased() == "json" }
+            for file in files {
+                let target = archiveDir.appendingPathComponent(file.lastPathComponent)
+                if fm.fileExists(atPath: target.path) {
+                    try fm.removeItem(at: target)
+                }
+                try fm.moveItem(at: file, to: target)
+            }
+            self.records = []
+            self.selectedRecordId = nil
+            self.failedRun = nil
+            self.statusLine = "Queue cleared (archived \(files.count) session(s) safely in saved_sessions/archived)."
+        } catch {
+            self.errorBanner = "Could not clear queue: \(error.localizedDescription)"
+        }
+    }
+
+    func archiveSingleRecord(_ recordId: String) {
+        let fm = FileManager.default
+        let src = sessionsDirectory.appendingPathComponent("\(recordId).json")
+        let archiveDir = sessionsDirectory.appendingPathComponent("archived", isDirectory: true)
+        do {
+            try fm.createDirectory(at: archiveDir, withIntermediateDirectories: true)
+            let dst = archiveDir.appendingPathComponent("\(recordId).json")
+            if fm.fileExists(atPath: dst.path) {
+                try fm.removeItem(at: dst)
+            }
+            if fm.fileExists(atPath: src.path) {
+                try fm.moveItem(at: src, to: dst)
+            }
+            if selectedRecordId == recordId {
+                selectedRecordId = nil
+            }
+            refreshSavedSessions()
+            statusLine = "Moved session to archived folder."
+        } catch {
+            errorBanner = "Could not archive session: \(error.localizedDescription)"
+        }
+    }
+
+    private static func formatAnalysisMarkdown(_ rec: DeferredLearningRecord) -> String {
+        var lines: [String] = []
+        lines.append("# \(rec.sourceTitle)")
+        lines.append("")
+        lines.append("- **Subject / Course:** \(rec.courseName)")
+        lines.append("- **Policy Mode:** \(rec.policyMode)")
+        lines.append("- **Engine:** \(rec.analysis.engineUsed)")
+        lines.append("- **Source SHA-256:** `\(rec.sourceSha256)`")
+        lines.append("- **Auto-Matched Quotes:** \(rec.verification.citationsVerifiedCount)/\(rec.verification.citationsTotalCount)")
+        lines.append("")
+        if let notes = rec.studentNotes, !notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            lines.append("## Your Interpretation & Notes")
+            lines.append(notes)
+            lines.append("")
+        }
+        lines.append("## IRAC Analysis")
+        for key in ["facts", "issue", "rule", "application", "conclusion"] {
+            if let text = rec.analysis.irac[key], !text.isEmpty {
+                lines.append("### \(key.capitalized)")
+                lines.append(text)
+                lines.append("")
+            }
+        }
+        if !rec.analysis.verifiedFacts.isEmpty {
+            lines.append("## Verified Facts")
+            rec.analysis.verifiedFacts.forEach { lines.append("- \($0)") }
+            lines.append("")
+        }
+        if !rec.analysis.inferences.isEmpty {
+            lines.append("## Legal Inferences")
+            rec.analysis.inferences.forEach { lines.append("- \($0)") }
+            lines.append("")
+        }
+        if !rec.analysis.uncertainties.isEmpty {
+            lines.append("## Record Uncertainties")
+            rec.analysis.uncertainties.forEach { lines.append("- \($0)") }
+            lines.append("")
+        }
+        lines.append("## Doctrinal Overview & Controlling Principles")
+        lines.append(rec.teachingSession.overview)
+        lines.append("")
+        for p in rec.teachingSession.controllingPrinciples {
+            lines.append("- \(p)")
+        }
+        lines.append("")
+        return lines.joined(separator: "\n")
     }
 
     let repoRoot: URL

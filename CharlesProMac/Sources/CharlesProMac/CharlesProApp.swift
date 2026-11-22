@@ -102,6 +102,7 @@ struct ScholarSidebarView: View {
                             }
                             .padding(.horizontal, 10)
                             .padding(.vertical, 8)
+                            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                             .scholarGlassInteractive(tint: nil, cornerRadius: 10)
                         }
                         .buttonStyle(.plain)
@@ -130,10 +131,10 @@ struct ScholarSidebarView: View {
                         }
 
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("Course")
+                            Text("Subject / Folder Tag (Optional)")
                                 .font(ScholarType.caption)
                                 .foregroundStyle(ScholarPalette.inkMuted)
-                            TextField("e.g., 1L Torts or AI Law", text: $store.courseName)
+                            TextField("e.g., Con Law, Civ Pro, AI Law", text: $store.courseName)
                                 .textFieldStyle(.plain)
                                 .font(ScholarType.body)
                                 .foregroundStyle(ScholarPalette.inkPrimary)
@@ -191,6 +192,7 @@ struct ScholarSidebarView: View {
                             }
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 9)
+                            .contentShape(Capsule())
                             .scholarGlassInteractive(
                                 tint: store.policyMode == .strictNoAI ? ScholarPalette.inkMuted : ScholarPalette.brass,
                                 cornerRadius: 999
@@ -201,14 +203,23 @@ struct ScholarSidebarView: View {
                     }
                 }
 
-                // Deferred Learning Queue (All saved sessions preserved; timestamp + engine + verification state shown)
+                // Deferred Learning Queue (non-destructive Clear/Archive + per-item right-click archive)
                 VStack(alignment: .leading, spacing: 10) {
-                    HStack {
+                    HStack(spacing: 8) {
                         ScholarEyebrow(text: "Deferred Learning Queue")
-                        Spacer()
                         Text("\(store.records.count)")
                             .font(ScholarType.mono)
                             .foregroundStyle(ScholarPalette.inkMuted)
+                        Spacer()
+                        if !store.records.isEmpty {
+                            Button("Clear") {
+                                store.archiveDeferredQueue()
+                            }
+                            .font(ScholarType.caption)
+                            .foregroundStyle(ScholarPalette.brass)
+                            .buttonStyle(.plain)
+                            .help("Archive queued items safely to saved_sessions/archived without deleting data")
+                        }
                     }
 
                     if store.records.isEmpty {
@@ -272,12 +283,18 @@ struct ScholarSidebarView: View {
             }
             .padding(11)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .scholarGlassInteractive(
                 tint: isSelected ? ScholarPalette.brass : nil,
                 cornerRadius: 14
             )
         }
         .buttonStyle(.plain)
+        .contextMenu {
+            Button("Archive & Remove from Queue") {
+                store.archiveSingleRecord(rec.recordId)
+            }
+        }
     }
 }
 
@@ -361,6 +378,12 @@ struct ScholarMainWorkspaceView: View {
             return store.selectedRecord?.sourceTitle ?? "Charles Pro Desk"
         }()
 
+        let activeCourseLabel: String = {
+            let raw = store.failedRun?.courseName ?? store.selectedRecord?.courseName ?? store.courseName
+            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            return trimmed.isEmpty ? "General Study" : trimmed
+        }()
+
         let intakeDiffersFromActive: Bool = {
             guard let staged = store.selectedSourceURL?.lastPathComponent,
                   let rec = store.selectedRecord,
@@ -374,7 +397,7 @@ struct ScholarMainWorkspaceView: View {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 8) {
-                        ScholarEyebrow(text: store.failedRun?.courseName ?? store.selectedRecord?.courseName ?? store.courseName)
+                        ScholarEyebrow(text: activeCourseLabel)
                         Text("·")
                             .foregroundStyle(ScholarPalette.inkMuted)
                         Text(store.selectedRecord?.policyMode ?? store.policyMode.rawValue)
@@ -394,35 +417,43 @@ struct ScholarMainWorkspaceView: View {
                         .lineLimit(2)
                 }
                 Spacer()
-                Text(store.statusLine)
-                    .font(ScholarType.caption)
-                    .foregroundStyle(ScholarPalette.inkMuted)
-                    .padding(.top, 6)
+                VStack(alignment: .trailing, spacing: 6) {
+                    Text(store.statusLine)
+                        .font(ScholarType.caption)
+                        .foregroundStyle(ScholarPalette.inkMuted)
+                    if store.selectedRecord != nil {
+                        Button {
+                            store.exportSelectedAnalysis()
+                        } label: {
+                            HStack(spacing: 5) {
+                                Image(systemName: "square.and.arrow.down")
+                                Text("Save Analysis (.md)")
+                            }
+                            .font(ScholarType.caption)
+                            .foregroundStyle(ScholarPalette.inkPrimary)
+                            .padding(.horizontal, 11)
+                            .padding(.vertical, 5)
+                            .contentShape(Capsule())
+                            .scholarGlassInteractive(tint: ScholarPalette.brass, cornerRadius: 999)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
             }
 
-            stageBar
+            stageButtonsRow
         }
         .padding(.horizontal, 26)
         .padding(.top, 18)
         .padding(.bottom, 14)
     }
 
-    @ViewBuilder
-    private var stageBar: some View {
-        if #available(macOS 26.0, *) {
-            GlassEffectContainer(spacing: 10) {
-                stageButtonsRow
-            }
-        } else {
-            stageButtonsRow
-        }
-    }
-
     private var stageButtonsRow: some View {
         HStack(spacing: 10) {
-            ForEach(WorkspaceStage.allCases) { stage in
+            ForEach(Array(WorkspaceStage.allCases.enumerated()), id: \.element.id) { idx, stage in
                 let selected = store.activeStage == stage
                 Button {
+                    store.failedRun = nil
                     store.activeStage = stage
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
@@ -436,12 +467,14 @@ struct ScholarMainWorkspaceView: View {
                     }
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
+                    .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .scholarGlassInteractive(
                         tint: selected ? ScholarPalette.brass : nil,
                         cornerRadius: 14
                     )
                 }
                 .buttonStyle(.plain)
+                .keyboardShortcut(KeyEquivalent(Character(String(idx + 1))), modifiers: .command)
             }
             Spacer()
         }
