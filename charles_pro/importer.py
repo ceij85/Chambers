@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import re
+import subprocess
 import unicodedata
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -63,12 +65,71 @@ def compute_sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest().lower()
 
 
+def _extract_pdf_passages(
+    path: Path,
+    start_page: Optional[int] = None,
+    end_page: Optional[int] = None,
+) -> tuple[List[SourcePassage], str]:
+    """Extract page-anchored text from a PDF using native macOS PDFKit (zero external deps)."""
+    helper = Path(__file__).resolve().parent / "pdf_extract.swift"
+    if not helper.exists():
+        raise RuntimeError(f"PDF extractor script not found: {helper}")
+    cmd = ["/usr/bin/swift", str(helper), str(path)]
+    if start_page is not None:
+        cmd.append(str(start_page))
+        if end_page is not None:
+            cmd.append(str(end_page))
+    elif end_page is not None:
+        cmd.extend(["1", str(end_page)])
+
+    proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    if proc.returncode != 0:
+        raise ValueError(
+            f"PDF extraction failed (exit {proc.returncode}): {proc.stderr.strip()[:300]}"
+        )
+    payload = json.loads(proc.stdout)
+    pages_data = payload.get("pages", [])
+    unreadable = payload.get("unreadable_pages", [])
+    if not pages_data:
+        raise ValueError(
+            "This PDF has no selectable text in the requested page range. "
+            "A searchable/OCR'd PDF is required (failing closed)."
+        )
+
+    passages: List[SourcePassage] = []
+    chunks: List[str] = []
+    if unreadable:
+        chunks.append(
+            f"NO SELECTABLE TEXT in PDF pages {', '.join(str(p) for p in unreadable)}. "
+            "Treat source as partial."
+        )
+    for item in pages_data:
+        pg = int(item["page"])
+        cleaned = normalize_text(str(item["text"]))
+        if not cleaned:
+            continue
+        passages.append(
+            SourcePassage(
+                passage_id=f"PDF-p{pg}",
+                page=pg,
+                section="PDF_PAGE",
+                speaker="Document",
+                text=cleaned,
+                subsection=f"PDF page {pg}",
+            )
+        )
+        chunks.append(f"[PDF p. {pg}]\n{cleaned}")
+    return passages, "\n\n".join(chunks)
+
+
 def import_source_file(
     path: Path,
     expected_sha256: Optional[str] = None,
     title: Optional[str] = None,
+    start_page: Optional[int] = None,
+    end_page: Optional[int] = None,
 ) -> PinnedSource:
-    """Import a judicial opinion or supplied academic text; fail closed on missing/tampered input."""
+    """Import a PDF, judicial opinion transcript, or academic text; fail closed on missing/tampered input."""
     if not path.exists() or not path.is_file():
         raise FileNotFoundError(f"Source file not found: {path}")
 
@@ -82,8 +143,12 @@ def import_source_file(
             f"SOURCE_SHA256_MISMATCH: expected {expected_sha256.strip().lower()}, got {actual_sha}"
         )
 
-    raw_text = raw_bytes.decode("utf-8-sig")
-    passages = parse_passages(raw_text)
+    if path.suffix.lower() == ".pdf":
+        passages, raw_text = _extract_pdf_passages(path, start_page=start_page, end_page=end_page)
+    else:
+        raw_text = raw_bytes.decode("utf-8-sig")
+        passages = parse_passages(raw_text)
+
     if not passages:
         raise ValueError("No readable passages could be extracted from the supplied source.")
 

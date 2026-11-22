@@ -291,6 +291,21 @@ class TestCharlesProMilestone(unittest.TestCase):
         self.assertFalse(rep_pro.escalation_recommendation["recommended"])
         self.assertEqual(rep_pro.escalation_recommendation["target_engine"], "human_review")
 
+    def test_direct_pdf_ingestion_and_verification(self) -> None:
+        sample_pdf = ROOT.parent / "test_fixtures" / "Fictional_Motion_AcroForm_Test.pdf"
+        self.assertTrue(sample_pdf.exists(), f"Missing PDF fixture: {sample_pdf}")
+        with tempfile.TemporaryDirectory() as tmp:
+            wf = CharlesProWorkflow(store_dir=Path(tmp), engine=StructuredOfflineEngine())
+            res = wf.run_do_and_teach(sample_pdf, course_name="1L Civil Procedure", start_page=1, end_page=1)
+            pinned = res["pinned_source"]
+            self.assertEqual(pinned.passages[0].page, 1)
+            self.assertEqual(pinned.passages[0].section, "PDF_PAGE")
+            self.assertIn("CIRCUIT COURT", pinned.raw_text.upper())
+            self.assertEqual(
+                res["verification"].overall_status,
+                "PASS_DETERMINISTIC_PENDING_HUMAN_REVIEW",
+            )
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

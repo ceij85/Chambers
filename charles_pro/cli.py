@@ -25,7 +25,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(
         description="Charles Pro — Local Academic Assistant (Do -> Teach -> Challenge)"
     )
-    parser.add_argument("--source", type=Path, help="Path to opinion or academic text (.md/.txt)")
+    parser.add_argument("--source", type=Path, help="Path to PDF, opinion transcript, or academic text (.pdf/.md/.txt)")
+    parser.add_argument("--start-page", type=int, default=None, help="Optional first PDF page (1-indexed)")
+    parser.add_argument("--end-page", type=int, default=None, help="Optional last PDF page (1-indexed)")
     parser.add_argument("--expected-sha256", type=str, default=None, help="Optional SHA-256 pin")
     parser.add_argument("--course", type=str, default="1L Torts", help="Course label")
     parser.add_argument(
@@ -74,6 +76,8 @@ def main(argv: Optional[List[str]] = None) -> int:
             course_name=args.course,
             policy_mode=CoursePolicyMode(args.policy),
             expected_sha256=args.expected_sha256,
+            start_page=args.start_page,
+            end_page=args.end_page,
         )
     except PolicyViolationError as exc:
         print(f"BLOCKED: {exc}", file=sys.stderr)

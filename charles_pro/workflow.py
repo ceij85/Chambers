@@ -100,13 +100,19 @@ class CharlesProWorkflow:
         policy_mode: CoursePolicyMode = CoursePolicyMode.STUDY_ONLY,
         expected_sha256: Optional[str] = None,
         title: Optional[str] = None,
+        start_page: Optional[int] = None,
+        end_page: Optional[int] = None,
     ) -> Dict[str, Any]:
         """Execute Steps 1-6 and persist a Deferred Learning record."""
         self.enforce_policy(policy_mode, action="case_analysis_and_teaching")
 
         # Step 1: Import source (fail closed on missing/tampered file)
         pinned: PinnedSource = import_source_file(
-            source_path, expected_sha256=expected_sha256, title=title
+            source_path,
+            expected_sha256=expected_sha256,
+            title=title,
+            start_page=start_page,
+            end_page=end_page,
         )
 
         # Step 2: Extract key passages across sections

@@ -28,4 +28,5 @@ echo "Launching Charles Pro live MLX workflow (tier: $TIER, offline-only)..."
   --policy STUDY_ONLY \
   --engine mlx \
   --tier "$TIER" \
-  --interactive
+  --interactive \
+  "${@:3}"
