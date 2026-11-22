@@ -5,7 +5,6 @@ import SwiftUI
 struct DoStageView: View {
     @ObservedObject var store: CharlesProStore
     let record: DeferredLearningRecord
-    @State private var showTechnicalDetails: Bool = false
 
     private let iracOrder: [(key: String, title: String)] = [
         ("facts", "Facts"),
@@ -75,7 +74,7 @@ struct DoStageView: View {
                     }
 
                     if !failedChecks.isEmpty {
-                        DisclosureGroup(isExpanded: $showTechnicalDetails) {
+                        DisclosureGroup(isExpanded: $store.showTechnicalDetails) {
                             VStack(alignment: .leading, spacing: 6) {
                                 ForEach(failedChecks) { check in
                                     VStack(alignment: .leading, spacing: 2) {

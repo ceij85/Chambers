@@ -39,6 +39,7 @@ final class CharlesProStore: ObservableObject {
     @Published var draftAnswers: [String: String] = [:]
     // Student interpretation drafts keyed by record_id
     @Published var draftNotes: [String: String] = [:]
+    @Published var showTechnicalDetails: Bool = false
 
     func saveStudentNote(for recordId: String) {
         let noteText = draftNotes[recordId] ?? selectedRecord?.studentNotes ?? ""
