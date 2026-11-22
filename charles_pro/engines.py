@@ -298,6 +298,57 @@ class MLXLocalEngine:
         except Exception:
             return fallback
 
+    def repair_citations(
+        self,
+        source: PinnedSource,
+        analysis: CaseAnalysis,
+        failed_findings: List[str],
+    ) -> Optional[CaseAnalysis]:
+        """Run one targeted /no_think repair pass to fix verbatim quotes and page numbers."""
+        passages_block = self._format_passages_for_prompt(source)
+        prompt = (
+            "Your previous citations failed deterministic verbatim verification.\n"
+            f"Failures: {'; '.join(failed_findings)}\n\n"
+            "Return ONLY valid JSON with key `citations`: a list of 3 objects:\n"
+            "  {quote, claimed_page, claimed_section, claimed_speaker, supporting_point}\n"
+            "STRICT RULES:\n"
+            "- Copy `quote` CHARACTER-FOR-CHARACTER verbatim from the passages below (do NOT add, remove, or recapitalize a single word or punctuation mark).\n"
+            "- Set `claimed_page` to the exact integer immediately after `PAGE `.\n"
+            "- Set `claimed_section` and `claimed_speaker` to the exact values after `SECTION ` and `SPEAKER `.\n\n"
+            f"PASSAGES:\n{passages_block}\n/no_think\n"
+        )
+        try:
+            raw = self._run_mlx(prompt, max_tokens=1200)
+            data = _extract_json_block(raw)
+            repaired_cites = [
+                CitationClaim(
+                    quote=str(c["quote"]),
+                    claimed_page=int(c["claimed_page"]),
+                    claimed_section=str(c["claimed_section"]),
+                    claimed_speaker=str(c["claimed_speaker"]),
+                    supporting_point=str(c.get("supporting_point", "")),
+                )
+                for c in data.get("citations", [])
+                if c.get("quote")
+            ]
+            if not repaired_cites:
+                return None
+            return CaseAnalysis(
+                case_id=analysis.case_id,
+                case_title=analysis.case_title,
+                source_sha256=analysis.source_sha256,
+                engine_used=analysis.engine_used,
+                irac=dict(analysis.irac),
+                verified_facts=list(analysis.verified_facts),
+                inferences=list(analysis.inferences),
+                uncertainties=list(analysis.uncertainties),
+                citations=repaired_cites,
+                external_citations=list(analysis.external_citations),
+                raw_output=analysis.raw_output,
+            )
+        except Exception:
+            return None
+
     def evaluate_socratic_answer(
         self,
         question: SocraticQuestion,

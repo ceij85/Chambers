@@ -116,6 +116,27 @@ class CharlesProWorkflow:
         analysis = self.engine.generate_case_analysis(pinned)
         report = verify_analysis(analysis, pinned)
 
+        # Optional 1-pass citation-repair loop (mirrors CaseLawSessionStore.swift):
+        # Adopt repaired citations ONLY if verified count strictly improves without regressing.
+        if (
+            not report.overall_status.startswith("PASS")
+            and report.citations_verified_count < report.citations_total_count
+            and hasattr(self.engine, "repair_citations")
+        ):
+            failed_findings = [
+                f
+                for chk in report.checks
+                if chk["check"] == "citation_page_section_speaker_gate"
+                for f in chk.get("findings", [])
+            ]
+            if failed_findings:
+                candidate = self.engine.repair_citations(pinned, analysis, failed_findings)
+                if candidate is not None:
+                    cand_report = verify_analysis(candidate, pinned)
+                    if cand_report.citations_verified_count > report.citations_verified_count:
+                        analysis = candidate
+                        report = cand_report
+
         # Step 6: Generate Teach session (explaining analysis, principles, sources, uncertainties)
         teaching = self.engine.generate_teaching_session(pinned, analysis)
 

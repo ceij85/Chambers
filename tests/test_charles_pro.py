@@ -231,6 +231,44 @@ class TestCharlesProMilestone(unittest.TestCase):
         engine = MLXLocalEngine(tier="30b-a3b")
         self.assertEqual(engine.system_prompt, prompt)
 
+    def test_citation_repair_loop_fixes_bad_quotes_and_preserves_if_worse(self) -> None:
+        class _RepairingMockEngine(StructuredOfflineEngine):
+            name = "mock-repair-engine"
+
+            def __init__(self, should_succeed: bool) -> None:
+                self.should_succeed = should_succeed
+                self.repair_called = False
+
+            def generate_case_analysis(self, source):
+                base = super().generate_case_analysis(source)
+                # Deliberately corrupt first citation quote so initial gate fails
+                bad_cites = list(base.citations)
+                bad_cites[0] = dataclasses.replace(bad_cites[0], quote="Paraphrased quote not in source.")
+                return dataclasses.replace(base, citations=bad_cites)
+
+            def repair_citations(self, source, analysis, failed_findings):
+                self.repair_called = True
+                if not self.should_succeed:
+                    return None
+                return super().generate_case_analysis(source)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            good_engine = _RepairingMockEngine(should_succeed=True)
+            wf = CharlesProWorkflow(store_dir=Path(tmp) / "good", engine=good_engine)
+            res = wf.run_do_and_teach(FIXTURE)
+            self.assertTrue(good_engine.repair_called)
+            self.assertEqual(res["verification"].overall_status, "PASS_DETERMINISTIC_PENDING_HUMAN_REVIEW")
+            self.assertEqual(
+                res["verification"].citations_verified_count,
+                res["verification"].citations_total_count,
+            )
+
+            bad_engine = _RepairingMockEngine(should_succeed=False)
+            wf2 = CharlesProWorkflow(store_dir=Path(tmp) / "bad", engine=bad_engine)
+            res2 = wf2.run_do_and_teach(FIXTURE)
+            self.assertTrue(bad_engine.repair_called)
+            self.assertEqual(res2["verification"].overall_status, "FAIL_WITH_UNVERIFIED_CLAIMS")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
