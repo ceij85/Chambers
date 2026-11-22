@@ -106,6 +106,61 @@ final class CharlesProStore: ObservableObject {
         }
     }
 
+    func copySelectedAnalysis() {
+        guard let record = selectedRecord else { return }
+        let formatted = Self.formatAnalysisForWordProcessor(record)
+        let pb = NSPasteboard.general
+        pb.clearContents()
+        pb.setString(formatted, forType: .string)
+        statusLine = "Copied clean brief to clipboard — ready to paste into Pages."
+    }
+
+    private static func formatAnalysisForWordProcessor(_ rec: DeferredLearningRecord) -> String {
+        var lines: [String] = []
+        lines.append(rec.sourceTitle)
+        lines.append("Subject: \(rec.courseName.isEmpty ? "General Study" : rec.courseName) | Engine: \(rec.analysis.engineUsed)")
+        lines.append("Source SHA-256: \(rec.sourceSha256.prefix(12)) | Quotes Auto-Matched: \(rec.verification.citationsVerifiedCount)/\(rec.verification.citationsTotalCount)")
+        lines.append("")
+
+        if let notes = rec.studentNotes, !notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            lines.append("YOUR INTERPRETATION & NOTES")
+            lines.append(notes)
+            lines.append("")
+        }
+
+        lines.append("CASE BRIEF (IRAC)")
+        for key in ["facts", "issue", "rule", "application", "conclusion"] {
+            if let text = rec.analysis.irac[key], !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                lines.append("\(key.uppercased()):")
+                lines.append(text)
+                lines.append("")
+            }
+        }
+
+        if !rec.analysis.verifiedFacts.isEmpty {
+            lines.append("VERIFIED FACTS")
+            rec.analysis.verifiedFacts.forEach { lines.append("• \($0)") }
+            lines.append("")
+        }
+        if !rec.analysis.inferences.isEmpty {
+            lines.append("LEGAL INFERENCES")
+            rec.analysis.inferences.forEach { lines.append("• \($0)") }
+            lines.append("")
+        }
+        if !rec.analysis.uncertainties.isEmpty {
+            lines.append("RECORD UNCERTAINTIES")
+            rec.analysis.uncertainties.forEach { lines.append("• \($0)") }
+            lines.append("")
+        }
+
+        lines.append("DOCTRINAL OVERVIEW & CONTROLLING PRINCIPLES")
+        lines.append(rec.teachingSession.overview)
+        for p in rec.teachingSession.controllingPrinciples {
+            lines.append("• \(p)")
+        }
+        return lines.joined(separator: "\n")
+    }
+
     func archiveDeferredQueue() {
         let fm = FileManager.default
         let archiveDir = sessionsDirectory.appendingPathComponent("archived", isDirectory: true)

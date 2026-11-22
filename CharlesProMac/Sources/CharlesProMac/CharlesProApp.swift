@@ -397,21 +397,40 @@ struct ScholarMainWorkspaceView: View {
                         .font(ScholarType.caption)
                         .foregroundStyle(ScholarPalette.inkMuted)
                     if store.selectedRecord != nil {
-                        Button {
-                            store.exportSelectedAnalysis()
-                        } label: {
-                            HStack(spacing: 5) {
-                                Image(systemName: "square.and.arrow.down")
-                                Text("Save Analysis (.md)")
+                        HStack(spacing: 8) {
+                            Button {
+                                store.copySelectedAnalysis()
+                            } label: {
+                                HStack(spacing: 5) {
+                                    Image(systemName: "doc.on.doc")
+                                    Text("Copy")
+                                }
+                                .font(ScholarType.caption)
+                                .foregroundStyle(ScholarPalette.inkPrimary)
+                                .padding(.horizontal, 11)
+                                .padding(.vertical, 5)
+                                .contentShape(Capsule())
+                                .scholarGlassInteractive(tint: nil, cornerRadius: 999)
                             }
-                            .font(ScholarType.caption)
-                            .foregroundStyle(ScholarPalette.inkPrimary)
-                            .padding(.horizontal, 11)
-                            .padding(.vertical, 5)
-                            .contentShape(Capsule())
-                            .scholarGlassInteractive(tint: ScholarPalette.brass, cornerRadius: 999)
+                            .buttonStyle(.plain)
+                            .help("Copy clean formatted brief for Pages or Word")
+
+                            Button {
+                                store.exportSelectedAnalysis()
+                            } label: {
+                                HStack(spacing: 5) {
+                                    Image(systemName: "square.and.arrow.down")
+                                    Text("Save (.md)")
+                                }
+                                .font(ScholarType.caption)
+                                .foregroundStyle(ScholarPalette.inkPrimary)
+                                .padding(.horizontal, 11)
+                                .padding(.vertical, 5)
+                                .contentShape(Capsule())
+                                .scholarGlassInteractive(tint: ScholarPalette.brass, cornerRadius: 999)
+                            }
+                            .buttonStyle(.plain)
                         }
-                        .buttonStyle(.plain)
                     }
                 }
             }
