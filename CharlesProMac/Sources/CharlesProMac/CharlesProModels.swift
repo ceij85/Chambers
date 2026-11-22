@@ -1,33 +1,7 @@
+import CharlesProMacCore
 import Foundation
 
-// MARK: - Policy & Engine Enums
-
-enum CoursePolicyMode: String, CaseIterable, Identifiable {
-    case studyOnly = "STUDY_ONLY"
-    case permittedWithDisclosure = "PERMITTED_WITH_DISCLOSURE"
-    case strictNoAI = "STRICT_NO_AI"
-
-    var id: String { rawValue }
-
-    var label: String {
-        switch self {
-        case .studyOnly: return "Study Only"
-        case .permittedWithDisclosure: return "Permitted + Disclosure"
-        case .strictNoAI: return "Strict No AI (Assignment Lockout)"
-        }
-    }
-
-    var guidance: String {
-        switch self {
-        case .studyOnly:
-            return "Personal comprehension & exam prep. Ask Charles directly anytime."
-        case .permittedWithDisclosure:
-            return "Syllabus permits AI assistance with explicit disclosure and verification."
-        case .strictNoAI:
-            return "Blocks formal Case Brief runs for closed-book/no-AI assignments."
-        }
-    }
-}
+// MARK: - Engine & Workspace Enums (CoursePolicyMode is provided by CharlesProMacCore)
 
 enum LocalEngineOption: String, CaseIterable, Identifiable {
     case mlx30b = "mlx:30b-a3b"
@@ -103,7 +77,7 @@ struct DeferredLearningRecord: Codable, Identifiable, Equatable {
     let recordId: String
     let createdAt: String
     let courseName: String
-    let policyMode: String
+    var policyMode: String
     let sourceTitle: String
     let sourceSha256: String
     let analysis: CaseAnalysisDTO
@@ -112,6 +86,10 @@ struct DeferredLearningRecord: Codable, Identifiable, Equatable {
     let reviewCompleted: Bool
     let socraticHistory: [SocraticHistoryEntry]
     let studentNotes: String?
+
+    var resolvedPolicyMode: CoursePolicyMode {
+        CoursePolicyMode.parse(policyMode, fallback: .studyOnly)
+    }
 
     enum CodingKeys: String, CodingKey {
         case recordId = "record_id"
@@ -126,6 +104,22 @@ struct DeferredLearningRecord: Codable, Identifiable, Equatable {
         case reviewCompleted = "review_completed"
         case socraticHistory = "socratic_history"
         case studentNotes = "student_notes"
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        recordId = try c.decode(String.self, forKey: .recordId)
+        createdAt = try c.decode(String.self, forKey: .createdAt)
+        courseName = try c.decodeIfPresent(String.self, forKey: .courseName) ?? ""
+        policyMode = try c.decodeIfPresent(String.self, forKey: .policyMode) ?? CoursePolicyMode.studyOnly.rawValue
+        sourceTitle = try c.decode(String.self, forKey: .sourceTitle)
+        sourceSha256 = try c.decode(String.self, forKey: .sourceSha256)
+        analysis = try c.decode(CaseAnalysisDTO.self, forKey: .analysis)
+        verification = try c.decode(VerificationReportDTO.self, forKey: .verification)
+        teachingSession = try c.decode(TeachingSessionDTO.self, forKey: .teachingSession)
+        reviewCompleted = try c.decodeIfPresent(Bool.self, forKey: .reviewCompleted) ?? false
+        socraticHistory = try c.decodeIfPresent([SocraticHistoryEntry].self, forKey: .socraticHistory) ?? []
+        studentNotes = try c.decodeIfPresent(String.self, forKey: .studentNotes)
     }
 }
 

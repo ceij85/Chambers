@@ -1,4 +1,5 @@
 import AppKit
+import CharlesProMacCore
 import SwiftUI
 
 @main
@@ -143,6 +144,23 @@ struct ScholarSidebarView: View {
                                 .background(inputFieldBackground)
                         }
 
+
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Workspace Course Policy")
+                                .font(ScholarType.caption)
+                                .foregroundStyle(ScholarPalette.inkMuted)
+                            Picker("", selection: $store.policyMode) {
+                                ForEach(CoursePolicyMode.allCases) { mode in
+                                    Text(mode.label).tag(mode)
+                                }
+                            }
+                            .labelsHidden()
+                            .pickerStyle(.menu)
+                            .tint(store.policyMode == .strictNoAI ? ScholarPalette.danger : ScholarPalette.brass)
+                            Text(store.policyMode.guidance)
+                                .font(ScholarType.caption)
+                                .foregroundStyle(store.policyMode == .strictNoAI ? ScholarPalette.danger : ScholarPalette.inkMuted)
+                        }
 
                         VStack(alignment: .leading, spacing: 4) {
                             Text("Local Engine Gear")
@@ -479,8 +497,35 @@ struct ScholarMainWorkspaceView: View {
                     Text(store.statusLine)
                         .font(ScholarType.caption)
                         .foregroundStyle(ScholarPalette.inkMuted)
-                    if store.selectedRecord != nil {
+                    if let rec = store.selectedRecord {
                         HStack(spacing: 8) {
+                            Menu {
+                                ForEach(CoursePolicyMode.allCases) { mode in
+                                    Button {
+                                        store.updateSelectedRecordPolicy(mode)
+                                    } label: {
+                                        if rec.resolvedPolicyMode == mode {
+                                            Label(mode.label, systemImage: "checkmark")
+                                        } else {
+                                            Text(mode.label)
+                                        }
+                                    }
+                                }
+                            } label: {
+                                HStack(spacing: 5) {
+                                    Image(systemName: rec.resolvedPolicyMode == .strictNoAI ? "lock.shield.fill" : "shield.checkered")
+                                    Text(rec.resolvedPolicyMode.shortLabel)
+                                }
+                                .font(ScholarType.monoBold)
+                                .foregroundStyle(rec.resolvedPolicyMode == .strictNoAI ? ScholarPalette.danger : ScholarPalette.inkPrimary)
+                                .padding(.horizontal, 11)
+                                .padding(.vertical, 5)
+                                .contentShape(Capsule())
+                                .scholarGlassInteractive(tint: rec.resolvedPolicyMode == .strictNoAI ? ScholarPalette.danger : nil, cornerRadius: 999)
+                            }
+                            .menuStyle(.borderlessButton)
+                            .help("Change course AI policy for this saved case")
+
                             Button {
                                 store.copySelectedAnalysis()
                             } label: {

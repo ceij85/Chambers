@@ -1,3 +1,4 @@
+import CharlesProMacCore
 import SwiftUI
 
 // MARK: - DO Stage: Grounded IRAC, Verification Gate, 3-Column Evidence Split & NEEDS_REVIEW
@@ -371,7 +372,22 @@ struct ChallengeStageView: View {
     let record: DeferredLearningRecord
 
     var body: some View {
+        let policyDecision = store.socraticPolicyDecision(for: record)
         VStack(alignment: .leading, spacing: 18) {
+            if let blocked = policyDecision.blockedMessage {
+                ScholarCard(accentBorder: ScholarPalette.danger) {
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: "lock.shield.fill")
+                            .foregroundStyle(ScholarPalette.danger)
+                        VStack(alignment: .leading, spacing: 4) {
+                            ScholarEyebrow(text: "Academic Integrity Lockout")
+                            Text(blocked)
+                                .font(ScholarType.body)
+                                .foregroundStyle(ScholarPalette.inkPrimary)
+                        }
+                    }
+                }
+            }
             if !record.verification.isPassed {
                 UnverifiedStudyMaterialWarning(record: record)
             }
@@ -498,7 +514,22 @@ struct AskCharlesStageView: View {
     @ObservedObject var store: CharlesProStore
 
     var body: some View {
+        let policyDecision = store.directAskPolicyDecision
         VStack(alignment: .leading, spacing: 18) {
+            if let blocked = policyDecision.blockedMessage {
+                ScholarCard(accentBorder: ScholarPalette.danger) {
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: "lock.shield.fill")
+                            .foregroundStyle(ScholarPalette.danger)
+                        VStack(alignment: .leading, spacing: 4) {
+                            ScholarEyebrow(text: "Academic Integrity Lockout")
+                            Text(blocked)
+                                .font(ScholarType.body)
+                                .foregroundStyle(ScholarPalette.inkPrimary)
+                        }
+                    }
+                }
+            }
             ScholarCard {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {

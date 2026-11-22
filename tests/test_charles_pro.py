@@ -306,6 +306,70 @@ class TestCharlesProMilestone(unittest.TestCase):
                 "PASS_DETERMINISTIC_PENDING_HUMAN_REVIEW",
             )
 
+    def test_strict_no_ai_blocks_socratic_and_ask_while_preserving_history_and_manual_notes(self) -> None:
+        from charles_pro import cli
+
+        with tempfile.TemporaryDirectory() as tmp:
+            store_dir = Path(tmp) / "sessions"
+            wf = CharlesProWorkflow(store_dir=store_dir, engine=StructuredOfflineEngine())
+            res = wf.run_do_and_teach(
+                source_path=FIXTURE,
+                course_name="1L Torts",
+                policy_mode=CoursePolicyMode.PERMITTED_WITH_DISCLOSURE,
+            )
+            record_id = res["record_id"]
+            first_q = res["teaching_session"].socratic_questions[0]
+
+            # Record one Socratic turn while study-permitted
+            wf.run_socratic_turn(record_id, first_q.question_id, "Relational duty standard.", res["pinned_source"])
+            before = wf.store.load(record_id)
+            self.assertEqual(len(before.socratic_history), 1)
+
+            # Switch record policy to STRICT_NO_AI via CLI
+            rc_update = cli.main(["--store", str(store_dir), "--policy-record", record_id, "--policy", "STRICT_NO_AI"])
+            self.assertEqual(rc_update, 0)
+
+            # Socratic evaluation must fail closed and leave history intact
+            with self.assertRaises(PolicyViolationError):
+                wf.run_socratic_turn(record_id, first_q.question_id, "Second attempt.", res["pinned_source"])
+            after = wf.store.load(record_id)
+            self.assertEqual(after.socratic_history, before.socratic_history)
+
+            # CLI --socratic-record and --ask (both case-associated and workspace STRICT_NO_AI) exit with code 3
+            rc_socratic = cli.main([
+                "--store", str(store_dir),
+                "--socratic-record", record_id,
+                "--question-id", first_q.question_id,
+                "--answer", "Blocked attempt",
+            ])
+            self.assertEqual(rc_socratic, 3)
+
+            rc_ask_case = cli.main([
+                "--store", str(store_dir),
+                "--ask", "Summarize the holding",
+                "--context-record", record_id,
+                "--policy", "STUDY_ONLY",
+            ])
+            self.assertEqual(rc_ask_case, 3)
+
+            rc_ask_workspace = cli.main([
+                "--store", str(store_dir),
+                "--ask", "General tort question",
+                "--policy", "STRICT_NO_AI",
+            ])
+            self.assertEqual(rc_ask_workspace, 3)
+
+            # Manual notes MUST still succeed under STRICT_NO_AI
+            rc_note = cli.main([
+                "--store", str(store_dir),
+                "--note-record", record_id,
+                "--student-note", "Independent student reading note.",
+            ])
+            self.assertEqual(rc_note, 0)
+            reloaded = wf.store.load(record_id)
+            self.assertEqual(reloaded.student_notes, "Independent student reading note.")
+            self.assertEqual(reloaded.socratic_history, before.socratic_history)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

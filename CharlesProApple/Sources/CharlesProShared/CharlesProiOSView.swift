@@ -180,6 +180,31 @@ public struct CharlesProAppleRootView: View {
             VStack(alignment: .leading, spacing: 16) {
                 if let rec = store.selectedRecord {
                     let unverified = rec.verification.citationResults.filter { !$0.verified }
+                    ScholarCard(accentBorder: rec.resolvedPolicyMode == .strictNoAI ? ScholarPalette.warning : nil) {
+                        HStack(spacing: 10) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                ScholarEyebrow(text: "Course Policy")
+                                Text(rec.resolvedPolicyMode.guidance)
+                                    .font(ScholarType.caption)
+                                    .foregroundStyle(ScholarPalette.inkSecondary)
+                            }
+                            Spacer()
+                            Picker(
+                                "Case Policy",
+                                selection: Binding(
+                                    get: { rec.resolvedPolicyMode },
+                                    set: { store.updateRecordPolicy($0, for: rec.recordId) }
+                                )
+                            ) {
+                                ForEach(CoursePolicyMode.allCases) { mode in
+                                    Text(mode.label).tag(mode)
+                                }
+                            }
+                            .labelsHidden()
+                            .tint(rec.resolvedPolicyMode == .strictNoAI ? ScholarPalette.warning : ScholarPalette.brass)
+                        }
+                    }
+
                     ScholarCard(accentBorder: rec.verification.isPassed ? ScholarPalette.verified : ScholarPalette.warning) {
                         VStack(alignment: .leading, spacing: 8) {
                             HStack {
@@ -202,6 +227,8 @@ public struct CharlesProAppleRootView: View {
                             }
                         }
                     }
+
+                    studentNotesCard(for: rec)
 
                     ScholarCard {
                         VStack(alignment: .leading, spacing: 12) {
@@ -257,12 +284,55 @@ public struct CharlesProAppleRootView: View {
         }
     }
 
+    private func studentNotesCard(for rec: DeferredLearningRecord) -> some View {
+        let notesBinding = Binding<String>(
+            get: { rec.studentNotes ?? "" },
+            set: { store.updateStudentNotes($0, for: rec.recordId) }
+        )
+        return ScholarCard(accentBorder: ScholarPalette.brass.opacity(0.65)) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    ScholarEyebrow(text: "Your Interpretation & Manual Notes")
+                    Spacer()
+                    Text("Offline · Always Allowed")
+                        .font(ScholarType.mono)
+                        .foregroundStyle(ScholarPalette.verified)
+                }
+                TextField("Write your own case notes and takeaways...", text: notesBinding, axis: .vertical)
+                    .font(ScholarType.body)
+                    .foregroundStyle(ScholarPalette.inkPrimary)
+                    .lineLimit(3...8)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .background(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(ScholarPalette.canvasDeep.opacity(0.65))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                    .strokeBorder(ScholarPalette.inkMuted.opacity(0.35), lineWidth: 1)
+                            )
+                    )
+            }
+        }
+    }
+
     // MARK: - Challenge Content (Interactive Socratic Cold-Call + Fresh Hypos)
 
     private var challengeContent: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                if let err = store.errorMessage {
+                if let blocked = store.challengePolicyDecision.blockedMessage {
+                    ScholarCard(accentBorder: ScholarPalette.warning, padding: 12) {
+                        HStack(alignment: .top, spacing: 8) {
+                            Image(systemName: "lock.shield.fill")
+                                .foregroundStyle(ScholarPalette.warning)
+                            Text(blocked)
+                                .font(ScholarType.subhead)
+                                .foregroundStyle(ScholarPalette.inkPrimary)
+                        }
+                    }
+                }
+                if let err = store.errorMessage, err != store.challengePolicyDecision.blockedMessage {
                     ScholarCard(accentBorder: ScholarPalette.warning, padding: 12) {
                         Text(err)
                             .font(ScholarType.subhead)
@@ -408,7 +478,29 @@ public struct CharlesProAppleRootView: View {
     private var askContent: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                if let err = store.errorMessage {
+                if let rec = store.selectedRecord {
+                    ScholarCard(padding: 12) {
+                        Toggle(isOn: $store.includeActiveCaseContext) {
+                            Text("Ground in active case: \(rec.sourceTitle)")
+                                .font(ScholarType.subhead)
+                                .foregroundStyle(ScholarPalette.inkPrimary)
+                                .lineLimit(1)
+                        }
+                        .tint(ScholarPalette.brass)
+                    }
+                }
+                if let blocked = store.directAskPolicyDecision.blockedMessage {
+                    ScholarCard(accentBorder: ScholarPalette.warning, padding: 12) {
+                        HStack(alignment: .top, spacing: 8) {
+                            Image(systemName: "lock.shield.fill")
+                                .foregroundStyle(ScholarPalette.warning)
+                            Text(blocked)
+                                .font(ScholarType.subhead)
+                                .foregroundStyle(ScholarPalette.inkPrimary)
+                        }
+                    }
+                }
+                if let err = store.errorMessage, err != store.directAskPolicyDecision.blockedMessage {
                     ScholarCard(accentBorder: ScholarPalette.warning, padding: 12) {
                         Text(err)
                             .font(ScholarType.subhead)
@@ -524,6 +616,28 @@ public struct CharlesProAppleRootView: View {
                                 .buttonStyle(.plain)
                             }
                         }
+                    }
+                }
+
+                ScholarCard {
+                    VStack(alignment: .leading, spacing: 10) {
+                        ScholarEyebrow(text: "Workspace Course Policy (No Active Case)")
+                        Picker(
+                            "Workspace Policy",
+                            selection: Binding(
+                                get: { store.workspacePolicy },
+                                set: { store.setWorkspacePolicy($0) }
+                            )
+                        ) {
+                            ForEach(CoursePolicyMode.allCases) { mode in
+                                Text(mode.label).tag(mode)
+                            }
+                        }
+                        .pickerStyle(.menu)
+                        .tint(store.workspacePolicy == .strictNoAI ? ScholarPalette.warning : ScholarPalette.brass)
+                        Text(store.workspacePolicy.guidance)
+                            .font(ScholarType.caption)
+                            .foregroundStyle(ScholarPalette.inkSecondary)
                     }
                 }
 

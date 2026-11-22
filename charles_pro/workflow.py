@@ -175,6 +175,26 @@ class CharlesProWorkflow:
             "record": record,
         }
 
+    @staticmethod
+    def resolve_policy_mode(raw_policy: Optional[str]) -> CoursePolicyMode:
+        """Parse a persisted policy string, failing closed on unknown non-empty values."""
+        if raw_policy is None:
+            return CoursePolicyMode.STUDY_ONLY
+        cleaned = raw_policy.strip().upper()
+        if not cleaned:
+            return CoursePolicyMode.STUDY_ONLY
+        try:
+            return CoursePolicyMode(cleaned)
+        except ValueError:
+            return CoursePolicyMode.STRICT_NO_AI
+
+    def update_record_policy(self, record_id: str, policy_mode: CoursePolicyMode) -> DeferredLearningRecord:
+        """Update and persist the course policy mode on an existing Deferred Learning record."""
+        record = self.store.load(record_id)
+        record.policy_mode = policy_mode.value
+        self.store.save(record)
+        return record
+
     def run_socratic_turn(
         self,
         record_id: str,
@@ -184,6 +204,9 @@ class CharlesProWorkflow:
     ) -> Dict[str, Any]:
         """Step 7: Evaluate a student's Socratic response and persist it to the Deferred Learning record."""
         record = self.store.load(record_id)
+        active_policy = self.resolve_policy_mode(record.policy_mode)
+        self.enforce_policy(active_policy, action="socratic_evaluation")
+
         questions = [
             SocraticQuestion(**q)
             for q in record.teaching_session.get("socratic_questions", [])

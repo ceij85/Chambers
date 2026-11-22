@@ -31,10 +31,12 @@ public final class CharlesProMobileStore: ObservableObject {
     @Published public var errorMessage: String?
     @Published public var selectedTab: MobileWorkspaceTab = .brief
     @Published public var showJSONImporter: Bool = false
+    @Published public var workspacePolicy: CoursePolicyMode
 
     public typealias RequestLoader = @Sendable (URLRequest) async throws -> (Data, URLResponse)
 
     private static let configKey = "charles_pro_endpoint_config_v1"
+    private static let workspacePolicyKey = "charles_pro_workspace_policy_v1"
     private let requestLoader: RequestLoader
     private let customSessionsDirectory: URL?
 
@@ -42,13 +44,52 @@ public final class CharlesProMobileStore: ObservableObject {
         records.first(where: { $0.recordId == selectedRecordId })
     }
 
+    public var directAskPolicyDecision: CoursePolicyDecision {
+        let caseAssociated = includeActiveCaseContext && selectedRecord != nil
+        return CoursePolicyGate.evaluate(
+            action: .directAsk,
+            activeRecordPolicyRaw: selectedRecord?.policyMode,
+            workspacePolicy: workspacePolicy,
+            isCaseAssociated: caseAssociated,
+            contextLabel: caseAssociated ? selectedRecord?.sourceTitle : nil
+        )
+    }
+
+    public var challengePolicyDecision: CoursePolicyDecision {
+        CoursePolicyGate.evaluate(
+            action: .socraticEvaluation,
+            activeRecordPolicyRaw: selectedRecord?.policyMode,
+            workspacePolicy: workspacePolicy,
+            isCaseAssociated: selectedRecord != nil,
+            contextLabel: selectedRecord?.sourceTitle
+        )
+    }
+
+    public var hypotheticalPolicyDecision: CoursePolicyDecision {
+        CoursePolicyGate.evaluate(
+            action: .hypotheticalGeneration,
+            activeRecordPolicyRaw: selectedRecord?.policyMode,
+            workspacePolicy: workspacePolicy,
+            isCaseAssociated: selectedRecord != nil,
+            contextLabel: selectedRecord?.sourceTitle
+        )
+    }
+
     public init(
         requestLoader: @escaping RequestLoader = { try await URLSession.shared.data(for: $0) },
         sessionsDirectory: URL? = nil,
-        initialConfig: CharlesProEndpointConfig? = nil
+        initialConfig: CharlesProEndpointConfig? = nil,
+        initialWorkspacePolicy: CoursePolicyMode? = nil
     ) {
         self.requestLoader = requestLoader
         self.customSessionsDirectory = sessionsDirectory
+        if let initialWorkspacePolicy {
+            self.workspacePolicy = initialWorkspacePolicy
+        } else if let raw = UserDefaults.standard.string(forKey: Self.workspacePolicyKey) {
+            self.workspacePolicy = CoursePolicyMode.parse(raw, fallback: .studyOnly)
+        } else {
+            self.workspacePolicy = .studyOnly
+        }
         if let initialConfig {
             self.config = initialConfig
         } else if let data = UserDefaults.standard.data(forKey: Self.configKey),
@@ -58,6 +99,19 @@ public final class CharlesProMobileStore: ObservableObject {
             self.config = CharlesProEndpointConfig()
         }
         loadLocalSessions()
+    }
+
+    public func setWorkspacePolicy(_ policy: CoursePolicyMode) {
+        workspacePolicy = policy
+        UserDefaults.standard.set(policy.rawValue, forKey: Self.workspacePolicyKey)
+        statusMessage = "Workspace policy set to \(policy.label)."
+    }
+
+    public func updateRecordPolicy(_ policy: CoursePolicyMode, for recordId: String) {
+        guard let idx = records.firstIndex(where: { $0.recordId == recordId }) else { return }
+        records[idx].policyMode = policy.rawValue
+        persistRecord(records[idx])
+        statusMessage = "Case policy set to \(policy.label)."
     }
 
     public static func normalizedBaseURLString(_ raw: String) -> String {
@@ -306,6 +360,18 @@ public final class CharlesProMobileStore: ObservableObject {
     public func submitChallengeAnswer(for question: SocraticQuestionDTO) async {
         guard let recIdx = records.firstIndex(where: { $0.recordId == selectedRecordId }) else { return }
         let rec = records[recIdx]
+        let decision = CoursePolicyGate.evaluate(
+            action: .socraticEvaluation,
+            activeRecordPolicyRaw: rec.policyMode,
+            workspacePolicy: workspacePolicy,
+            isCaseAssociated: true,
+            contextLabel: rec.sourceTitle
+        )
+        guard decision.isAllowed else {
+            errorMessage = decision.blockedMessage
+            statusMessage = "Blocked by Strict No AI policy."
+            return
+        }
         let answer = (challengeDrafts[question.questionId] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         guard !answer.isEmpty else { return }
 
@@ -413,6 +479,18 @@ public final class CharlesProMobileStore: ObservableObject {
     public func generateFreshHypothetical() async {
         guard let recIdx = records.firstIndex(where: { $0.recordId == selectedRecordId }) else { return }
         let rec = records[recIdx]
+        let decision = CoursePolicyGate.evaluate(
+            action: .hypotheticalGeneration,
+            activeRecordPolicyRaw: rec.policyMode,
+            workspacePolicy: workspacePolicy,
+            isCaseAssociated: true,
+            contextLabel: rec.sourceTitle
+        )
+        guard decision.isAllowed else {
+            errorMessage = decision.blockedMessage
+            statusMessage = "Blocked by Strict No AI policy."
+            return
+        }
 
         let candidates: [(url: String, model: String, label: String)] = [
             (config.primaryURL.trimmingCharacters(in: .whitespacesAndNewlines), config.primaryModel, "Charles Pro (Mac)"),
@@ -524,6 +602,14 @@ public final class CharlesProMobileStore: ObservableObject {
     public func sendDirectAsk(_ customPrompt: String? = nil) async {
         let prompt = (customPrompt ?? directPrompt).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !prompt.isEmpty else { return }
+
+        let decision = directAskPolicyDecision
+        guard decision.isAllowed else {
+            errorMessage = decision.blockedMessage
+            statusMessage = "Blocked by Strict No AI policy."
+            return
+        }
+
         if customPrompt == nil { directPrompt = "" }
 
         directMessages.append(DirectDeskMessage(isUser: true, text: prompt))

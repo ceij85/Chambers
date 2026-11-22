@@ -76,7 +76,7 @@ public struct DeferredLearningRecord: Codable, Identifiable, Equatable {
     public let recordId: String
     public let createdAt: String
     public let courseName: String
-    public let policyMode: String
+    public var policyMode: String
     public let sourceTitle: String
     public let sourceSha256: String
     public let analysis: CaseAnalysisDTO
@@ -85,6 +85,38 @@ public struct DeferredLearningRecord: Codable, Identifiable, Equatable {
     public var reviewCompleted: Bool
     public var socraticHistory: [SocraticHistoryEntry]
     public var studentNotes: String?
+
+    public var resolvedPolicyMode: CoursePolicyMode {
+        CoursePolicyMode.parse(policyMode, fallback: .studyOnly)
+    }
+
+    public init(
+        recordId: String,
+        createdAt: String,
+        courseName: String,
+        policyMode: String = CoursePolicyMode.studyOnly.rawValue,
+        sourceTitle: String,
+        sourceSha256: String,
+        analysis: CaseAnalysisDTO,
+        verification: VerificationReportDTO,
+        teachingSession: TeachingSessionDTO,
+        reviewCompleted: Bool = false,
+        socraticHistory: [SocraticHistoryEntry] = [],
+        studentNotes: String? = nil
+    ) {
+        self.recordId = recordId
+        self.createdAt = createdAt
+        self.courseName = courseName
+        self.policyMode = policyMode
+        self.sourceTitle = sourceTitle
+        self.sourceSha256 = sourceSha256
+        self.analysis = analysis
+        self.verification = verification
+        self.teachingSession = teachingSession
+        self.reviewCompleted = reviewCompleted
+        self.socraticHistory = socraticHistory
+        self.studentNotes = studentNotes
+    }
 
     public enum CodingKeys: String, CodingKey {
         case recordId = "record_id"
@@ -99,6 +131,22 @@ public struct DeferredLearningRecord: Codable, Identifiable, Equatable {
         case reviewCompleted = "review_completed"
         case socraticHistory = "socratic_history"
         case studentNotes = "student_notes"
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        recordId = try c.decode(String.self, forKey: .recordId)
+        createdAt = try c.decode(String.self, forKey: .createdAt)
+        courseName = try c.decodeIfPresent(String.self, forKey: .courseName) ?? ""
+        policyMode = try c.decodeIfPresent(String.self, forKey: .policyMode) ?? CoursePolicyMode.studyOnly.rawValue
+        sourceTitle = try c.decode(String.self, forKey: .sourceTitle)
+        sourceSha256 = try c.decode(String.self, forKey: .sourceSha256)
+        analysis = try c.decode(CaseAnalysisDTO.self, forKey: .analysis)
+        verification = try c.decode(VerificationReportDTO.self, forKey: .verification)
+        teachingSession = try c.decode(TeachingSessionDTO.self, forKey: .teachingSession)
+        reviewCompleted = try c.decodeIfPresent(Bool.self, forKey: .reviewCompleted) ?? false
+        socraticHistory = try c.decodeIfPresent([SocraticHistoryEntry].self, forKey: .socraticHistory) ?? []
+        studentNotes = try c.decodeIfPresent(String.self, forKey: .studentNotes)
     }
 }
 

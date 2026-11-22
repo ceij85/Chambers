@@ -59,6 +59,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--context-record", type=str, default=None, help="Optional saved record ID to ground --ask")
     parser.add_argument("--note-record", type=str, default=None, help="Saved record ID to attach student interpretation notes")
     parser.add_argument("--student-note", type=str, default=None, help="Student's own interpretation or reading notes")
+    parser.add_argument("--policy-record", type=str, default=None, help="Saved record ID whose course policy mode should be updated using --policy")
     parser.add_argument("--json", action="store_true", help="Print machine-readable JSON summary")
     args = parser.parse_args(argv)
 
@@ -73,6 +74,15 @@ def main(argv: Optional[List[str]] = None) -> int:
         records = workflow.store.list_records()
         print(json.dumps(records, indent=2))
         return 0
+
+    if args.policy_record is not None:
+        try:
+            rec = workflow.update_record_policy(args.policy_record, CoursePolicyMode(args.policy))
+            print(json.dumps({"record_id": rec.record_id, "policy_mode": rec.policy_mode, "updated": True}, indent=2))
+            return 0
+        except FileNotFoundError as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 2
 
     if args.note_record is not None:
         if args.student_note is None:
@@ -90,9 +100,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.ask is not None:
         ctx_title = None
         ctx_summary = None
+        effective_policy = CoursePolicyMode(args.policy)
         if args.context_record:
             try:
                 rec = workflow.store.load(args.context_record)
+                effective_policy = workflow.resolve_policy_mode(rec.policy_mode)
                 ctx_title = rec.source_title
                 irac = rec.analysis.get("irac", {})
                 ctx_summary = "\n".join(
@@ -100,6 +112,11 @@ def main(argv: Optional[List[str]] = None) -> int:
                 )
             except FileNotFoundError:
                 pass
+        try:
+            workflow.enforce_policy(effective_policy, action="direct_ask")
+        except PolicyViolationError as exc:
+            print(f"BLOCKED: {exc}", file=sys.stderr)
+            return 3
         if hasattr(engine, "ask_direct"):
             reply = engine.ask_direct(args.ask, context_title=ctx_title, context_summary=ctx_summary)
         else:
@@ -121,6 +138,9 @@ def main(argv: Optional[List[str]] = None) -> int:
                 student_answer=args.answer,
                 pinned_source=None,
             )
+        except PolicyViolationError as exc:
+            print(f"BLOCKED: {exc}", file=sys.stderr)
+            return 3
         except (FileNotFoundError, KeyError) as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
             return 2

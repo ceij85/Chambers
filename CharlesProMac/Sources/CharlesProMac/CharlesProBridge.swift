@@ -58,6 +58,74 @@ final class CharlesProStore: ObservableObject {
         subjectOutlines.first(where: { $0.id == selectedOutlineSubjectId }) ?? subjectOutlines.first
     }
 
+    var directAskPolicyDecision: CoursePolicyDecision {
+        let caseAssociated = includeActiveCaseContext && selectedRecord != nil
+        return CoursePolicyGate.evaluate(
+            action: .directAsk,
+            activeRecordPolicyRaw: selectedRecord?.policyMode,
+            workspacePolicy: policyMode,
+            isCaseAssociated: caseAssociated,
+            contextLabel: caseAssociated ? selectedRecord?.sourceTitle : (courseName.isEmpty ? nil : courseName)
+        )
+    }
+
+    func socraticPolicyDecision(for record: DeferredLearningRecord?) -> CoursePolicyDecision {
+        CoursePolicyGate.evaluate(
+            action: .socraticEvaluation,
+            activeRecordPolicyRaw: record?.policyMode,
+            workspacePolicy: policyMode,
+            isCaseAssociated: record != nil,
+            contextLabel: record?.sourceTitle
+        )
+    }
+
+    var analysisPolicyDecision: CoursePolicyDecision {
+        CoursePolicyGate.evaluate(
+            action: .caseAnalysis,
+            activeRecordPolicyRaw: nil,
+            workspacePolicy: policyMode,
+            isCaseAssociated: false,
+            contextLabel: courseName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "General Study" : courseName
+        )
+    }
+
+    func updateSelectedRecordPolicy(_ newPolicy: CoursePolicyMode) {
+        guard let record = selectedRecord else { return }
+        isRunning = true
+        statusLine = "Updating course policy for \(record.sourceTitle)..."
+        errorBanner = nil
+
+        let repo = repoRoot
+        let recId = record.recordId
+        let hfCache = labHFCachePath
+
+        Task.detached(priority: .userInitiated) {
+            let args = [
+                "-m", "charles_pro.cli",
+                "--policy-record", recId,
+                "--policy", newPolicy.rawValue
+            ]
+            let result = Self.executeCLI(
+                pythonPath: "/usr/bin/python3",
+                arguments: args,
+                workingDirectory: repo,
+                hfCachePath: hfCache
+            )
+
+            await MainActor.run {
+                self.isRunning = false
+                if result.exitCode == 0 {
+                    self.refreshSavedSessions()
+                    self.selectedRecordId = recId
+                    self.statusLine = "Course policy updated to \(newPolicy.label)."
+                } else {
+                    let msg = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
+                    self.errorBanner = msg.isEmpty ? "Could not update course policy." : msg
+                }
+            }
+        }
+    }
+
     func saveStudentNote(for recordId: String) {
         let noteText = draftNotes[recordId] ?? selectedRecord?.studentNotes ?? ""
         isRunning = true
@@ -553,8 +621,10 @@ final class CharlesProStore: ObservableObject {
             errorBanner = "Select a PDF, Markdown, or text opinion first."
             return
         }
-        if policyMode == .strictNoAI {
-            errorBanner = "POLICY LOCKOUT: Strict No AI is active for \(courseName). Switch to Study Only, or use Ask Charles for general study tasks."
+        let decision = analysisPolicyDecision
+        if !decision.isAllowed {
+            errorBanner = decision.blockedMessage
+            statusLine = "Blocked by Strict No AI policy."
             return
         }
 
@@ -636,6 +706,13 @@ final class CharlesProStore: ObservableObject {
         let promptText = directPrompt.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !promptText.isEmpty else { return }
 
+        let decision = directAskPolicyDecision
+        if !decision.isAllowed {
+            errorBanner = decision.blockedMessage
+            statusLine = "Blocked by Strict No AI policy."
+            return
+        }
+
         directMessages.append(
             DirectDeskMessage(isUser: true, text: promptText, engineLabel: nil, timestamp: Date())
         )
@@ -646,6 +723,7 @@ final class CharlesProStore: ObservableObject {
 
         let repo = repoRoot
         let chosenEngine = engineOption
+        let chosenPolicy = decision.effectivePolicy.rawValue
         let pythonExec = chosenEngine == .offline ? "/usr/bin/python3" : labPythonPath
         let hfCache = labHFCachePath
         let contextRecId = includeActiveCaseContext ? selectedRecordId : nil
@@ -654,6 +732,7 @@ final class CharlesProStore: ObservableObject {
             var args = [
                 "-m", "charles_pro.cli",
                 "--ask", promptText,
+                "--policy", chosenPolicy,
                 "--engine", chosenEngine.engineArg
             ]
             if let tier = chosenEngine.tierArg {
@@ -692,6 +771,12 @@ final class CharlesProStore: ObservableObject {
 
     func submitSocraticAnswer(for question: SocraticQuestionDTO) {
         guard let record = selectedRecord else { return }
+        let decision = socraticPolicyDecision(for: record)
+        if !decision.isAllowed {
+            errorBanner = decision.blockedMessage
+            statusLine = "Blocked by Strict No AI policy."
+            return
+        }
         let answer = draftAnswers[question.questionId] ?? ""
         isRunning = true
         statusLine = "Evaluating Socratic response..."
