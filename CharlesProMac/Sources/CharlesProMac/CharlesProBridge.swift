@@ -2,6 +2,14 @@ import AppKit
 import Foundation
 import UniformTypeIdentifiers
 
+struct FailedRunNotice: Equatable {
+    let sourceFileName: String
+    let courseName: String
+    let engineLabel: String
+    let errorMessage: String
+    let timestamp: Date
+}
+
 @MainActor
 final class CharlesProStore: ObservableObject {
     @Published var records: [DeferredLearningRecord] = []
@@ -12,7 +20,7 @@ final class CharlesProStore: ObservableObject {
     @Published var selectedSourceURL: URL?
     @Published var courseName: String = "1L Torts"
     @Published var policyMode: CoursePolicyMode = .studyOnly
-    @Published var engineOption: LocalEngineOption = .mlx30b
+    @Published var engineOption: LocalEngineOption = .mlx8b
     @Published var startPageText: String = ""
     @Published var endPageText: String = ""
 
@@ -21,10 +29,11 @@ final class CharlesProStore: ObservableObject {
     @Published var includeActiveCaseContext: Bool = true
     @Published var directMessages: [DirectDeskMessage] = []
 
-    // Execution state
+    // Execution & failure isolation state
     @Published var isRunning: Bool = false
     @Published var statusLine: String = "Ready — offline-first local mode"
     @Published var errorBanner: String?
+    @Published var failedRun: FailedRunNotice?
 
     // Socratic draft answers keyed by question_id
     @Published var draftAnswers: [String: String] = [:]
@@ -62,6 +71,12 @@ final class CharlesProStore: ObservableObject {
         repoRoot.appendingPathComponent("saved_sessions", isDirectory: true)
     }
 
+    func selectRecord(_ recordId: String) {
+        failedRun = nil
+        errorBanner = nil
+        selectedRecordId = recordId
+    }
+
     func refreshSavedSessions() {
         let fm = FileManager.default
         guard let files = try? fm.contentsOfDirectory(
@@ -88,7 +103,7 @@ final class CharlesProStore: ObservableObject {
 
         loaded.sort { $0.createdAt > $1.createdAt }
         self.records = loaded
-        if selectedRecordId == nil || !loaded.contains(where: { $0.recordId == selectedRecordId }) {
+        if failedRun == nil && (selectedRecordId == nil || !loaded.contains(where: { $0.recordId == selectedRecordId })) {
             self.selectedRecordId = loaded.first?.recordId
         }
         if loaded.isEmpty && !decodeErrors.isEmpty {
@@ -122,8 +137,10 @@ final class CharlesProStore: ObservableObject {
         }
 
         errorBanner = nil
+        failedRun = nil
         isRunning = true
-        statusLine = "Running \(engineOption.shortLabel) on \(sourceURL.lastPathComponent)..."
+        let fileName = sourceURL.lastPathComponent
+        statusLine = "Running \(engineOption.shortLabel) on \(fileName)..."
 
         let repo = repoRoot
         let chosenEngine = engineOption
@@ -163,6 +180,7 @@ final class CharlesProStore: ObservableObject {
             await MainActor.run {
                 self.isRunning = false
                 if result.exitCode == 0 || result.exitCode == 1 {
+                    self.failedRun = nil
                     self.refreshSavedSessions()
                     if let data = result.stdout.data(using: .utf8),
                        let summary = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -172,11 +190,21 @@ final class CharlesProStore: ObservableObject {
                     self.activeStage = .doStage
                     self.statusLine = result.exitCode == 0
                         ? "Completed — deterministic verification passed."
-                        : "Completed — review unverified citations in DO tab."
+                        : "Completed — unverified claims flagged in DO tab."
                 } else {
                     let msg = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
-                    self.errorBanner = msg.isEmpty ? "Analysis failed (exit \(result.exitCode))." : msg
-                    self.statusLine = "Stopped — see notice above."
+                    let displayMsg = msg.isEmpty ? "Analysis failed (exit \(result.exitCode))." : msg
+                    // Prevent cross-case confusion: never leave a prior case displayed as this run's output.
+                    self.selectedRecordId = nil
+                    self.failedRun = FailedRunNotice(
+                        sourceFileName: fileName,
+                        courseName: chosenCourse,
+                        engineLabel: chosenEngine.label,
+                        errorMessage: displayMsg,
+                        timestamp: Date()
+                    )
+                    self.activeStage = .doStage
+                    self.statusLine = "Failed on \(fileName) — prior sessions untouched."
                 }
             }
         }

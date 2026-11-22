@@ -112,6 +112,16 @@ def _normalize_external_citations(raw_items: Any) -> List[str]:
     return sorted(set(normalized))
 
 
+DEFAULT_ERROR_LOG = Path(__file__).resolve().parents[1] / "logs" / "last_inference_error.log"
+
+# Safe prompt character budgets for 24 GB unified memory (prevents swap thrashing & Metal OOM).
+MAX_PROMPT_CHARS_BY_TIER: Dict[str, int] = {
+    "30b-a3b": 18_000,  # ~4,500 tokens (3-4 PDF pages safely within 24 GB with macOS + GUI open)
+    "14b": 28_000,      # ~7,000 tokens
+    "8b": 42_000,       # ~10,500 tokens (~5.6 GB weights)
+}
+
+
 class MLXLocalEngine:
     """
     Runs local offline inference using the existing read-only CharlesSaturdayLab MLX-LM
@@ -122,7 +132,7 @@ class MLXLocalEngine:
         self,
         tier: str = "30b-a3b",
         lab_python: Path = DEFAULT_LAB_PYTHON,
-        max_tokens: int = 3072,
+        max_tokens: int = 2048,
         system_prompt_path: Optional[Path] = None,
     ) -> None:
         if tier not in MODEL_TIERS:
@@ -148,6 +158,21 @@ class MLXLocalEngine:
 
     def is_available(self) -> bool:
         return self.lab_python.exists() and (self.model_path / "config.json").exists()
+
+    def check_context_budget(self, passage_text: str) -> None:
+        """Fail closed before launching MLX if prompt exceeds safe 24 GB unified-memory envelope."""
+        limit = MAX_PROMPT_CHARS_BY_TIER.get(self.tier, 18_000)
+        actual = len(passage_text)
+        if actual > limit:
+            est_tokens = actual // 4
+            limit_tokens = limit // 4
+            raise RuntimeError(
+                f"CONTEXT_BUDGET_EXCEEDED: Extracted text is {actual:,} chars (~{est_tokens:,} tokens), "
+                f"which exceeds the safe 24 GB memory budget for {self.tier} "
+                f"({limit:,} chars / ~{limit_tokens:,} tokens). "
+                "Set a bounded Start/End page range (for example, pages 3-5 for the Majority opinion) "
+                "or switch Local Engine Gear to 8B Duo."
+            )
 
     def _run_mlx(self, user_prompt: str, max_tokens: Optional[int] = None) -> str:
         if not self.is_available():
@@ -183,8 +208,21 @@ class MLXLocalEngine:
             check=False,
         )
         if proc.returncode != 0:
+            full_stderr = proc.stderr.strip()
+            full_stdout = proc.stdout.strip()
+            try:
+                DEFAULT_ERROR_LOG.parent.mkdir(parents=True, exist_ok=True)
+                DEFAULT_ERROR_LOG.write_text(
+                    f"tier={self.tier}\nprompt_chars={len(user_prompt)}\n"
+                    f"exit_code={proc.returncode}\n\n--- STDERR ---\n{full_stderr}\n\n"
+                    f"--- STDOUT ---\n{full_stdout}\n",
+                    encoding="utf-8",
+                )
+            except OSError:
+                pass
+            tail = full_stderr[-900:] if len(full_stderr) > 900 else full_stderr
             raise RuntimeError(
-                f"mlx_lm generate failed (exit {proc.returncode}): {proc.stderr.strip()[:400]}"
+                f"mlx_lm generate failed (exit {proc.returncode}; full log: {DEFAULT_ERROR_LOG}):\n{tail}"
             )
         return proc.stdout
 
@@ -197,6 +235,7 @@ class MLXLocalEngine:
 
     def generate_case_analysis(self, source: PinnedSource) -> CaseAnalysis:
         passages_block = self._format_passages_for_prompt(source)
+        self.check_context_budget(passages_block)
         prompt = (
             "Analyze ONLY the supplied source passages below. Return ONLY valid JSON with keys:\n"
             "  irac: {facts, issue, rule, application, conclusion} (5-section IRAC; complete sentences, no truncation)\n"
@@ -204,9 +243,11 @@ class MLXLocalEngine:
             "  inferences: [legal inferences clearly labeled as inferences]\n"
             "  uncertainties: [facts not established by the source or requiring verification]\n"
             "  citations: [{quote, claimed_page, claimed_section, claimed_speaker, supporting_point}]\n"
-            "    (every quote MUST be an exact verbatim substring from the passages below, "
-            "and claimed_page MUST be the exact integer immediately after 'PAGE ')\n"
-            "  external_citations: [plain reporter citation strings ONLY, e.g. \"312 Ill. App. 2d 101\", never objects]\n\n"
+            "    (every quote MUST be an exact character-for-character substring from the passages below;\n"
+            "     claimed_page MUST be the exact integer after 'PAGE ';\n"
+            "     claimed_section MUST be the exact token after 'SECTION ' (e.g. PDF_PAGE, MAJORITY_CARDOZO, DISSENT_ANDREWS);\n"
+            "     claimed_speaker MUST be the exact token after 'SPEAKER ' (e.g. Document, Cardozo, Andrews))\n"
+            "  external_citations: [plain reporter citation strings appearing verbatim in the passages, e.g. \"248 N.Y. 339\", never objects]\n\n"
             "CRITICAL LEGAL ACCURACY RULES:\n"
             "- Strictly separate majority reasoning from dissenting reasoning and reporter notes.\n"
             "- If the majority decides the case on duty and expressly declines to reach proximate cause, "
@@ -214,13 +255,16 @@ class MLXLocalEngine:
             f"SOURCE TITLE: {source.title}\n"
             f"PASSAGES:\n{passages_block}\n"
         )
-        raw = self._run_mlx(prompt, max_tokens=self.max_tokens)
+        use_prompt = prompt + "\n/no_think\n" if len(passages_block) > 8_000 else prompt
+        raw = self._run_mlx(use_prompt, max_tokens=self.max_tokens)
         try:
             data = _extract_json_block(raw)
         except (ValueError, json.JSONDecodeError):
-            # Retry once with Qwen3's /no_think directive so reasoning tokens cannot exhaust the JSON budget.
-            raw = self._run_mlx(prompt + "\n/no_think\n", max_tokens=self.max_tokens)
-            data = _extract_json_block(raw)
+            if "/no_think" not in use_prompt:
+                raw = self._run_mlx(prompt + "\n/no_think\n", max_tokens=self.max_tokens)
+                data = _extract_json_block(raw)
+            else:
+                raise
         citations = [
             CitationClaim(
                 quote=str(c["quote"]),

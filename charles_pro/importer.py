@@ -103,22 +103,37 @@ def _extract_pdf_passages(
             f"NO SELECTABLE TEXT in PDF pages {', '.join(str(p) for p in unreadable)}. "
             "Treat source as partial."
         )
+    current_section = "PDF_PAGE"
+    current_speaker = "Document"
     for item in pages_data:
         pg = int(item["page"])
         cleaned = normalize_text(str(item["text"]))
         if not cleaned:
             continue
+        if re.search(r"\b(?:LexisNexis®?\s+Headnotes|Case Summary|Headnotes/Syllabus)\b", cleaned, re.I) and current_section == "PDF_PAGE":
+            current_section = "REPORTER"
+            current_speaker = "Reporter"
+        m_op = re.search(r"\bOpinion by:\s*(?:\[\*{3}\d+\]\s*)?([A-Za-z]+)\b", cleaned, re.I)
+        if m_op:
+            judge = m_op.group(1).title()
+            current_section = f"MAJORITY_{judge.upper()}"
+            current_speaker = judge
+        m_dis = re.search(r"\bDissent by:\s*(?:\[\*{3}\d+\]\s*)?([A-Za-z]+)\b", cleaned, re.I)
+        if m_dis:
+            judge = m_dis.group(1).title()
+            current_section = f"DISSENT_{judge.upper()}"
+            current_speaker = judge
         passages.append(
             SourcePassage(
                 passage_id=f"PDF-p{pg}",
                 page=pg,
-                section="PDF_PAGE",
-                speaker="Document",
+                section=current_section,
+                speaker=current_speaker,
                 text=cleaned,
                 subsection=f"PDF page {pg}",
             )
         )
-        chunks.append(f"[PDF p. {pg}]\n{cleaned}")
+        chunks.append(f"[PDF p. {pg} | {current_section} | {current_speaker}]\n{cleaned}")
     return passages, "\n\n".join(chunks)
 
 

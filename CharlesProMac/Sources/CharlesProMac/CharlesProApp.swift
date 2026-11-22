@@ -16,7 +16,7 @@ struct CharlesProMacApp: App {
                 .frame(minWidth: 1120, minHeight: 740)
                 .preferredColorScheme(.dark)
         }
-        .windowStyle(.hiddenTitleBar)
+        .windowStyle(.automatic)
     }
 }
 
@@ -29,7 +29,7 @@ struct CharlesProRootView: View {
 
             HStack(spacing: 0) {
                 ScholarSidebarView(store: store)
-                    .frame(width: 320)
+                    .frame(width: 325)
 
                 Rectangle()
                     .fill(ScholarPalette.hairline)
@@ -47,6 +47,27 @@ struct CharlesProRootView: View {
 struct ScholarSidebarView: View {
     @ObservedObject var store: CharlesProStore
 
+    private static let isoIn: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f
+    }()
+
+    private static let isoInNoFrac = ISO8601DateFormatter()
+
+    private static let shortDate: DateFormatter = {
+        let f = DateFormatter()
+        f.dateFormat = "MMM d, h:mm a"
+        return f
+    }()
+
+    private func formattedTimestamp(_ raw: String) -> String {
+        if let d = Self.isoIn.date(from: raw) ?? Self.isoInNoFrac.date(from: raw) {
+            return Self.shortDate.string(from: d)
+        }
+        return String(raw.prefix(16))
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
@@ -59,7 +80,7 @@ struct ScholarSidebarView: View {
                         .font(ScholarType.subhead)
                         .foregroundStyle(ScholarPalette.inkMuted)
                 }
-                .padding(.top, 12)
+                .padding(.top, 8)
 
                 // Intake Card (Liquid Glass)
                 ScholarCard(padding: 15) {
@@ -85,22 +106,27 @@ struct ScholarSidebarView: View {
                         }
                         .buttonStyle(.plain)
 
-                        HStack(spacing: 8) {
-                            TextField("Start pg", text: $store.startPageText)
-                                .textFieldStyle(.plain)
-                                .font(ScholarType.mono)
-                                .foregroundStyle(ScholarPalette.inkPrimary)
-                                .padding(.horizontal, 9)
-                                .padding(.vertical, 6)
-                                .background(inputFieldBackground)
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack(spacing: 8) {
+                                TextField("Start pg", text: $store.startPageText)
+                                    .textFieldStyle(.plain)
+                                    .font(ScholarType.mono)
+                                    .foregroundStyle(ScholarPalette.inkPrimary)
+                                    .padding(.horizontal, 9)
+                                    .padding(.vertical, 6)
+                                    .background(inputFieldBackground)
 
-                            TextField("End pg", text: $store.endPageText)
-                                .textFieldStyle(.plain)
-                                .font(ScholarType.mono)
-                                .foregroundStyle(ScholarPalette.inkPrimary)
-                                .padding(.horizontal, 9)
-                                .padding(.vertical, 6)
-                                .background(inputFieldBackground)
+                                TextField("End pg", text: $store.endPageText)
+                                    .textFieldStyle(.plain)
+                                    .font(ScholarType.mono)
+                                    .foregroundStyle(ScholarPalette.inkPrimary)
+                                    .padding(.horizontal, 9)
+                                    .padding(.vertical, 6)
+                                    .background(inputFieldBackground)
+                            }
+                            Text("For 30B-A3B on 24 GB RAM, bound PDFs to 3–4 pages (or use 8B Duo).")
+                                .font(ScholarType.caption)
+                                .foregroundStyle(ScholarPalette.inkMuted)
                         }
 
                         VStack(alignment: .leading, spacing: 4) {
@@ -175,7 +201,7 @@ struct ScholarSidebarView: View {
                     }
                 }
 
-                // Deferred Learning Queue
+                // Deferred Learning Queue (All saved sessions preserved; timestamp + engine + verification state shown)
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
                         ScholarEyebrow(text: "Deferred Learning Queue")
@@ -211,31 +237,33 @@ struct ScholarSidebarView: View {
 
     private func sessionRow(_ rec: DeferredLearningRecord) -> some View {
         let isSelected = rec.recordId == store.selectedRecordId
-        let tint: Color = rec.verification.isPassed ? ScholarPalette.verified : ScholarPalette.warning
+        let isVerified = rec.verification.isPassed
+        let statusTint: Color = isVerified ? ScholarPalette.verified : ScholarPalette.danger
 
         return Button {
-            store.selectedRecordId = rec.recordId
-            if store.activeStage == .askStage {
-                // Keep Ask Charles active if user is currently chatting, otherwise show DO
-            }
+            store.selectRecord(rec.recordId)
         } label: {
             VStack(alignment: .leading, spacing: 5) {
-                HStack(alignment: .top) {
+                HStack(alignment: .top, spacing: 6) {
                     Text(rec.sourceTitle)
                         .font(ScholarType.bodyMedium)
                         .foregroundStyle(ScholarPalette.inkPrimary)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
-                    Spacer(minLength: 6)
-                    Circle()
-                        .fill(tint)
-                        .frame(width: 7, height: 7)
-                        .padding(.top, 5)
+                    Spacer(minLength: 4)
+                    Text(isVerified ? "VERIFIED" : "UNVERIFIED")
+                        .font(ScholarType.monoBold)
+                        .foregroundStyle(statusTint)
                 }
-                HStack {
-                    Text(rec.courseName)
-                        .font(ScholarType.caption)
+                HStack(spacing: 6) {
+                    Text(formattedTimestamp(rec.createdAt))
+                        .font(ScholarType.mono)
                         .foregroundStyle(ScholarPalette.inkMuted)
+                    Text("·")
+                        .foregroundStyle(ScholarPalette.inkMuted)
+                    Text(rec.analysis.engineUsed.replacingOccurrences(of: "mlx-local:", with: ""))
+                        .font(ScholarType.mono)
+                        .foregroundStyle(ScholarPalette.inkSecondary)
                     Spacer()
                     Text(rec.reviewCompleted ? "Reviewed" : "Due")
                         .font(ScholarType.mono)
@@ -267,6 +295,7 @@ struct ScholarMainWorkspaceView: View {
                     Text(error)
                         .font(ScholarType.subhead)
                         .foregroundStyle(ScholarPalette.inkPrimary)
+                        .textSelection(.enabled)
                     Spacer()
                     Button("Dismiss") {
                         store.errorBanner = nil
@@ -280,7 +309,6 @@ struct ScholarMainWorkspaceView: View {
                 .background(ScholarPalette.danger.opacity(0.18))
             }
 
-            // Always show the unified header + stage bar so Ask Charles is one click away
             workspaceHeader
 
             Rectangle()
@@ -291,6 +319,14 @@ struct ScholarMainWorkspaceView: View {
                 ScrollView {
                     AskCharlesStageView(store: store)
                         .padding(26)
+                }
+            } else if let failed = store.failedRun {
+                ScrollView {
+                    FailedRunDiagnosticView(notice: failed) {
+                        store.failedRun = nil
+                        store.selectedRecordId = store.records.first?.recordId
+                    }
+                    .padding(26)
                 }
             } else if let record = store.selectedRecord {
                 ScrollView {
@@ -318,18 +354,41 @@ struct ScholarMainWorkspaceView: View {
     }
 
     private var workspaceHeader: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        let activeTitle: String = {
+            if let failed = store.failedRun {
+                return failed.sourceFileName
+            }
+            return store.selectedRecord?.sourceTitle ?? "Charles Pro Desk"
+        }()
+
+        let intakeDiffersFromActive: Bool = {
+            guard let staged = store.selectedSourceURL?.lastPathComponent,
+                  let rec = store.selectedRecord,
+                  store.failedRun == nil else {
+                return false
+            }
+            return staged != rec.sourceTitle
+        }()
+
+        return VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
                     HStack(spacing: 8) {
-                        ScholarEyebrow(text: store.selectedRecord?.courseName ?? store.courseName)
+                        ScholarEyebrow(text: store.failedRun?.courseName ?? store.selectedRecord?.courseName ?? store.courseName)
                         Text("·")
                             .foregroundStyle(ScholarPalette.inkMuted)
                         Text(store.selectedRecord?.policyMode ?? store.policyMode.rawValue)
                             .font(ScholarType.mono)
                             .foregroundStyle(ScholarPalette.inkMuted)
+                        if intakeDiffersFromActive, let staged = store.selectedSourceURL?.lastPathComponent {
+                            ScholarPill(
+                                text: "SAVED RECORD (INTAKE STAGED: \(staged.prefix(24)))",
+                                tint: ScholarPalette.warning,
+                                monospaced: true
+                            )
+                        }
                     }
-                    Text(store.selectedRecord?.sourceTitle ?? "Charles Pro Desk")
+                    Text(activeTitle)
                         .font(ScholarType.displayTitle)
                         .foregroundStyle(ScholarPalette.inkPrimary)
                         .lineLimit(2)
@@ -344,7 +403,7 @@ struct ScholarMainWorkspaceView: View {
             stageBar
         }
         .padding(.horizontal, 26)
-        .padding(.top, 20)
+        .padding(.top, 18)
         .padding(.bottom, 14)
     }
 

@@ -209,6 +209,9 @@ struct TeachStageView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
+            if !record.verification.isPassed {
+                UnverifiedStudyMaterialWarning(record: record)
+            }
             ScholarCard {
                 VStack(alignment: .leading, spacing: 12) {
                     ScholarEyebrow(text: "Charles Teach Briefing")
@@ -307,6 +310,9 @@ struct ChallengeStageView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
+            if !record.verification.isPassed {
+                UnverifiedStudyMaterialWarning(record: record)
+            }
             ScholarCard {
                 HStack {
                     VStack(alignment: .leading, spacing: 4) {
