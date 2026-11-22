@@ -249,41 +249,149 @@ public struct CharlesProAppleRootView: View {
         }
     }
 
-    // MARK: - Challenge Content
+    // MARK: - Challenge Content (Interactive Socratic Cold-Call + Fresh Hypos)
 
     private var challengeContent: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                if let err = store.errorMessage {
+                    ScholarCard(accentBorder: ScholarPalette.warning, padding: 12) {
+                        Text(err)
+                            .font(ScholarType.subhead)
+                            .foregroundStyle(ScholarPalette.inkPrimary)
+                    }
+                }
+
                 if let rec = store.selectedRecord {
-                    ForEach(rec.teachingSession.socraticQuestions) { q in
-                        ScholarCard {
-                            VStack(alignment: .leading, spacing: 8) {
-                                HStack {
-                                    ScholarPill(text: q.stage, tint: ScholarPalette.brass, monospaced: true)
-                                    Spacer()
-                                    Text("p. \(q.anchorPage)")
-                                        .font(ScholarType.mono)
-                                        .foregroundStyle(ScholarPalette.inkMuted)
-                                }
-                                Text(q.prompt)
-                                    .font(ScholarType.cardHeading)
-                                    .foregroundStyle(ScholarPalette.inkPrimary)
-                                DisclosureGroup("Show Charles's Guidance") {
-                                    Text(q.modelGuidance)
-                                        .font(ScholarType.subhead)
-                                        .foregroundStyle(ScholarPalette.inkSecondary)
-                                        .padding(.top, 4)
-                                }
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            ScholarEyebrow(text: "Socratic Cold-Call Desk")
+                            Text(rec.sourceTitle)
                                 .font(ScholarType.caption)
-                                .tint(ScholarPalette.brass)
-                            }
+                                .foregroundStyle(ScholarPalette.inkMuted)
+                                .lineLimit(1)
                         }
+                        Spacer()
+                        Button {
+                            Task { await store.generateFreshHypothetical() }
+                        } label: {
+                            HStack(spacing: 6) {
+                                if store.isGeneratingHypo {
+                                    ProgressView()
+                                        .controlSize(.small)
+                                } else {
+                                    Image(systemName: "sparkles")
+                                }
+                                Text(store.isGeneratingHypo ? "Crafting..." : "New Hypothetical")
+                            }
+                            .font(ScholarType.caption)
+                            .foregroundStyle(ScholarPalette.canvasDeep)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(Capsule().fill(ScholarPalette.brass))
+                        }
+                        .disabled(store.isGeneratingHypo || store.busyQuestionId != nil)
+                    }
+                    .padding(.horizontal, 2)
+
+                    ForEach(rec.teachingSession.socraticQuestions) { q in
+                        challengeQuestionCard(q, record: rec)
                     }
                 } else {
                     emptyMobileCard
                 }
             }
             .padding(16)
+        }
+    }
+
+    private func challengeQuestionCard(_ q: SocraticQuestionDTO, record: DeferredLearningRecord) -> some View {
+        let draftBinding = Binding<String>(
+            get: { store.challengeDrafts[q.questionId] ?? "" },
+            set: { store.challengeDrafts[q.questionId] = $0 }
+        )
+        let latestSavedFeedback = record.socraticHistory.last(where: { $0.questionId == q.questionId })?.evaluation.feedback
+        let activeFeedback = store.challengeFeedback[q.questionId] ?? latestSavedFeedback
+        let isSubmittingThis = store.busyQuestionId == q.questionId
+
+        return ScholarCard {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    ScholarPill(text: q.stage, tint: ScholarPalette.brass, monospaced: true)
+                    Spacer()
+                    Text("p. \(q.anchorPage)")
+                        .font(ScholarType.mono)
+                        .foregroundStyle(ScholarPalette.inkMuted)
+                }
+
+                Text(q.prompt)
+                    .font(ScholarType.cardHeading)
+                    .foregroundStyle(ScholarPalette.inkPrimary)
+
+                TextField("Type your 2–3 sentence cold-call answer...", text: draftBinding, axis: .vertical)
+                    .font(ScholarType.body)
+                    .foregroundStyle(ScholarPalette.inkPrimary)
+                    .lineLimit(2...6)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .background(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .fill(ScholarPalette.canvasDeep.opacity(0.65))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                    .strokeBorder(ScholarPalette.inkMuted.opacity(0.35), lineWidth: 1)
+                            )
+                    )
+
+                HStack {
+                    DisclosureGroup("Show Model Guidance") {
+                        Text(formattedMarkdown(q.modelGuidance))
+                            .font(ScholarType.subhead)
+                            .foregroundStyle(ScholarPalette.inkSecondary)
+                            .padding(.top, 4)
+                    }
+                    .font(ScholarType.caption)
+                    .tint(ScholarPalette.brass)
+
+                    Spacer(minLength: 10)
+
+                    Button {
+                        Task { await store.submitChallengeAnswer(for: q) }
+                    } label: {
+                        Text(isSubmittingThis ? "Evaluating..." : "Submit")
+                            .font(ScholarType.bodyMedium)
+                            .foregroundStyle(ScholarPalette.canvasDeep)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 6)
+                            .background(Capsule().fill(ScholarPalette.brass))
+                    }
+                    .disabled(
+                        isSubmittingThis
+                        || store.busyQuestionId != nil
+                        || draftBinding.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    )
+                }
+
+                if let feedback = activeFeedback, !feedback.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        ScholarEyebrow(text: "Charles's Critique")
+                        Text(formattedMarkdown(feedback))
+                            .font(ScholarType.subhead)
+                            .foregroundStyle(ScholarPalette.inkPrimary)
+                            .lineSpacing(3)
+                    }
+                    .padding(12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(ScholarPalette.canvasDeep.opacity(0.55))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .strokeBorder(ScholarPalette.brass.opacity(0.4), lineWidth: 1)
+                            )
+                    )
+                }
+            }
         }
     }
 
@@ -312,9 +420,10 @@ public struct CharlesProAppleRootView: View {
                                         .foregroundStyle(ScholarPalette.inkMuted)
                                 }
                             }
-                            Text(msg.text)
+                            Text(formattedMarkdown(msg.text))
                                 .font(ScholarType.body)
                                 .foregroundStyle(ScholarPalette.inkPrimary)
+                                .lineSpacing(3)
                         }
                     }
                 }
@@ -348,6 +457,13 @@ public struct CharlesProAppleRootView: View {
             }
             .padding(16)
         }
+    }
+
+    private func formattedMarkdown(_ text: String) -> AttributedString {
+        let options = AttributedString.MarkdownParsingOptions(
+            interpretedSyntax: .inlineOnlyPreservingWhitespace
+        )
+        return (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
     }
 
     // MARK: - Queue & Tailscale Settings Content

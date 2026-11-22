@@ -24,6 +24,10 @@ public final class CharlesProMobileStore: ObservableObject {
     @Published public var statusMessage: String = "Ready"
     @Published public var connectionStatus: String?
     @Published public var isTestingConnection: Bool = false
+    @Published public var challengeDrafts: [String: String] = [:]
+    @Published public var challengeFeedback: [String: String] = [:]
+    @Published public var busyQuestionId: String?
+    @Published public var isGeneratingHypo: Bool = false
     @Published public var errorMessage: String?
     @Published public var selectedTab: MobileWorkspaceTab = .brief
     @Published public var showJSONImporter: Bool = false
@@ -211,6 +215,224 @@ public final class CharlesProMobileStore: ObservableObject {
         NSPasteboard.general.setString(text, forType: .string)
         #endif
         statusMessage = "Copied clean brief for Pages."
+    }
+
+    // MARK: - Interactive Socratic Challenge (Live Tailscale Critique + Offline Fallback + Fresh Hypos)
+
+    public func submitChallengeAnswer(for question: SocraticQuestionDTO) async {
+        guard let recIdx = records.firstIndex(where: { $0.recordId == selectedRecordId }) else { return }
+        let rec = records[recIdx]
+        let answer = (challengeDrafts[question.questionId] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !answer.isEmpty else { return }
+
+        busyQuestionId = question.questionId
+        errorMessage = nil
+        statusMessage = "Evaluating your cold-call response..."
+
+        let iracBlock = ["facts", "issue", "rule", "application", "conclusion"]
+            .compactMap { k in rec.analysis.irac[k].map { "\(k.uppercased()): \($0)" } }
+            .joined(separator: "\n")
+
+        let systemPrompt = """
+        You are Charles, a steady, rigorous, British-voiced law professor conducting a Socratic cold call. \
+        Evaluate the student's response strictly against the supplied case brief. Never invent outside holdings. \
+        Format your critique cleanly in three short labeled parts:
+        **What You Nailed:** (1-2 sentences)
+        **What to Sharpen:** (1-2 sentences pointing out any missed element, distinction, or page anchor)
+        **Follow-Up Probe:** (one concise follow-up Socratic question)
+        """
+
+        let userPrompt = """
+        CASE: \(rec.sourceTitle)
+        \(iracBlock)
+
+        SOCRATIC QUESTION [\(question.stage) | p. \(question.anchorPage)]:
+        \(question.prompt)
+
+        MODEL GUIDANCE:
+        \(question.modelGuidance)
+
+        STUDENT'S COLD-CALL ANSWER:
+        \(answer)
+        """
+
+        let candidates: [(url: String, model: String, label: String)] = [
+            (config.primaryURL.trimmingCharacters(in: .whitespacesAndNewlines), config.primaryModel, "Charles Pro (Mac)"),
+            (config.fallbackURL.trimmingCharacters(in: .whitespacesAndNewlines), config.fallbackModel, "Charles Duo (OMEN)")
+        ].filter { !$0.url.isEmpty }
+
+        var critiqueText: String?
+        var verdict = "LIVE_EVALUATED"
+
+        for candidate in candidates {
+            if let reply = try? await queryChatCompletions(
+                baseURLString: candidate.url,
+                model: candidate.model,
+                token: config.bearerToken,
+                systemPrompt: systemPrompt,
+                userPrompt: userPrompt
+            ) {
+                critiqueText = reply
+                statusMessage = "Evaluated via \(candidate.label)."
+                break
+            }
+        }
+
+        // Offline fallback so Challenge stays genuinely usable without Tailscale
+        let lowered = answer.lowercased()
+        let matched = question.expectedConcepts.filter { lowered.contains($0.lowercased()) }
+        let missed = question.expectedConcepts.filter { !lowered.contains($0.lowercased()) }
+        let coverage = question.expectedConcepts.isEmpty
+            ? 0.0
+            : (Double(matched.count) / Double(question.expectedConcepts.count))
+
+        if critiqueText == nil {
+            verdict = coverage >= 0.5 ? "SOLID_FOUNDATION" : "NEEDS_SHARPENING"
+            let hitLine = matched.isEmpty ? "none of the core keywords yet" : matched.joined(separator: ", ")
+            let missLine = missed.isEmpty ? "all core hooks covered" : missed.prefix(4).joined(separator: ", ")
+            critiqueText = """
+            *(Offline check — connect Tailscale for live 30B Socratic feedback)*
+            **Concepts Matched:** \(hitLine)
+            **Check Next (p. \(question.anchorPage)):** \(missLine)
+            **Guidance:** \(question.modelGuidance)
+            """
+            statusMessage = "Evaluated offline."
+        }
+
+        let finalFeedback = critiqueText ?? ""
+        challengeFeedback[question.questionId] = finalFeedback
+
+        let evalDTO = SocraticEvaluationDTO(
+            questionId: question.questionId,
+            stage: question.stage,
+            verdict: verdict,
+            conceptCoverage: coverage,
+            matchedConcepts: matched,
+            missedConcepts: missed,
+            anchorPage: question.anchorPage,
+            anchorSection: question.anchorSection,
+            feedback: finalFeedback,
+            modelGuidance: question.modelGuidance
+        )
+        let entry = SocraticHistoryEntry(
+            timestamp: ISO8601DateFormatter().string(from: Date()),
+            questionId: question.questionId,
+            stage: question.stage,
+            studentAnswer: answer,
+            evaluation: evalDTO
+        )
+        records[recIdx].socraticHistory.append(entry)
+        persistRecord(records[recIdx])
+        busyQuestionId = nil
+    }
+
+    public func generateFreshHypothetical() async {
+        guard let recIdx = records.firstIndex(where: { $0.recordId == selectedRecordId }) else { return }
+        let rec = records[recIdx]
+
+        let candidates: [(url: String, model: String, label: String)] = [
+            (config.primaryURL.trimmingCharacters(in: .whitespacesAndNewlines), config.primaryModel, "Charles Pro (Mac)"),
+            (config.fallbackURL.trimmingCharacters(in: .whitespacesAndNewlines), config.fallbackModel, "Charles Duo (OMEN)")
+        ].filter { !$0.url.isEmpty }
+
+        guard !candidates.isEmpty else {
+            errorMessage = "Connect your MacBook Pro or OMEN Tailscale host first to generate fresh hypotheticals."
+            return
+        }
+
+        isGeneratingHypo = true
+        errorMessage = nil
+        statusMessage = "Crafting a fresh law-school hypothetical..."
+
+        let iracBlock = ["facts", "issue", "rule", "application", "conclusion"]
+            .compactMap { k in rec.analysis.irac[k].map { "\(k.uppercased()): \($0)" } }
+            .joined(separator: "\n")
+        let existingPrompts = rec.teachingSession.socraticQuestions
+            .map { "- \($0.prompt)" }
+            .joined(separator: "\n")
+        let defaultPage = rec.teachingSession.socraticQuestions.first?.anchorPage ?? 1
+        let defaultSection = rec.teachingSession.socraticQuestions.first?.anchorSection ?? "OPINION"
+
+        let systemPrompt = """
+        You are Charles, a rigorous law professor writing a brand-new, exam-grade cold-call hypothetical \
+        strictly testing the legal rule from the supplied case. Do NOT repeat any existing question. \
+        Return ONLY valid JSON with keys:
+        {"prompt": "...", "expected_concepts": ["...", "...", "..."], "anchor_page": \(defaultPage), "model_guidance": "..."}
+        """
+        let userPrompt = """
+        CASE: \(rec.sourceTitle)
+        \(iracBlock)
+
+        EXISTING QUESTIONS (DO NOT REPEAT):
+        \(existingPrompts)
+        """
+
+        var lastError = "Could not reach Tailscale host."
+        for candidate in candidates {
+            do {
+                let raw = try await queryChatCompletions(
+                    baseURLString: candidate.url,
+                    model: candidate.model,
+                    token: config.bearerToken,
+                    systemPrompt: systemPrompt,
+                    userPrompt: userPrompt
+                )
+                let parsed = parseGeneratedHypothetical(
+                    raw: raw,
+                    defaultPage: defaultPage,
+                    defaultSection: defaultSection
+                )
+                records[recIdx].teachingSession.socraticQuestions.append(parsed)
+                persistRecord(records[recIdx])
+                isGeneratingHypo = false
+                statusMessage = "Added a new hypothetical via \(candidate.label)."
+                return
+            } catch {
+                lastError = "\(candidate.label): \(error.localizedDescription)"
+            }
+        }
+
+        isGeneratingHypo = false
+        errorMessage = lastError
+        statusMessage = "Could not generate hypothetical."
+    }
+
+    private func parseGeneratedHypothetical(
+        raw: String,
+        defaultPage: Int,
+        defaultSection: String
+    ) -> SocraticQuestionDTO {
+        let qid = "Q_HYPO_\(Int(Date().timeIntervalSince1970))"
+        if let start = raw.firstIndex(of: "{"),
+           let end = raw.lastIndex(of: "}"),
+           start < end,
+           let data = String(raw[start...end]).data(using: .utf8),
+           let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let prompt = obj["prompt"] as? String,
+           !prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            let concepts = (obj["expected_concepts"] as? [String]) ?? ["rule", "facts", "holding"]
+            let page = (obj["anchor_page"] as? Int) ?? defaultPage
+            let guidance = (obj["model_guidance"] as? String)
+                ?? "Apply the controlling rule from p. \(page) directly to the altered facts and distinguish any counterargument."
+            return SocraticQuestionDTO(
+                questionId: qid,
+                stage: "LIVE HYPO",
+                prompt: prompt.trimmingCharacters(in: .whitespacesAndNewlines),
+                expectedConcepts: concepts,
+                anchorPage: page,
+                anchorSection: defaultSection,
+                modelGuidance: guidance.trimmingCharacters(in: .whitespacesAndNewlines)
+            )
+        }
+        return SocraticQuestionDTO(
+            questionId: qid,
+            stage: "LIVE HYPO",
+            prompt: raw.trimmingCharacters(in: .whitespacesAndNewlines),
+            expectedConcepts: ["rule", "facts", "holding"],
+            anchorPage: defaultPage,
+            anchorSection: defaultSection,
+            modelGuidance: "Test each element of the court's holding against the changed facts and address the strongest counterargument."
+        )
     }
 
     // MARK: - Tailscale OpenAI-Compatible Ask Charles (Primary MacBook Pro -> Fallback OMEN)

@@ -81,7 +81,7 @@ public struct DeferredLearningRecord: Codable, Identifiable, Equatable {
     public let sourceSha256: String
     public let analysis: CaseAnalysisDTO
     public let verification: VerificationReportDTO
-    public let teachingSession: TeachingSessionDTO
+    public var teachingSession: TeachingSessionDTO
     public var reviewCompleted: Bool
     public var socraticHistory: [SocraticHistoryEntry]
     public var studentNotes: String?
@@ -224,7 +224,7 @@ public struct TeachingSessionDTO: Codable, Equatable {
     public let controllingPrinciples: [String]
     public let sourceWalkthrough: [String]
     public let uncertaintiesToVerify: [String]
-    public let socraticQuestions: [SocraticQuestionDTO]
+    public var socraticQuestions: [SocraticQuestionDTO]
 
     public enum CodingKeys: String, CodingKey {
         case sessionId = "session_id"
