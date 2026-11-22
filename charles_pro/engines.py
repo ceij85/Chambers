@@ -36,6 +36,10 @@ MODEL_TIERS: Dict[str, Path] = {
     "8b": DEFAULT_HF_CACHE / "hub" / "models--mlx-community--Qwen3-8B-4bit",
 }
 
+DEFAULT_SYSTEM_PROMPT_PATH = (
+    Path(__file__).resolve().parents[1] / "prompts" / "charles_system_prompt.txt"
+)
+
 CHARLES_SYSTEM_PROMPT = (
     "You are Charles, a steady, rigorous, British-voiced academic study partner inside ParaLLM. "
     "You follow Do -> Teach -> Challenge within one consistent personality: concise, candid, "
@@ -43,6 +47,16 @@ CHARLES_SYSTEM_PROMPT = (
     "Never invent case law, citations, dollar amounts, or facts not present in the source. "
     "Always distinguish verified record facts from legal inferences and record uncertainties."
 )
+
+
+def load_charles_system_prompt(path: Optional[Path] = None) -> str:
+    """Load Charles's canonical system prompt from disk (falling back to built-in default)."""
+    target = path or DEFAULT_SYSTEM_PROMPT_PATH
+    if target.exists() and target.is_file():
+        text = target.read_text(encoding="utf-8").strip()
+        if text:
+            return text
+    return CHARLES_SYSTEM_PROMPT
 
 
 class InferenceEngine(Protocol):
@@ -109,6 +123,7 @@ class MLXLocalEngine:
         tier: str = "30b-a3b",
         lab_python: Path = DEFAULT_LAB_PYTHON,
         max_tokens: int = 3072,
+        system_prompt_path: Optional[Path] = None,
     ) -> None:
         if tier not in MODEL_TIERS:
             raise ValueError(f"Unknown tier {tier!r}; choose from {sorted(MODEL_TIERS)}")
@@ -116,6 +131,8 @@ class MLXLocalEngine:
         self.lab_python = lab_python
         self.model_path = self._resolve_model_path(MODEL_TIERS[tier])
         self.max_tokens = max_tokens
+        self.system_prompt_path = system_prompt_path or DEFAULT_SYSTEM_PROMPT_PATH
+        self.system_prompt = load_charles_system_prompt(self.system_prompt_path)
         self.name = f"mlx-local:{tier}"
 
     @staticmethod
@@ -154,7 +171,7 @@ class MLXLocalEngine:
             "--temp",
             "0.2",
             "--system-prompt",
-            CHARLES_SYSTEM_PROMPT,
+            self.system_prompt,
             "--prompt",
             user_prompt,
         ]
@@ -182,7 +199,7 @@ class MLXLocalEngine:
         passages_block = self._format_passages_for_prompt(source)
         prompt = (
             "Analyze ONLY the supplied source passages below. Return ONLY valid JSON with keys:\n"
-            "  irac: {issue, rule, application, conclusion} (each complete sentences, no truncation)\n"
+            "  irac: {facts, issue, rule, application, conclusion} (5-section IRAC; complete sentences, no truncation)\n"
             "  verified_facts: [short factual statements strictly stated in the source]\n"
             "  inferences: [legal inferences clearly labeled as inferences]\n"
             "  uncertainties: [facts not established by the source or requiring verification]\n"

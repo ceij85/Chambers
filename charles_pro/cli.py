@@ -47,12 +47,17 @@ def main(argv: Optional[List[str]] = None) -> int:
         help="MLX model tier inside CharlesSaturdayLab (read-only)",
     )
     parser.add_argument("--store", type=Path, default=DEFAULT_STORE, help="Saved session directory")
+    parser.add_argument("--system-prompt-file", type=Path, default=None, help="Optional custom Charles system prompt file")
     parser.add_argument("--interactive", action="store_true", help="Run interactive Socratic review")
     parser.add_argument("--list-deferred", action="store_true", help="List saved Deferred Learning sessions")
     parser.add_argument("--json", action="store_true", help="Print machine-readable JSON summary")
     args = parser.parse_args(argv)
 
-    engine = MLXLocalEngine(tier=args.tier) if args.engine == "mlx" else StructuredOfflineEngine()
+    engine = (
+        MLXLocalEngine(tier=args.tier, system_prompt_path=args.system_prompt_file)
+        if args.engine == "mlx"
+        else StructuredOfflineEngine()
+    )
     workflow = CharlesProWorkflow(store_dir=args.store, engine=engine)
 
     if args.list_deferred:
@@ -98,7 +103,9 @@ def main(argv: Optional[List[str]] = None) -> int:
         for chk in report.checks:
             if not chk["passed"]:
                 print(f"  [!] {chk['check']} ({chk['status']}): {'; '.join(chk['findings'])}")
-        for key in ("issue", "rule", "application", "conclusion"):
+        for key in ("facts", "issue", "rule", "application", "conclusion"):
+            if key == "facts" and not analysis.irac.get(key):
+                continue
             print(f"\n[{key.upper()}]\n{analysis.irac.get(key, '')}")
 
         _print_banner("Verified Facts vs. Inferences vs. Uncertainties")

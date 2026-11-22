@@ -220,6 +220,17 @@ class TestCharlesProMilestone(unittest.TestCase):
         parsed = _extract_json_block('<think>done</think>\n```json\n{"ok": true}\n```')
         self.assertEqual(parsed, {"ok": True})
 
+    def test_loads_canonical_charles_system_prompt(self) -> None:
+        from charles_pro.engines import load_charles_system_prompt
+
+        prompt = load_charles_system_prompt()
+        self.assertIn("Charles Edward Ingram Jr.", prompt)
+        self.assertIn("Independent authority verification is required.", prompt)
+        self.assertIn("Not determinable from the supplied source", prompt)
+
+        engine = MLXLocalEngine(tier="30b-a3b")
+        self.assertEqual(engine.system_prompt, prompt)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
