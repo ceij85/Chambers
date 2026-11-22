@@ -55,6 +55,8 @@ def main(argv: Optional[List[str]] = None) -> int:
     parser.add_argument("--socratic-record", type=str, default=None, help="Record ID for single-turn Socratic evaluation")
     parser.add_argument("--question-id", type=str, default=None, help="Question ID for single-turn Socratic evaluation")
     parser.add_argument("--answer", type=str, default=None, help="Student answer for single-turn Socratic evaluation")
+    parser.add_argument("--ask", type=str, default=None, help="Direct task or question for Charles outside formal IRAC intake")
+    parser.add_argument("--context-record", type=str, default=None, help="Optional saved record ID to ground --ask")
     parser.add_argument("--json", action="store_true", help="Print machine-readable JSON summary")
     args = parser.parse_args(argv)
 
@@ -68,6 +70,30 @@ def main(argv: Optional[List[str]] = None) -> int:
     if args.list_deferred:
         records = workflow.store.list_records()
         print(json.dumps(records, indent=2))
+        return 0
+
+    if args.ask is not None:
+        ctx_title = None
+        ctx_summary = None
+        if args.context_record:
+            try:
+                rec = workflow.store.load(args.context_record)
+                ctx_title = rec.source_title
+                irac = rec.analysis.get("irac", {})
+                ctx_summary = "\n".join(
+                    f"{k.upper()}: {v}" for k, v in irac.items() if v
+                )
+            except FileNotFoundError:
+                pass
+        if hasattr(engine, "ask_direct"):
+            reply = engine.ask_direct(args.ask, context_title=ctx_title, context_summary=ctx_summary)
+        else:
+            reply = (
+                f"[Offline mode — switch Local Engine Gear to 30B-A3B Pro or 8B Duo for live local MLX answers.]\n\n"
+                f"Request received: {args.ask}"
+                + (f"\nActive case context: {ctx_title}" if ctx_title else "")
+            )
+        print(json.dumps({"engine": engine.name, "response": reply}, indent=2))
         return 0
 
     if args.socratic_record:
@@ -87,7 +113,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 0
 
     if not args.source:
-        parser.error("Provide --source <file>, --list-deferred, or --socratic-record")
+        parser.error("Provide --source <file>, --list-deferred, --socratic-record, or --ask")
 
     try:
         result = workflow.run_do_and_teach(

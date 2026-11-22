@@ -16,6 +16,11 @@ final class CharlesProStore: ObservableObject {
     @Published var startPageText: String = ""
     @Published var endPageText: String = ""
 
+    // Direct Ask Charles controls
+    @Published var directPrompt: String = ""
+    @Published var includeActiveCaseContext: Bool = true
+    @Published var directMessages: [DirectDeskMessage] = []
+
     // Execution state
     @Published var isRunning: Bool = false
     @Published var statusLine: String = "Ready — offline-first local mode"
@@ -69,11 +74,15 @@ final class CharlesProStore: ObservableObject {
 
         let decoder = JSONDecoder()
         var loaded: [DeferredLearningRecord] = []
+        var decodeErrors: [String] = []
 
         for file in files where file.pathExtension.lowercased() == "json" {
-            if let data = try? Data(contentsOf: file),
-               let rec = try? decoder.decode(DeferredLearningRecord.self, from: data) {
+            do {
+                let data = try Data(contentsOf: file)
+                let rec = try decoder.decode(DeferredLearningRecord.self, from: data)
                 loaded.append(rec)
+            } catch {
+                decodeErrors.append("\(file.lastPathComponent): \(error.localizedDescription)")
             }
         }
 
@@ -81,6 +90,9 @@ final class CharlesProStore: ObservableObject {
         self.records = loaded
         if selectedRecordId == nil || !loaded.contains(where: { $0.recordId == selectedRecordId }) {
             self.selectedRecordId = loaded.first?.recordId
+        }
+        if loaded.isEmpty && !decodeErrors.isEmpty {
+            self.errorBanner = "Could not load saved sessions: \(decodeErrors.first ?? "")"
         }
     }
 
@@ -105,7 +117,7 @@ final class CharlesProStore: ObservableObject {
             return
         }
         if policyMode == .strictNoAI {
-            errorBanner = "POLICY LOCKOUT: Strict No AI is active for \(courseName). Charles Pro will not run generative analysis on independent assignments."
+            errorBanner = "POLICY LOCKOUT: Strict No AI is active for \(courseName). Switch to Study Only, or use Ask Charles for general study tasks."
             return
         }
 
@@ -150,7 +162,6 @@ final class CharlesProStore: ObservableObject {
 
             await MainActor.run {
                 self.isRunning = false
-                // Exit code 0 = PASS, 1 = FAIL_WITH_UNVERIFIED_CLAIMS (still saved a valid record!)
                 if result.exitCode == 0 || result.exitCode == 1 {
                     self.refreshSavedSessions()
                     if let data = result.stdout.data(using: .utf8),
@@ -165,6 +176,64 @@ final class CharlesProStore: ObservableObject {
                 } else {
                     let msg = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
                     self.errorBanner = msg.isEmpty ? "Analysis failed (exit \(result.exitCode))." : msg
+                    self.statusLine = "Stopped — see notice above."
+                }
+            }
+        }
+    }
+
+    func sendDirectAsk() {
+        let promptText = directPrompt.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !promptText.isEmpty else { return }
+
+        directMessages.append(
+            DirectDeskMessage(isUser: true, text: promptText, engineLabel: nil, timestamp: Date())
+        )
+        directPrompt = ""
+        errorBanner = nil
+        isRunning = true
+        statusLine = "Charles (\(engineOption.shortLabel)) is responding..."
+
+        let repo = repoRoot
+        let chosenEngine = engineOption
+        let pythonExec = chosenEngine == .offline ? "/usr/bin/python3" : labPythonPath
+        let hfCache = labHFCachePath
+        let contextRecId = includeActiveCaseContext ? selectedRecordId : nil
+
+        Task.detached(priority: .userInitiated) {
+            var args = [
+                "-m", "charles_pro.cli",
+                "--ask", promptText,
+                "--engine", chosenEngine.engineArg
+            ]
+            if let tier = chosenEngine.tierArg {
+                args.append(contentsOf: ["--tier", tier])
+            }
+            if let recId = contextRecId {
+                args.append(contentsOf: ["--context-record", recId])
+            }
+
+            let result = Self.executeCLI(
+                pythonPath: pythonExec,
+                arguments: args,
+                workingDirectory: repo,
+                hfCachePath: hfCache
+            )
+
+            await MainActor.run {
+                self.isRunning = false
+                if result.exitCode == 0,
+                   let data = result.stdout.data(using: .utf8),
+                   let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                   let reply = obj["response"] as? String {
+                    let eng = obj["engine"] as? String ?? chosenEngine.shortLabel
+                    self.directMessages.append(
+                        DirectDeskMessage(isUser: false, text: reply, engineLabel: eng, timestamp: Date())
+                    )
+                    self.statusLine = "Ready — offline-first local mode"
+                } else {
+                    let msg = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
+                    self.errorBanner = msg.isEmpty ? "Direct task failed (exit \(result.exitCode))." : msg
                     self.statusLine = "Stopped — see notice above."
                 }
             }

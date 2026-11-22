@@ -357,6 +357,34 @@ class MLXLocalEngine:
     ) -> Dict[str, Any]:
         return StructuredOfflineEngine().evaluate_socratic_answer(question, student_answer, source)
 
+    def ask_direct(
+        self,
+        user_prompt: str,
+        context_title: Optional[str] = None,
+        context_summary: Optional[str] = None,
+    ) -> str:
+        """Respond directly to a user's open-ended study or task request using local MLX."""
+        context_block = ""
+        if context_title and context_summary:
+            context_block = (
+                f"ACTIVE CASE CONTEXT ({context_title}):\n"
+                f"{context_summary}\n\n"
+            )
+        prompt = (
+            f"{context_block}"
+            "Respond directly, concisely, and rigorously to the user's request below. "
+            "Stay strictly grounded in supplied facts when referencing the active case, "
+            "and clearly flag any legal judgment or subsequent-history check the user should verify.\n\n"
+            f"USER REQUEST:\n{user_prompt}\n/no_think\n"
+        )
+        raw = self._run_mlx(prompt, max_tokens=2048)
+        cleaned = re.sub(r"<think>.*?</think>", "", raw, flags=re.S)
+        # Strip mlx_lm banner lines ("==========" and trailing "Prompt: ... / Peak memory: ...")
+        parts = cleaned.split("==========")
+        if len(parts) >= 2:
+            cleaned = parts[1]
+        return cleaned.strip()
+
 
 class StructuredOfflineEngine:
     """

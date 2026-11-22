@@ -148,7 +148,7 @@ struct DoStageView: View {
     }
 
     private func evidenceColumn(eyebrow: String, items: [String], tint: Color) -> some View {
-        ScholarCard(accentBorder: tint.opacity(0.6), padding: 15) {
+        ScholarCard(accentBorder: tint.opacity(0.65), padding: 15) {
             VStack(alignment: .leading, spacing: 10) {
                 Text(eyebrow.uppercased())
                     .font(ScholarType.eyebrow)
@@ -276,8 +276,8 @@ struct TeachStageView: View {
                                     .foregroundStyle(ScholarPalette.inkPrimary)
                                     .italic()
                                     .textSelection(.enabled)
-                                if !cite.verified {
-                                    Text(cite.reason)
+                                if !cite.verified, let reason = cite.reason, !reason.isEmpty {
+                                    Text(reason)
                                         .font(ScholarType.mono)
                                         .foregroundStyle(ScholarPalette.danger)
                                 }
@@ -369,10 +369,10 @@ struct ChallengeStageView: View {
                     .frame(minHeight: 84)
                     .padding(10)
                     .background(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(ScholarPalette.canvasDeep.opacity(0.65))
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(ScholarPalette.canvasDeep.opacity(0.55))
                             .overlay(
-                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
                                     .strokeBorder(ScholarPalette.hairline, lineWidth: 1)
                             )
                     )
@@ -384,10 +384,10 @@ struct ChallengeStageView: View {
                     } label: {
                         Text(store.isRunning ? "Evaluating..." : "Submit Cold-Call Attempt")
                             .font(ScholarType.bodyMedium)
-                            .foregroundStyle(ScholarPalette.canvasDeep)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 7)
-                            .background(Capsule().fill(ScholarPalette.brass))
+                            .foregroundStyle(ScholarPalette.inkPrimary)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 8)
+                            .scholarGlassInteractive(tint: ScholarPalette.brass, cornerRadius: 999)
                     }
                     .buttonStyle(.plain)
                     .disabled(store.isRunning)
@@ -424,31 +424,167 @@ struct ChallengeStageView: View {
     }
 }
 
+// MARK: - ASK CHARLES Stage: Direct Task & Study Desk (Outside Formal IRAC Intake)
+
+struct AskCharlesStageView: View {
+    @ObservedObject var store: CharlesProStore
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            ScholarCard {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 3) {
+                            ScholarEyebrow(text: "Direct Task & Legal Study Desk")
+                            Text("Ask Charles Directly")
+                                .font(ScholarType.sectionTitle)
+                                .foregroundStyle(ScholarPalette.inkPrimary)
+                        }
+                        Spacer()
+                        ScholarPill(text: store.engineOption.shortLabel, tint: ScholarPalette.brass, monospaced: true)
+                    }
+                    Text("Ask Charles to outline a rule, compare doctrines, draft study notes, or answer a follow-up question directly—outside the formal IRAC pipeline.")
+                        .font(ScholarType.subhead)
+                        .foregroundStyle(ScholarPalette.inkSecondary)
+
+                    if let active = store.selectedRecord {
+                        Toggle(isOn: $store.includeActiveCaseContext) {
+                            Text("Ground answer in active case: \(active.sourceTitle)")
+                                .font(ScholarType.subhead)
+                                .foregroundStyle(ScholarPalette.inkPrimary)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                        }
+                        .toggleStyle(.switch)
+                        .tint(ScholarPalette.brass)
+                        .padding(.top, 2)
+                    }
+                }
+            }
+
+            if store.directMessages.isEmpty {
+                ScholarCard(padding: 20) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        ScholarEyebrow(text: "Examples")
+                        Text("• \"Turn the Rule 37(e) spoliation test from Warner into a 4-point exam attack checklist.\"")
+                            .font(ScholarType.body)
+                            .foregroundStyle(ScholarPalette.inkSecondary)
+                        Text("• \"Explain why collateral estoppel didn't bind BI from the BII MDL order in plain English.\"")
+                            .font(ScholarType.body)
+                            .foregroundStyle(ScholarPalette.inkSecondary)
+                        Text("• \"How does EU AI Act risk tiering compare to US sectoral privacy enforcement?\"")
+                            .font(ScholarType.body)
+                            .foregroundStyle(ScholarPalette.inkSecondary)
+                    }
+                }
+            } else {
+                ForEach(store.directMessages) { msg in
+                    ScholarCard(accentBorder: msg.isUser ? nil : ScholarPalette.brass) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack {
+                                ScholarEyebrow(text: msg.isUser ? "You" : "Charles Pro")
+                                Spacer()
+                                if let eng = msg.engineLabel {
+                                    Text(eng)
+                                        .font(ScholarType.mono)
+                                        .foregroundStyle(ScholarPalette.inkMuted)
+                                }
+                            }
+                            Text(msg.text)
+                                .font(ScholarType.body)
+                                .foregroundStyle(ScholarPalette.inkPrimary)
+                                .lineSpacing(4)
+                                .textSelection(.enabled)
+                        }
+                    }
+                }
+            }
+
+            ScholarCard {
+                VStack(alignment: .leading, spacing: 12) {
+                    TextEditor(text: $store.directPrompt)
+                        .font(ScholarType.body)
+                        .foregroundStyle(ScholarPalette.inkPrimary)
+                        .scrollContentBackground(.hidden)
+                        .frame(minHeight: 88)
+                        .padding(10)
+                        .background(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .fill(ScholarPalette.canvasDeep.opacity(0.55))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        .strokeBorder(ScholarPalette.hairline, lineWidth: 1)
+                                )
+                        )
+
+                    HStack {
+                        Text(store.statusLine)
+                            .font(ScholarType.caption)
+                            .foregroundStyle(ScholarPalette.inkMuted)
+                        Spacer()
+                        Button {
+                            store.sendDirectAsk()
+                        } label: {
+                            HStack(spacing: 6) {
+                                if store.isRunning {
+                                    ProgressView()
+                                        .controlSize(.small)
+                                }
+                                Text(store.isRunning ? "Thinking Locally..." : "Send to Charles")
+                                    .font(ScholarType.bodyMedium)
+                                    .foregroundStyle(ScholarPalette.inkPrimary)
+                            }
+                            .padding(.horizontal, 18)
+                            .padding(.vertical, 8)
+                            .scholarGlassInteractive(tint: ScholarPalette.brass, cornerRadius: 999)
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(store.isRunning || store.directPrompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+                }
+            }
+        }
+    }
+}
+
 // MARK: - Empty Study Desk State
 
 struct EmptyStudyStateView: View {
     let onChooseFile: () -> Void
+    let onAskDirectly: () -> Void
 
     var body: some View {
         ScholarCard(padding: 32) {
             VStack(alignment: .leading, spacing: 14) {
                 ScholarEyebrow(text: "Charles Pro · Law Student Research Desk")
-                Text("Select a judicial opinion or academic PDF to begin.")
+                Text("Select a judicial opinion or ask Charles directly.")
                     .font(ScholarType.displayTitle)
                     .foregroundStyle(ScholarPalette.inkPrimary)
-                Text("Charles Pro runs offline on your MacBook Pro using Do → Teach → Challenge, fail-closed verbatim citation verification, and Deferred Learning records.")
+                Text("Charles Pro runs offline on your MacBook Pro with Do → Teach → Challenge, fail-closed verbatim citation verification, and direct study tasking.")
                     .font(ScholarType.body)
                     .foregroundStyle(ScholarPalette.inkSecondary)
                     .lineSpacing(4)
-                Button(action: onChooseFile) {
-                    Text("Choose Opinion or PDF")
-                        .font(ScholarType.bodyMedium)
-                        .foregroundStyle(ScholarPalette.canvasDeep)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 9)
-                        .background(Capsule().fill(ScholarPalette.brass))
+                HStack(spacing: 12) {
+                    Button(action: onChooseFile) {
+                        Text("Choose Opinion or PDF")
+                            .font(ScholarType.bodyMedium)
+                            .foregroundStyle(ScholarPalette.inkPrimary)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 9)
+                            .scholarGlassInteractive(tint: ScholarPalette.brass, cornerRadius: 999)
+                    }
+                    .buttonStyle(.plain)
+
+                    Button(action: onAskDirectly) {
+                        Text("Ask Charles Directly")
+                            .font(ScholarType.bodyMedium)
+                            .foregroundStyle(ScholarPalette.inkSecondary)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 9)
+                            .scholarGlassInteractive(tint: nil, cornerRadius: 999)
+                    }
+                    .buttonStyle(.plain)
                 }
-                .buttonStyle(.plain)
                 .padding(.top, 4)
             }
             .frame(maxWidth: 560, alignment: .leading)

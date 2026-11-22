@@ -13,18 +13,18 @@ enum CoursePolicyMode: String, CaseIterable, Identifiable {
         switch self {
         case .studyOnly: return "Study Only"
         case .permittedWithDisclosure: return "Permitted + Disclosure"
-        case .strictNoAI: return "Strict No AI (Lockout)"
+        case .strictNoAI: return "Strict No AI (Assignment Lockout)"
         }
     }
 
     var guidance: String {
         switch self {
         case .studyOnly:
-            return "Personal comprehension & exam prep only; never submit generated text."
+            return "Personal comprehension & exam prep. Ask Charles directly anytime."
         case .permittedWithDisclosure:
-            return "Syllabus permits AI assistance with explicit disclosure and human verification."
+            return "Syllabus permits AI assistance with explicit disclosure and verification."
         case .strictNoAI:
-            return "Fail-closed lockout: AI generation is blocked for independent assignments."
+            return "Blocks formal Case Brief runs for closed-book/no-AI assignments."
         }
     }
 }
@@ -73,19 +73,31 @@ enum WorkspaceStage: String, CaseIterable, Identifiable {
     case doStage = "DO"
     case teachStage = "TEACH"
     case challengeStage = "CHALLENGE"
+    case askStage = "ASK CHARLES"
 
     var id: String { rawValue }
 
     var subtitle: String {
         switch self {
-        case .doStage: return "Grounded Brief & Verification"
-        case .teachStage: return "Doctrine & Source Audit"
-        case .challengeStage: return "Socratic Cold-Call Drill"
+        case .doStage: return "Grounded Brief & Gate"
+        case .teachStage: return "Doctrine & Audit"
+        case .challengeStage: return "Socratic Cold-Call"
+        case .askStage: return "Direct Task & Desk"
         }
     }
 }
 
-// MARK: - Deferred Learning Record Schema (mirrors charles_pro/models.py)
+// MARK: - Direct Ask Charles Message
+
+struct DirectDeskMessage: Identifiable, Equatable {
+    let id = UUID()
+    let isUser: Bool
+    let text: String
+    let engineLabel: String?
+    let timestamp: Date
+}
+
+// MARK: - Deferred Learning Record Schema (mirrors charles_pro/models.py & verifier.py)
 
 struct DeferredLearningRecord: Codable, Identifiable, Equatable {
     var id: String { recordId }
@@ -150,7 +162,7 @@ struct CitationClaimDTO: Codable, Equatable, Identifiable {
     let claimedPage: Int
     let claimedSection: String
     let claimedSpeaker: String
-    let supportingPoint: String
+    let supportingPoint: String?
 
     enum CodingKeys: String, CodingKey {
         case quote
@@ -202,9 +214,12 @@ struct CitationResultDTO: Codable, Equatable, Identifiable {
     let claimedPage: Int
     let claimedSection: String
     let claimedSpeaker: String
-    let verified: Bool
     let status: String
-    let reason: String
+    let reason: String?
+
+    var verified: Bool {
+        status.uppercased() == "VERIFIED"
+    }
 
     enum CodingKeys: String, CodingKey {
         case index
@@ -212,7 +227,6 @@ struct CitationResultDTO: Codable, Equatable, Identifiable {
         case claimedPage = "claimed_page"
         case claimedSection = "claimed_section"
         case claimedSpeaker = "claimed_speaker"
-        case verified
         case status
         case reason
     }
@@ -223,7 +237,7 @@ struct HumanReviewItemDTO: Codable, Equatable, Identifiable {
     let reviewId: String
     let area: String
     let prompt: String
-    let status: String
+    let status: String?
 
     enum CodingKeys: String, CodingKey {
         case reviewId = "review_id"
@@ -238,7 +252,7 @@ struct EscalationRecommendationDTO: Codable, Equatable {
     let currentEngine: String?
     let targetEngine: String?
     let triggerCount: Int?
-    let triggerReasons: [String]?
+    let reasons: [String]?
     let message: String?
 
     enum CodingKeys: String, CodingKey {
@@ -246,7 +260,7 @@ struct EscalationRecommendationDTO: Codable, Equatable {
         case currentEngine = "current_engine"
         case targetEngine = "target_engine"
         case triggerCount = "trigger_count"
-        case triggerReasons = "trigger_reasons"
+        case reasons
         case message
     }
 }

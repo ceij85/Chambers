@@ -13,7 +13,7 @@ struct CharlesProMacApp: App {
     var body: some Scene {
         WindowGroup("Charles Pro") {
             CharlesProRootView(store: store)
-                .frame(minWidth: 1080, minHeight: 720)
+                .frame(minWidth: 1120, minHeight: 740)
                 .preferredColorScheme(.dark)
         }
         .windowStyle(.hiddenTitleBar)
@@ -29,7 +29,7 @@ struct CharlesProRootView: View {
 
             HStack(spacing: 0) {
                 ScholarSidebarView(store: store)
-                    .frame(width: 310)
+                    .frame(width: 320)
 
                 Rectangle()
                     .fill(ScholarPalette.hairline)
@@ -42,7 +42,7 @@ struct CharlesProRootView: View {
     }
 }
 
-// MARK: - Left Sidebar: Case Intake + Syllabus Policy + Deferred Learning Queue
+// MARK: - Left Sidebar: Case Intake + Syllabus Guardrail + Deferred Learning Queue
 
 struct ScholarSidebarView: View {
     @ObservedObject var store: CharlesProStore
@@ -50,7 +50,6 @@ struct ScholarSidebarView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                // Brand Identity (Single Unified Typography)
                 VStack(alignment: .leading, spacing: 4) {
                     ScholarEyebrow(text: "Local Academic Assistant")
                     Text("Charles Pro")
@@ -62,7 +61,7 @@ struct ScholarSidebarView: View {
                 }
                 .padding(.top, 12)
 
-                // Intake Card
+                // Intake Card (Liquid Glass)
                 ScholarCard(padding: 15) {
                     VStack(alignment: .leading, spacing: 12) {
                         ScholarEyebrow(text: "Case Intake")
@@ -82,18 +81,10 @@ struct ScholarSidebarView: View {
                             }
                             .padding(.horizontal, 10)
                             .padding(.vertical, 8)
-                            .background(
-                                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                    .fill(ScholarPalette.canvasDeep.opacity(0.65))
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                            .strokeBorder(ScholarPalette.hairline, lineWidth: 1)
-                                    )
-                            )
+                            .scholarGlassInteractive(tint: nil, cornerRadius: 10)
                         }
                         .buttonStyle(.plain)
 
-                        // Optional PDF Page Range
                         HStack(spacing: 8) {
                             TextField("Start pg", text: $store.startPageText)
                                 .textFieldStyle(.plain)
@@ -112,7 +103,6 @@ struct ScholarSidebarView: View {
                                 .background(inputFieldBackground)
                         }
 
-                        // Course Label
                         VStack(alignment: .leading, spacing: 4) {
                             Text("Course")
                                 .font(ScholarType.caption)
@@ -126,9 +116,8 @@ struct ScholarSidebarView: View {
                                 .background(inputFieldBackground)
                         }
 
-                        // Syllabus AI Policy Guardrail
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("Syllabus AI Policy")
+                            Text("Course Assignment Policy")
                                 .font(ScholarType.caption)
                                 .foregroundStyle(ScholarPalette.inkMuted)
                             Picker("", selection: $store.policyMode) {
@@ -148,7 +137,6 @@ struct ScholarSidebarView: View {
                                 )
                         }
 
-                        // Local Engine Gear
                         VStack(alignment: .leading, spacing: 4) {
                             Text("Local Engine Gear")
                                 .font(ScholarType.caption)
@@ -163,28 +151,23 @@ struct ScholarSidebarView: View {
                             .tint(ScholarPalette.brass)
                         }
 
-                        // Single Primary Action Button
                         Button {
                             store.runAnalysis()
                         } label: {
-                            HStack {
+                            HStack(spacing: 6) {
                                 if store.isRunning {
                                     ProgressView()
                                         .controlSize(.small)
-                                        .tint(ScholarPalette.canvasDeep)
                                 }
                                 Text(store.isRunning ? "Analyzing Locally..." : "Run Do → Teach")
                                     .font(ScholarType.bodyMedium)
-                                    .foregroundStyle(ScholarPalette.canvasDeep)
+                                    .foregroundStyle(ScholarPalette.inkPrimary)
                             }
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 9)
-                            .background(
-                                Capsule().fill(
-                                    store.policyMode == .strictNoAI
-                                        ? ScholarPalette.inkMuted
-                                        : ScholarPalette.brass
-                                )
+                            .scholarGlassInteractive(
+                                tint: store.policyMode == .strictNoAI ? ScholarPalette.inkMuted : ScholarPalette.brass,
+                                cornerRadius: 999
                             )
                         }
                         .buttonStyle(.plain)
@@ -218,10 +201,10 @@ struct ScholarSidebarView: View {
     }
 
     private var inputFieldBackground: some View {
-        RoundedRectangle(cornerRadius: 8, style: .continuous)
-            .fill(ScholarPalette.canvasDeep.opacity(0.65))
+        RoundedRectangle(cornerRadius: 9, style: .continuous)
+            .fill(ScholarPalette.canvasDeep.opacity(0.55))
             .overlay(
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                RoundedRectangle(cornerRadius: 9, style: .continuous)
                     .strokeBorder(ScholarPalette.hairline, lineWidth: 1)
             )
     }
@@ -232,6 +215,9 @@ struct ScholarSidebarView: View {
 
         return Button {
             store.selectedRecordId = rec.recordId
+            if store.activeStage == .askStage {
+                // Keep Ask Charles active if user is currently chatting, otherwise show DO
+            }
         } label: {
             VStack(alignment: .leading, spacing: 5) {
                 HStack(alignment: .top) {
@@ -258,23 +244,16 @@ struct ScholarSidebarView: View {
             }
             .padding(11)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(isSelected ? ScholarPalette.brassSoft : ScholarPalette.surfaceOpaque.opacity(0.55))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .strokeBorder(
-                                isSelected ? ScholarPalette.brass.opacity(0.55) : ScholarPalette.hairline,
-                                lineWidth: 1
-                            )
-                    )
+            .scholarGlassInteractive(
+                tint: isSelected ? ScholarPalette.brass : nil,
+                cornerRadius: 14
             )
         }
         .buttonStyle(.plain)
     }
 }
 
-// MARK: - Main Workspace: Unified Header + Clean 3-Stage Progression
+// MARK: - Main Workspace: Unified Header + Liquid Glass 4-Tab Bar
 
 struct ScholarMainWorkspaceView: View {
     @ObservedObject var store: CharlesProStore
@@ -298,77 +277,22 @@ struct ScholarMainWorkspaceView: View {
                 }
                 .padding(.horizontal, 24)
                 .padding(.vertical, 10)
-                .background(ScholarPalette.danger.opacity(0.16))
+                .background(ScholarPalette.danger.opacity(0.18))
             }
 
-            if let record = store.selectedRecord {
-                // Consistent Scholarly Header (Zero Random Blue Bars)
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack(alignment: .top) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack(spacing: 8) {
-                                ScholarEyebrow(text: record.courseName)
-                                Text("·")
-                                    .foregroundStyle(ScholarPalette.inkMuted)
-                                Text(record.policyMode)
-                                    .font(ScholarType.mono)
-                                    .foregroundStyle(ScholarPalette.inkMuted)
-                            }
-                            Text(record.sourceTitle)
-                                .font(ScholarType.displayTitle)
-                                .foregroundStyle(ScholarPalette.inkPrimary)
-                                .lineLimit(2)
-                        }
-                        Spacer()
-                        Text(store.statusLine)
-                            .font(ScholarType.caption)
-                            .foregroundStyle(ScholarPalette.inkMuted)
-                            .padding(.top, 6)
-                    }
+            // Always show the unified header + stage bar so Ask Charles is one click away
+            workspaceHeader
 
-                    // Clean 3-Step Pedagogy Selector: DO -> TEACH -> CHALLENGE
-                    HStack(spacing: 8) {
-                        ForEach(WorkspaceStage.allCases) { stage in
-                            let selected = store.activeStage == stage
-                            Button {
-                                store.activeStage = stage
-                            } label: {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(stage.rawValue)
-                                        .font(ScholarType.eyebrow)
-                                        .tracking(1.0)
-                                        .foregroundStyle(selected ? ScholarPalette.canvasDeep : ScholarPalette.brass)
-                                    Text(stage.subtitle)
-                                        .font(ScholarType.caption)
-                                        .foregroundStyle(selected ? ScholarPalette.canvasDeep.opacity(0.85) : ScholarPalette.inkSecondary)
-                                }
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 8)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 11, style: .continuous)
-                                        .fill(selected ? ScholarPalette.brass : ScholarPalette.surfaceOpaque.opacity(0.6))
-                                        .overlay(
-                                            RoundedRectangle(cornerRadius: 11, style: .continuous)
-                                                .strokeBorder(
-                                                    selected ? ScholarPalette.brass : ScholarPalette.hairline,
-                                                    lineWidth: 1
-                                                )
-                                        )
-                                )
-                            }
-                            .buttonStyle(.plain)
-                        }
-                        Spacer()
-                    }
+            Rectangle()
+                .fill(ScholarPalette.hairline)
+                .frame(height: 1)
+
+            if store.activeStage == .askStage {
+                ScrollView {
+                    AskCharlesStageView(store: store)
+                        .padding(26)
                 }
-                .padding(.horizontal, 26)
-                .padding(.top, 20)
-                .padding(.bottom, 14)
-
-                Rectangle()
-                    .fill(ScholarPalette.hairline)
-                    .frame(height: 1)
-
+            } else if let record = store.selectedRecord {
                 ScrollView {
                     Group {
                         switch store.activeStage {
@@ -378,15 +302,89 @@ struct ScholarMainWorkspaceView: View {
                             TeachStageView(record: record)
                         case .challengeStage:
                             ChallengeStageView(store: store, record: record)
+                        case .askStage:
+                            AskCharlesStageView(store: store)
                         }
                     }
                     .padding(26)
                 }
             } else {
-                EmptyStudyStateView {
-                    store.chooseSourceFile()
-                }
+                EmptyStudyStateView(
+                    onChooseFile: { store.chooseSourceFile() },
+                    onAskDirectly: { store.activeStage = .askStage }
+                )
             }
+        }
+    }
+
+    private var workspaceHeader: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 8) {
+                        ScholarEyebrow(text: store.selectedRecord?.courseName ?? store.courseName)
+                        Text("·")
+                            .foregroundStyle(ScholarPalette.inkMuted)
+                        Text(store.selectedRecord?.policyMode ?? store.policyMode.rawValue)
+                            .font(ScholarType.mono)
+                            .foregroundStyle(ScholarPalette.inkMuted)
+                    }
+                    Text(store.selectedRecord?.sourceTitle ?? "Charles Pro Desk")
+                        .font(ScholarType.displayTitle)
+                        .foregroundStyle(ScholarPalette.inkPrimary)
+                        .lineLimit(2)
+                }
+                Spacer()
+                Text(store.statusLine)
+                    .font(ScholarType.caption)
+                    .foregroundStyle(ScholarPalette.inkMuted)
+                    .padding(.top, 6)
+            }
+
+            stageBar
+        }
+        .padding(.horizontal, 26)
+        .padding(.top, 20)
+        .padding(.bottom, 14)
+    }
+
+    @ViewBuilder
+    private var stageBar: some View {
+        if #available(macOS 26.0, *) {
+            GlassEffectContainer(spacing: 10) {
+                stageButtonsRow
+            }
+        } else {
+            stageButtonsRow
+        }
+    }
+
+    private var stageButtonsRow: some View {
+        HStack(spacing: 10) {
+            ForEach(WorkspaceStage.allCases) { stage in
+                let selected = store.activeStage == stage
+                Button {
+                    store.activeStage = stage
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(stage.rawValue)
+                            .font(ScholarType.eyebrow)
+                            .tracking(1.0)
+                            .foregroundStyle(selected ? ScholarPalette.brass : ScholarPalette.inkPrimary)
+                        Text(stage.subtitle)
+                            .font(ScholarType.caption)
+                            .foregroundStyle(selected ? ScholarPalette.inkPrimary : ScholarPalette.inkSecondary)
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .scholarGlassInteractive(
+                        tint: selected ? ScholarPalette.brass : nil,
+                        cornerRadius: 14
+                    )
+                }
+                .buttonStyle(.plain)
+            }
+            Spacer()
         }
     }
 }
