@@ -22,6 +22,8 @@ public final class CharlesProMobileStore: ObservableObject {
     @Published public var includeActiveCaseContext: Bool = true
     @Published public var isBusy: Bool = false
     @Published public var statusMessage: String = "Ready"
+    @Published public var connectionStatus: String?
+    @Published public var isTestingConnection: Bool = false
     @Published public var errorMessage: String?
     @Published public var selectedTab: MobileWorkspaceTab = .brief
     @Published public var showJSONImporter: Bool = false
@@ -43,10 +45,58 @@ public final class CharlesProMobileStore: ObservableObject {
     }
 
     public func saveConfig() {
+        config.primaryURL = config.primaryURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        config.fallbackURL = config.fallbackURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        config.bearerToken = config.bearerToken.trimmingCharacters(in: .whitespacesAndNewlines)
         if let data = try? JSONEncoder().encode(config) {
             UserDefaults.standard.set(data, forKey: Self.configKey)
             statusMessage = "Saved Tailscale connection settings."
+            connectionStatus = "Saved locally."
         }
+    }
+
+    public func testConnection() async {
+        saveConfig()
+        let candidates: [(url: String, label: String)] = [
+            (config.primaryURL, "MacBook Pro (30B)"),
+            (config.fallbackURL, "OMEN (8B)")
+        ].filter { !$0.url.isEmpty }
+
+        guard !candidates.isEmpty else {
+            connectionStatus = "Enter a Tailscale HTTPS URL first."
+            return
+        }
+
+        isTestingConnection = true
+        defer { isTestingConnection = false }
+
+        var results: [String] = []
+        for candidate in candidates {
+            let trimmed = candidate.url.hasSuffix("/") ? String(candidate.url.dropLast()) : candidate.url
+            let base = trimmed.replacingOccurrences(of: "/v1/chat/completions", with: "")
+            guard let url = URL(string: "\(base)/v1/models") else {
+                results.append("\(candidate.label): Invalid URL")
+                continue
+            }
+            var req = URLRequest(url: url)
+            req.httpMethod = "GET"
+            req.timeoutInterval = 12
+            if !config.bearerToken.isEmpty {
+                req.setValue("Bearer \(config.bearerToken)", forHTTPHeaderField: "Authorization")
+            }
+            do {
+                let (_, response) = try await URLSession.shared.data(for: req)
+                if let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) {
+                    results.append("\(candidate.label): Connected")
+                } else {
+                    let code = (response as? HTTPURLResponse)?.statusCode ?? -1
+                    results.append("\(candidate.label): HTTP \(code)")
+                }
+            } catch {
+                results.append("\(candidate.label): \(error.localizedDescription)")
+            }
+        }
+        connectionStatus = results.joined(separator: " • ")
     }
 
     private var sessionsDirectory: URL {

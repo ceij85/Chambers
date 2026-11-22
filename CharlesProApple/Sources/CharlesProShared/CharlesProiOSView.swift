@@ -406,25 +406,89 @@ public struct CharlesProAppleRootView: View {
                 ScholarCard {
                     VStack(alignment: .leading, spacing: 10) {
                         ScholarEyebrow(text: "Tailscale Private Hosts")
-                        TextField("MacBook Pro 30B HTTPS URL (Primary)", text: $store.config.primaryURL)
+                        styledHostField(
+                            placeholder: "MacBook Pro 30B HTTPS URL (Primary)",
+                            text: $store.config.primaryURL,
+                            isURL: true
+                        )
+                        styledHostField(
+                            placeholder: "OMEN 8B HTTPS URL (Fallback)",
+                            text: $store.config.fallbackURL,
+                            isURL: true
+                        )
+                        SecureField("Bearer Token (optional)", text: $store.config.bearerToken)
                             .font(ScholarType.mono)
                             .foregroundStyle(ScholarPalette.inkPrimary)
-                        TextField("OMEN 8B HTTPS URL (Fallback)", text: $store.config.fallbackURL)
-                            .font(ScholarType.mono)
+                            .autocorrectionDisabled()
+                            #if os(iOS)
+                            .textInputAutocapitalization(.never)
+                            #endif
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 8)
+                            .background(
+                                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                    .fill(ScholarPalette.canvasDeep.opacity(0.65))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                            .strokeBorder(ScholarPalette.inkMuted.opacity(0.35), lineWidth: 1)
+                                    )
+                            )
+
+                        HStack(spacing: 12) {
+                            Button("Save Settings") {
+                                store.saveConfig()
+                            }
+                            .font(ScholarType.subhead)
+                            .foregroundStyle(ScholarPalette.brass)
+
+                            Button(store.isTestingConnection ? "Testing..." : "Test Connection") {
+                                Task { await store.testConnection() }
+                            }
+                            .font(ScholarType.subhead)
                             .foregroundStyle(ScholarPalette.inkPrimary)
-                        SecureField("Bearer Token", text: $store.config.bearerToken)
-                            .font(ScholarType.mono)
-                            .foregroundStyle(ScholarPalette.inkPrimary)
-                        Button("Save Connection Settings") {
-                            store.saveConfig()
+                            .disabled(store.isTestingConnection)
                         }
-                        .font(ScholarType.subhead)
-                        .foregroundStyle(ScholarPalette.brass)
+                        .padding(.top, 2)
+
+                        if let conn = store.connectionStatus {
+                            Text(conn)
+                                .font(ScholarType.caption)
+                                .foregroundStyle(conn.contains("Connected") ? ScholarPalette.verified : ScholarPalette.warning)
+                        }
                     }
                 }
             }
             .padding(16)
         }
+    }
+
+    @ViewBuilder
+    private func styledHostField(placeholder: String, text: Binding<String>, isURL: Bool) -> some View {
+        let base = TextField(placeholder, text: text)
+            .font(ScholarType.mono)
+            .foregroundStyle(ScholarPalette.inkPrimary)
+            .autocorrectionDisabled()
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .background(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(ScholarPalette.canvasDeep.opacity(0.65))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .strokeBorder(ScholarPalette.inkMuted.opacity(0.35), lineWidth: 1)
+                    )
+            )
+        #if os(iOS)
+        if isURL {
+            base
+                .textInputAutocapitalization(.never)
+                .keyboardType(.URL)
+        } else {
+            base.textInputAutocapitalization(.never)
+        }
+        #else
+        base
+        #endif
     }
 
     private var emptyMobileCard: some View {
