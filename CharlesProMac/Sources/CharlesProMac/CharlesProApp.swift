@@ -212,6 +212,82 @@ struct ScholarSidebarView: View {
                         }
                     }
                 }
+
+                // iCloud Drive .json Mirror Card (syncs Mac briefs cleanly to iPhone Duo / iPad)
+                ScholarCard(padding: 13) {
+                    VStack(alignment: .leading, spacing: 9) {
+                        HStack(spacing: 8) {
+                            ScholarEyebrow(text: "iCloud Drive Mirror")
+                            Spacer()
+                            Toggle(
+                                "",
+                                isOn: Binding(
+                                    get: { store.iCloudMirrorEnabled },
+                                    set: { store.setICloudMirrorEnabled($0) }
+                                )
+                            )
+                            .labelsHidden()
+                            .toggleStyle(.switch)
+                            .controlSize(.mini)
+                            .tint(ScholarPalette.brass)
+                        }
+
+                        HStack(spacing: 6) {
+                            Circle()
+                                .fill(
+                                    !store.iCloudMirrorEnabled
+                                        ? ScholarPalette.inkMuted
+                                        : (store.iCloudMirrorAvailable ? ScholarPalette.verified : ScholarPalette.warning)
+                                )
+                                .frame(width: 7, height: 7)
+                            Text(store.iCloudMirrorStatusText)
+                                .font(ScholarType.caption)
+                                .foregroundStyle(ScholarPalette.inkSecondary)
+                                .lineLimit(2)
+                        }
+
+                        Text("iCloud Drive/CharlesPro/Sessions")
+                            .font(ScholarType.mono)
+                            .foregroundStyle(ScholarPalette.inkMuted)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+
+                        HStack(spacing: 8) {
+                            Button {
+                                store.syncSessionsToICloudDrive(userInitiated: true)
+                            } label: {
+                                HStack(spacing: 5) {
+                                    Image(systemName: "arrow.triangle.2.circlepath")
+                                    Text("Sync Now")
+                                }
+                                .font(ScholarType.caption)
+                                .foregroundStyle(ScholarPalette.inkPrimary)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 6)
+                                .contentShape(Capsule())
+                                .scholarGlassInteractive(tint: ScholarPalette.brass, cornerRadius: 999)
+                            }
+                            .buttonStyle(.plain)
+
+                            Button {
+                                store.revealICloudMirrorFolder()
+                            } label: {
+                                HStack(spacing: 5) {
+                                    Image(systemName: "folder")
+                                    Text("Reveal")
+                                }
+                                .font(ScholarType.caption)
+                                .foregroundStyle(ScholarPalette.inkPrimary)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 6)
+                                .contentShape(Capsule())
+                                .scholarGlassInteractive(tint: nil, cornerRadius: 999)
+                            }
+                            .buttonStyle(.plain)
+                            .help("Open iCloud Drive/CharlesPro/Sessions in Finder")
+                        }
+                    }
+                }
             }
             .padding(18)
         }

@@ -1,4 +1,5 @@
 import AppKit
+import CharlesProMacCore
 import Foundation
 import UniformTypeIdentifiers
 
@@ -40,6 +41,14 @@ final class CharlesProStore: ObservableObject {
     // Student interpretation drafts keyed by record_id
     @Published var draftNotes: [String: String] = [:]
     @Published var showTechnicalDetails: Bool = false
+
+    // Automatic iCloud Drive .json mirroring for iPhone Duo / iPad sync
+    @Published var iCloudMirrorEnabled: Bool = true
+    @Published var iCloudMirrorAvailable: Bool = false
+    @Published var iCloudMirrorStatusText: String = "Checking iCloud Drive..."
+
+    private let iCloudMirror = ICloudSessionMirror()
+    private static let iCloudMirrorEnabledKey = "charles_pro_icloud_mirror_enabled_v1"
 
     func saveStudentNote(for recordId: String) {
         let noteText = draftNotes[recordId] ?? selectedRecord?.studentNotes ?? ""
@@ -184,9 +193,15 @@ final class CharlesProStore: ObservableObject {
                 }
                 try fm.moveItem(at: file, to: target)
             }
+            if iCloudMirrorEnabled {
+                _ = try? iCloudMirror.archiveAllMirroredSessions()
+            }
             self.records = []
             self.selectedRecordId = nil
             self.failedRun = nil
+            if iCloudMirrorEnabled {
+                syncSessionsToICloudDrive(userInitiated: false)
+            }
             self.statusLine = "Queue cleared (archived \(files.count) session(s) safely in saved_sessions/archived)."
         } catch {
             self.errorBanner = "Could not clear queue: \(error.localizedDescription)"
@@ -205,6 +220,9 @@ final class CharlesProStore: ObservableObject {
             }
             if fm.fileExists(atPath: src.path) {
                 try fm.moveItem(at: src, to: dst)
+            }
+            if iCloudMirrorEnabled {
+                _ = try? iCloudMirror.archiveMirroredSession(recordId: recordId)
             }
             if selectedRecordId == recordId {
                 selectedRecordId = nil
@@ -282,7 +300,78 @@ final class CharlesProStore: ObservableObject {
 
     init() {
         self.repoRoot = Self.locateRepoRoot()
+        if UserDefaults.standard.object(forKey: Self.iCloudMirrorEnabledKey) != nil {
+            self.iCloudMirrorEnabled = UserDefaults.standard.bool(forKey: Self.iCloudMirrorEnabledKey)
+        } else {
+            self.iCloudMirrorEnabled = true
+        }
+        self.iCloudMirrorAvailable = iCloudMirror.isICloudDriveAvailable
         refreshSavedSessions()
+        if !iCloudMirrorEnabled {
+            iCloudMirrorStatusText = "Auto-mirror paused"
+        }
+    }
+
+    func setICloudMirrorEnabled(_ enabled: Bool) {
+        iCloudMirrorEnabled = enabled
+        UserDefaults.standard.set(enabled, forKey: Self.iCloudMirrorEnabledKey)
+        if enabled {
+            syncSessionsToICloudDrive(userInitiated: true)
+        } else {
+            iCloudMirrorStatusText = "Auto-mirror paused"
+        }
+    }
+
+    func syncSessionsToICloudDrive(userInitiated: Bool = false) {
+        iCloudMirrorAvailable = iCloudMirror.isICloudDriveAvailable
+        guard iCloudMirrorEnabled || userInitiated else {
+            iCloudMirrorStatusText = "Auto-mirror paused"
+            return
+        }
+        do {
+            let summary = try iCloudMirror.mirrorAllSessions(from: sessionsDirectory)
+            iCloudMirrorAvailable = true
+            let noun = summary.totalActiveCount == 1 ? "brief" : "briefs"
+            if summary.totalActiveCount == 0 {
+                iCloudMirrorStatusText = "Ready — no active briefs yet"
+            } else if summary.writtenCount > 0 {
+                iCloudMirrorStatusText = "Synced \(summary.totalActiveCount) \(noun) (\(summary.writtenCount) updated)"
+            } else {
+                iCloudMirrorStatusText = "Synced \(summary.totalActiveCount) \(noun) · up to date"
+            }
+            if !summary.errors.isEmpty {
+                iCloudMirrorStatusText += " (\(summary.errors.count) skipped)"
+            }
+            if userInitiated {
+                statusLine = "Mirrored \(summary.totalActiveCount) \(noun) to iCloud Drive/CharlesPro/Sessions."
+                errorBanner = nil
+            }
+        } catch let mirrorError as ICloudMirrorError {
+            iCloudMirrorAvailable = false
+            iCloudMirrorStatusText = "iCloud Drive unavailable"
+            if userInitiated {
+                errorBanner = mirrorError.localizedDescription
+            }
+        } catch {
+            iCloudMirrorStatusText = "Sync issue: \(error.localizedDescription)"
+            if userInitiated {
+                errorBanner = "iCloud Drive mirror failed: \(error.localizedDescription)"
+            }
+        }
+    }
+
+    func revealICloudMirrorFolder() {
+        iCloudMirrorAvailable = iCloudMirror.isICloudDriveAvailable
+        guard iCloudMirrorAvailable else {
+            errorBanner = ICloudMirrorError.iCloudDriveUnavailable(iCloudMirror.mirrorDirectory.deletingLastPathComponent().deletingLastPathComponent()).localizedDescription
+            return
+        }
+        do {
+            try FileManager.default.createDirectory(at: iCloudMirror.mirrorDirectory, withIntermediateDirectories: true)
+            NSWorkspace.shared.open(iCloudMirror.mirrorDirectory)
+        } catch {
+            errorBanner = "Could not open iCloud Drive folder: \(error.localizedDescription)"
+        }
     }
 
     private static func locateRepoRoot() -> URL {
@@ -342,6 +431,9 @@ final class CharlesProStore: ObservableObject {
         }
         if loaded.isEmpty && !decodeErrors.isEmpty {
             self.errorBanner = "Could not load saved sessions: \(decodeErrors.first ?? "")"
+        }
+        if iCloudMirrorEnabled {
+            syncSessionsToICloudDrive(userInitiated: false)
         }
     }
 
