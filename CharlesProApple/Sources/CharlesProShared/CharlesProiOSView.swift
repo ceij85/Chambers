@@ -294,9 +294,9 @@ public struct CharlesProAppleRootView: View {
                     }
 
                     welcomeBranchCard(
-                        eyebrow: "Deep Work Timer",
+                        eyebrow: "Breathing & Deep Work",
                         title: "Zen Studio",
-                        subtitle: "Set an intention and run calm Pomodoro, Deep Brief, or Socratic Sprint intervals without distractions.",
+                        subtitle: "Guided breathing protocols for calming, resetting, grounding, and focusing—paired with calm study timer intervals.",
                         systemImage: "leaf",
                         accent: ChambersEditorialTheme.verified
                     ) {
