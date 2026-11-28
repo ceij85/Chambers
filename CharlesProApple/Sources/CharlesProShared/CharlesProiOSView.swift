@@ -4,12 +4,12 @@ import UniformTypeIdentifiers
 #if os(iOS) || os(macOS)
 
 // MARK: - Chambers Root View (iPhone, iPad, Mac)
-// Build 5 (0.2.0 / 5):
-// - Pronounced Baskerville Chambers header with dark Liquid Glass emblem carried into the app
-// - Single unified navigation bar (zero duplicate toolbar bars when a PDF is open)
-// - Auto-collapses sidebar on PDF open so the reading & writing panes never compress
-// - Restored luminous theme palettes (Cobalt Skyline, Twilight Dusk, Emerald Chambers, Oxford Slate, Archival Paper)
-// - Clean work surface (removed "Offline · Always Allowed" noise)
+// Build 6 (0.2.0 / 6):
+// - Commercial-scale Welcome Screen (Home) with midnight-navy Liquid Glass Chambers emblem
+// - Clean navigation-only sidebar on iPad/Mac (all Settings moved to dedicated Settings view, zero duplicate New PDF buttons)
+// - Restored LSAT Study Lab (75-question offline bank) & Zen Studio (focus timer)
+// - Ask Sterling grounded in active Case Desk opinion or selectable saved analysis (reuses saved breakdown without re-parsing PDF)
+// - Clear Case Desk rooms: Brief | Own Words | Socratic Drill (with live Sterling cross-examination)
 
 private final class ChambersRootUIState: ObservableObject {
     @Published var showAdvancedSettings: Bool = false
@@ -65,25 +65,40 @@ public struct CharlesProAppleRootView: View {
         }
     }
 
-    // MARK: - iPhone Layout (Compact Tab Bar)
+    // MARK: - iPhone Layout (5 Clean Tabs: Home, Case Desk, Ask Sterling, LSAT Lab, Settings)
+
+    private var iPhoneTabSelection: Binding<MobileWorkspaceTab> {
+        Binding(
+            get: {
+                switch store.selectedTab {
+                case .brief, .teach, .challenge: return .brief
+                case .zen: return .home
+                default: return store.selectedTab
+                }
+            },
+            set: { newValue in
+                store.selectedTab = newValue
+            }
+        )
+    }
 
     private var iPhoneTabLayout: some View {
-        TabView(selection: $store.selectedTab) {
+        TabView(selection: iPhoneTabSelection) {
+            homeTab
+                .tabItem { Label(MobileWorkspaceTab.home.rawValue, systemImage: MobileWorkspaceTab.home.systemImage) }
+                .tag(MobileWorkspaceTab.home)
+
             caseDeskTab
                 .tabItem { Label(MobileWorkspaceTab.brief.rawValue, systemImage: MobileWorkspaceTab.brief.systemImage) }
                 .tag(MobileWorkspaceTab.brief)
 
-            teachTab
-                .tabItem { Label(MobileWorkspaceTab.teach.rawValue, systemImage: MobileWorkspaceTab.teach.systemImage) }
-                .tag(MobileWorkspaceTab.teach)
-
-            challengeTab
-                .tabItem { Label(MobileWorkspaceTab.challenge.rawValue, systemImage: MobileWorkspaceTab.challenge.systemImage) }
-                .tag(MobileWorkspaceTab.challenge)
-
             askSterlingTab
                 .tabItem { Label(MobileWorkspaceTab.ask.rawValue, systemImage: MobileWorkspaceTab.ask.systemImage) }
                 .tag(MobileWorkspaceTab.ask)
+
+            lsatTab
+                .tabItem { Label(MobileWorkspaceTab.lsat.rawValue, systemImage: MobileWorkspaceTab.lsat.systemImage) }
+                .tag(MobileWorkspaceTab.lsat)
 
             settingsTab
                 .tabItem { Label(MobileWorkspaceTab.desk.rawValue, systemImage: MobileWorkspaceTab.desk.systemImage) }
@@ -92,56 +107,53 @@ public struct CharlesProAppleRootView: View {
         .tint(ChambersEditorialTheme.accent)
     }
 
-    // MARK: - iPad / Mac Split Layout (Single Clean Navigation Bar + Auto-Collapsible Sidebar)
+    // MARK: - iPad / Mac Split Layout (Clean Navigation-Only Sidebar + Commercial Welcome Screen)
+
+    private var isInCaseDeskRooms: Bool {
+        store.selectedTab == .brief || store.selectedTab == .teach || store.selectedTab == .challenge
+    }
 
     private var iPadSplitLayout: some View {
         NavigationSplitView(columnVisibility: $uiState.splitVisibility) {
             ZStack {
                 ScholarBackdrop(style: store.backdropStyle)
-                sidebarDeskAndSettings
+                navigationSidebar
             }
-            .navigationSplitViewColumnWidth(min: 270, ideal: 300, max: 340)
-            .toolbar {
-                ToolbarItem(placement: .automatic) {
-                    Button {
-                        store.showPDFImporter = true
-                    } label: {
-                        Label("New Opinion PDF", systemImage: "doc.badge.plus")
-                    }
-                    .foregroundStyle(ChambersEditorialTheme.accent)
-                }
-            }
+            .navigationSplitViewColumnWidth(min: 250, ideal: 280, max: 320)
         } detail: {
             ZStack {
                 ScholarBackdrop(style: store.backdropStyle)
                 VStack(spacing: 0) {
-                    Picker("Room", selection: $store.selectedTab) {
-                        Text("Case Desk").tag(MobileWorkspaceTab.brief)
-                        Text("Teach").tag(MobileWorkspaceTab.teach)
-                        Text("Challenge").tag(MobileWorkspaceTab.challenge)
-                        Text("Ask Sterling").tag(MobileWorkspaceTab.ask)
+                    if isInCaseDeskRooms && (store.selectedGuidedBrief != nil || store.selectedRecord != nil) {
+                        caseDeskRoomBar
                     }
-                    .pickerStyle(.segmented)
-                    .padding(.horizontal, 18)
-                    .padding(.top, 10)
-                    .padding(.bottom, 10)
 
-                    // Unified detail router: Guided Brief stays live across Case Desk / Teach / Challenge
-                    if store.selectedGuidedBrief != nil && (store.selectedTab == .brief || store.selectedTab == .teach || store.selectedTab == .challenge) {
-                        guidedBriefDetailView
-                    } else {
-                        switch store.selectedTab {
-                        case .brief: caseDeskContent
-                        case .teach: teachContent
-                        case .challenge: challengeContent
-                        case .ask: askSterlingContent
-                        case .desk: settingsContent
+                    switch store.selectedTab {
+                    case .home:
+                        welcomeHomeView
+                    case .brief, .teach, .challenge:
+                        if store.selectedGuidedBrief != nil {
+                            guidedBriefDetailView
+                        } else if store.selectedTab == .brief {
+                            caseDeskContent
+                        } else if store.selectedTab == .teach {
+                            teachContent
+                        } else {
+                            challengeContent
                         }
+                    case .ask:
+                        askSterlingContent
+                    case .lsat:
+                        LSATStudyLabView()
+                    case .zen:
+                        ZenStudioView()
+                    case .desk:
+                        settingsContent
                     }
                 }
             }
             .toolbar {
-                if store.selectedRecord != nil && store.selectedGuidedBrief == nil {
+                if isInCaseDeskRooms && store.selectedRecord != nil && store.selectedGuidedBrief == nil {
                     ToolbarItem(placement: .automatic) {
                         Button("Copy Brief") { store.copySelectedAnalysisForPages() }
                             .foregroundStyle(ChambersEditorialTheme.accent)
@@ -153,6 +165,18 @@ public struct CharlesProAppleRootView: View {
         .tint(ChambersEditorialTheme.accent)
     }
 
+    private var caseDeskRoomBar: some View {
+        Picker("Case Desk Room", selection: $store.selectedTab) {
+            Text("Brief").tag(MobileWorkspaceTab.brief)
+            Text("Own Words").tag(MobileWorkspaceTab.teach)
+            Text("Socratic Drill").tag(MobileWorkspaceTab.challenge)
+        }
+        .pickerStyle(.segmented)
+        .padding(.horizontal, 18)
+        .padding(.top, 10)
+        .padding(.bottom, 10)
+    }
+
     private var activeGuidedRoom: GuidedBriefWorkspaceView.GuidedWorkspaceRoom {
         switch store.selectedTab {
         case .teach: return .teach
@@ -161,15 +185,256 @@ public struct CharlesProAppleRootView: View {
         }
     }
 
+    // MARK: - Clean Navigation-Only Sidebar (Zero Settings Clutter, Single New PDF Action)
+
+    private var sidebarDestinations: [MobileWorkspaceTab] {
+        [.home, .brief, .ask, .lsat, .zen, .desk]
+    }
+
+    private var navigationSidebar: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                ChambersBrandHeader(large: false)
+                    .padding(.top, 6)
+                    .padding(.horizontal, 4)
+
+                ScholarCard(padding: 10) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ScholarEyebrow(text: "Chambers")
+                            .padding(.horizontal, 8)
+                            .padding(.top, 4)
+                            .padding(.bottom, 4)
+
+                        ForEach(sidebarDestinations) { tab in
+                            let isSelected = (tab == .brief && isInCaseDeskRooms) || store.selectedTab == tab
+                            Button {
+                                store.selectedTab = tab
+                            } label: {
+                                HStack(spacing: 10) {
+                                    Image(systemName: tab.systemImage)
+                                        .font(.subheadline.weight(.semibold))
+                                        .frame(width: 22)
+                                        .foregroundStyle(isSelected ? ChambersEditorialTheme.accent : ChambersEditorialTheme.inkSecondary)
+                                    Text(tab.rawValue)
+                                        .font(isSelected ? ScholarType.bodyMedium : ScholarType.body)
+                                        .foregroundStyle(isSelected ? ChambersEditorialTheme.inkPrimary : ChambersEditorialTheme.inkSecondary)
+                                        .lineLimit(1)
+                                    Spacer()
+                                }
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 9)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                        .fill(isSelected ? ChambersEditorialTheme.accent.opacity(0.18) : Color.clear)
+                                )
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+
+                opinionLibraryCard
+            }
+            .padding(16)
+        }
+    }
+
+    // MARK: - Commercial Welcome / Splash Screen
+
+    private var welcomeHomeView: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                VStack(alignment: .leading, spacing: 12) {
+                    ChambersBrandHeader(large: true)
+                    Text("A calm, rigorous study desk for legal reading, Socratic cross-examination with Sterling, LSAT drills, and deep focus.")
+                        .font(ScholarType.body)
+                        .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                        .lineSpacing(4)
+                        .frame(maxWidth: 640, alignment: .leading)
+                }
+                .padding(.top, 8)
+
+                LazyVGrid(
+                    columns: [GridItem(.adaptive(minimum: 260, maximum: 420), spacing: 16)],
+                    spacing: 16
+                ) {
+                    welcomeBranchCard(
+                        eyebrow: "Case Briefing",
+                        title: "Case Desk",
+                        subtitle: store.guidedBriefs.isEmpty
+                            ? "Import a court opinion PDF to read, pin verbatim quotes, brief step by step, and run Sterling Bridge."
+                            : "\(store.guidedBriefs.count) open \(store.guidedBriefs.count == 1 ? "opinion" : "opinions") ready for reading, synthesis, and Socratic drill.",
+                        systemImage: "doc.text.magnifyingglass",
+                        accent: ChambersEditorialTheme.accent
+                    ) {
+                        store.selectedTab = .brief
+                        if store.selectedGuidedBrief != nil {
+                            uiState.splitVisibility = .detailOnly
+                        }
+                    }
+
+                    welcomeBranchCard(
+                        eyebrow: "AI Legal Tutor",
+                        title: "Ask Sterling",
+                        subtitle: "Discuss \(store.resolvedAskContextLabel) or choose any saved analysis—Sterling reuses your existing brief without re-reading the PDF.",
+                        systemImage: "bubble.left.and.text.bubble.right",
+                        accent: ChambersEditorialTheme.accent
+                    ) {
+                        store.selectedTab = .ask
+                    }
+
+                    welcomeBranchCard(
+                        eyebrow: "Offline Practice Bank",
+                        title: "LSAT Study Lab",
+                        subtitle: "75 Logical Reasoning & Reading Comprehension drills with 5 full passages and instant choice-by-choice explanations.",
+                        systemImage: "graduationcap",
+                        accent: ChambersEditorialTheme.verified
+                    ) {
+                        store.selectedTab = .lsat
+                    }
+
+                    welcomeBranchCard(
+                        eyebrow: "Deep Work Timer",
+                        title: "Zen Studio",
+                        subtitle: "Set an intention and run calm Pomodoro, Deep Brief, or Socratic Sprint intervals without distractions.",
+                        systemImage: "leaf",
+                        accent: ChambersEditorialTheme.verified
+                    ) {
+                        store.selectedTab = .zen
+                    }
+                }
+
+                ScholarCard(padding: 14) {
+                    HStack(spacing: 12) {
+                        Button {
+                            store.showPDFImporter = true
+                        } label: {
+                            Label("New Opinion PDF", systemImage: "doc.badge.plus")
+                                .font(ScholarType.bodyMedium)
+                                .foregroundStyle(Color.white)
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 9)
+                                .background(Capsule().fill(ChambersEditorialTheme.accent))
+                        }
+                        .buttonStyle(.plain)
+
+                        Spacer()
+
+                        Button {
+                            store.selectedTab = .desk
+                        } label: {
+                            Label("Settings & Servers", systemImage: "gearshape")
+                                .font(ScholarType.subhead)
+                                .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            .frame(maxWidth: 920, alignment: .leading)
+            .padding(24)
+            .frame(maxWidth: .infinity, alignment: .center)
+        }
+    }
+
+    private func welcomeBranchCard(
+        eyebrow: String,
+        title: String,
+        subtitle: String,
+        systemImage: String,
+        accent: Color,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            ScholarCard(accentBorder: accent.opacity(0.45), padding: 18) {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        ScholarEyebrow(text: eyebrow)
+                        Spacer()
+                        Image(systemName: systemImage)
+                            .font(.title3)
+                            .foregroundStyle(accent)
+                    }
+                    Text(title)
+                        .font(ScholarType.sectionTitle)
+                        .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                    Text(subtitle)
+                        .font(ScholarType.subhead)
+                        .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                        .lineSpacing(3)
+                        .multilineTextAlignment(.leading)
+                    Spacer(minLength: 4)
+                    HStack(spacing: 4) {
+                        Text("Open \(title)")
+                            .font(ScholarType.caption.weight(.semibold))
+                            .foregroundStyle(accent)
+                        Image(systemName: "arrow.right")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(accent)
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
     // MARK: - Tab Wrappers (iPhone)
+
+    private var homeTab: some View {
+        NavigationStack {
+            ZStack {
+                ScholarBackdrop(style: store.backdropStyle)
+                if store.selectedTab == .zen {
+                    VStack(spacing: 0) {
+                        HStack {
+                            Button {
+                                store.selectedTab = .home
+                            } label: {
+                                Label("Back to Home", systemImage: "chevron.left")
+                                    .font(ScholarType.subhead)
+                                    .foregroundStyle(ChambersEditorialTheme.accent)
+                            }
+                            Spacer()
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.top, 10)
+                        ZenStudioView()
+                    }
+                } else {
+                    welcomeHomeView
+                }
+            }
+            .navigationTitle(store.selectedTab == .zen ? "Zen Studio" : "Chambers")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+        }
+    }
 
     private var caseDeskTab: some View {
         NavigationStack {
             ZStack {
                 ScholarBackdrop(style: store.backdropStyle)
-                caseDeskContent
+                VStack(spacing: 0) {
+                    if store.selectedGuidedBrief != nil || store.selectedRecord != nil {
+                        caseDeskRoomBar
+                    }
+                    if store.selectedGuidedBrief != nil {
+                        guidedBriefDetailView
+                    } else if store.selectedTab == .teach {
+                        teachContent
+                    } else if store.selectedTab == .challenge {
+                        challengeContent
+                    } else {
+                        caseDeskContent
+                    }
+                }
             }
             .navigationTitle(activeCaseTitle)
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
             .toolbar {
                 ToolbarItem(placement: .automatic) {
                     Button {
@@ -190,35 +455,7 @@ public struct CharlesProAppleRootView: View {
         if let rec = store.selectedRecord {
             return rec.sourceTitle
         }
-        return "Chambers"
-    }
-
-    private var teachTab: some View {
-        NavigationStack {
-            ZStack {
-                ScholarBackdrop(style: store.backdropStyle)
-                if store.selectedGuidedBrief != nil {
-                    guidedBriefDetailView
-                } else {
-                    teachContent
-                }
-            }
-            .navigationTitle("Teach")
-        }
-    }
-
-    private var challengeTab: some View {
-        NavigationStack {
-            ZStack {
-                ScholarBackdrop(style: store.backdropStyle)
-                if store.selectedGuidedBrief != nil {
-                    guidedBriefDetailView
-                } else {
-                    challengeContent
-                }
-            }
-            .navigationTitle("Challenge")
-        }
+        return "Case Desk"
     }
 
     private var askSterlingTab: some View {
@@ -228,6 +465,16 @@ public struct CharlesProAppleRootView: View {
                 askSterlingContent
             }
             .navigationTitle("Ask Sterling")
+        }
+    }
+
+    private var lsatTab: some View {
+        NavigationStack {
+            ZStack {
+                ScholarBackdrop(style: store.backdropStyle)
+                LSATStudyLabView()
+            }
+            .navigationTitle("LSAT Study Lab")
         }
     }
 
@@ -276,6 +523,16 @@ public struct CharlesProAppleRootView: View {
                 },
                 onStopVoice: {
                     store.stopSterlingVoice()
+                },
+                onStartSocraticCrossExam: {
+                    store.includeActiveCaseContext = true
+                    store.askContextTarget = .guidedBrief(brief.id)
+                    store.selectedTab = .ask
+                    Task {
+                        await store.sendDirectAsk(
+                            "Conduct a sharp Socratic cross-examination on my brief for \(brief.document.title). Challenge the weakest link between my facts, rule, and holding—ask one focused question at a time."
+                        )
+                    }
                 },
                 onSelectRoom: { room in
                     switch room {
@@ -381,7 +638,7 @@ public struct CharlesProAppleRootView: View {
         }
     }
 
-    // MARK: - Teach Content (Legacy Brief Fallback)
+    // MARK: - Own Words Content (Legacy Brief Fallback)
 
     private var teachContent: some View {
         ScrollView {
@@ -409,7 +666,6 @@ public struct CharlesProAppleRootView: View {
         }
     }
 
-    // Clean notes card (removed useless "Offline · Always Allowed" label)
     private func studentNotesCard(for rec: DeferredLearningRecord) -> some View {
         let notesBinding = Binding<String>(
             get: { rec.studentNotes ?? "" },
@@ -436,7 +692,7 @@ public struct CharlesProAppleRootView: View {
         }
     }
 
-    // MARK: - Challenge Content (Legacy Brief Socratic Cold-Call)
+    // MARK: - Socratic Drill Content (Legacy Brief Cold-Call)
 
     private var challengeContent: some View {
         ScrollView {
@@ -463,7 +719,7 @@ public struct CharlesProAppleRootView: View {
                 if let rec = store.selectedRecord {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            ScholarEyebrow(text: "Socratic Cold-Call Desk")
+                            ScholarEyebrow(text: "Sterling's Socratic Cross-Examination")
                             Text(rec.sourceTitle)
                                 .font(ScholarType.caption)
                                 .foregroundStyle(ChambersEditorialTheme.inkTertiary)
@@ -603,22 +859,75 @@ public struct CharlesProAppleRootView: View {
         }
     }
 
-    // MARK: - Ask Sterling Content (MacBook Pro 30B -> OMEN 8B + British Voice)
+    // MARK: - Ask Sterling Content (Active Case Desk Context Picker + Reuse Saved Breakdown)
+
+    private var activeDeskDisplayTitle: String {
+        if let brief = store.selectedGuidedBrief {
+            return brief.document.title
+        }
+        if let rec = store.selectedRecord {
+            return rec.sourceTitle
+        }
+        return "None Open"
+    }
 
     private var askSterlingContent: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                if let rec = store.selectedRecord {
-                    ScholarCard(padding: 12) {
+                ScholarCard(padding: 14) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            ScholarEyebrow(text: "Grounding Context")
+                            Spacer()
+                            ScholarPill(
+                                text: store.resolvedAskContextLabel,
+                                tint: ChambersEditorialTheme.accent
+                            )
+                        }
+
                         Toggle(isOn: $store.includeActiveCaseContext) {
-                            Text("Ground in active case: \(rec.sourceTitle)")
+                            Text("Ground Sterling in a case brief or saved analysis")
                                 .font(ScholarType.subhead)
                                 .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                                .lineLimit(1)
                         }
                         .tint(ChambersEditorialTheme.accent)
+
+                        if store.includeActiveCaseContext {
+                            HStack {
+                                Text("Source")
+                                    .font(ScholarType.caption)
+                                    .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                                Spacer()
+                                Picker("Grounding Source", selection: $store.askContextTarget) {
+                                    Text("Active Case Desk (\(activeDeskDisplayTitle))")
+                                        .tag(AskSterlingContextTarget.activeCaseDesk)
+                                    ForEach(store.guidedBriefs) { brief in
+                                        Text(
+                                            brief.sterlingBreakdown != nil
+                                                ? "\(brief.document.title) (Saved Breakdown)"
+                                                : brief.document.title
+                                        )
+                                        .tag(AskSterlingContextTarget.guidedBrief(brief.id))
+                                    }
+                                    ForEach(store.records) { rec in
+                                        Text("\(rec.sourceTitle) (Archived)")
+                                            .tag(AskSterlingContextTarget.legacyRecord(rec.recordId))
+                                    }
+                                    Text("General Legal Study (No Case)")
+                                        .tag(AskSterlingContextTarget.none)
+                                }
+                                .pickerStyle(.menu)
+                                .labelsHidden()
+                                .tint(ChambersEditorialTheme.accent)
+                            }
+
+                            Text("Sterling reuses your active Case Desk brief, saved breakdown, and pinned quotes—no need to re-parse the full PDF.")
+                                .font(ScholarType.caption)
+                                .foregroundStyle(ChambersEditorialTheme.inkTertiary)
+                        }
                     }
                 }
+
                 if let blocked = store.directAskPolicyDecision.blockedMessage {
                     ScholarCard(accentBorder: ChambersEditorialTheme.caution, padding: 12) {
                         HStack(alignment: .top, spacing: 8) {
@@ -657,11 +966,14 @@ public struct CharlesProAppleRootView: View {
                                         .foregroundStyle(ChambersEditorialTheme.inkTertiary)
                                 }
                                 if !msg.isUser {
+                                    let activePolicy = store.resolvedAskGuidedBrief?.resolvedPolicyMode
+                                        ?? store.resolvedAskLegacyRecord?.resolvedPolicyMode
+                                        ?? store.workspacePolicy
                                     voiceControlButtons(
                                         text: msg.text,
                                         sourceID: msg.id.uuidString,
-                                        policy: store.selectedRecord?.resolvedPolicyMode ?? store.workspacePolicy,
-                                        contextLabel: store.selectedRecord?.sourceTitle
+                                        policy: activePolicy,
+                                        contextLabel: store.resolvedAskContextLabel
                                     )
                                 }
                             }
@@ -675,7 +987,7 @@ public struct CharlesProAppleRootView: View {
 
                 ScholarCard {
                     VStack(alignment: .leading, spacing: 10) {
-                        TextField("Ask Sterling a legal or study question...", text: $store.directPrompt, axis: .vertical)
+                        TextField("Ask Sterling a legal, Socratic, or case question...", text: $store.directPrompt, axis: .vertical)
                             .font(ScholarType.body)
                             .foregroundStyle(ChambersEditorialTheme.inkPrimary)
                             .lineLimit(2...6)
@@ -710,7 +1022,9 @@ public struct CharlesProAppleRootView: View {
                     }
                 }
             }
+            .frame(maxWidth: 820, alignment: .leading)
             .padding(16)
+            .frame(maxWidth: .infinity, alignment: .center)
         }
     }
 
@@ -772,57 +1086,33 @@ public struct CharlesProAppleRootView: View {
         return (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
     }
 
-    // MARK: - Sidebar (Pronounced Dark-Glass Brand Header + Opinion Library + Settings)
-
-    private var sidebarDeskAndSettings: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                ChambersBrandHeader()
-                    .padding(.top, 4)
-                    .padding(.bottom, 2)
-
-                opinionLibraryCard
-                settingsBlocks
-            }
-            .padding(16)
-        }
-    }
-
-    private var settingsContent: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                ChambersBrandHeader()
-                    .padding(.top, 4)
-                opinionLibraryCard
-                settingsBlocks
-            }
-            .padding(16)
-        }
-    }
+    // MARK: - Open Opinions Card (Single New PDF Entry Point in Sidebar)
 
     private var opinionLibraryCard: some View {
-        ScholarCard {
+        ScholarCard(padding: 14) {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    ScholarEyebrow(text: "Opinion Library")
+                    ScholarEyebrow(text: "Open Opinions")
                     Spacer()
                     Button {
                         store.showPDFImporter = true
                     } label: {
                         Label("New PDF", systemImage: "doc.badge.plus")
-                            .font(ScholarType.caption)
+                            .font(ScholarType.caption.weight(.semibold))
                             .foregroundStyle(ChambersEditorialTheme.accent)
                             .lineLimit(1)
                             .fixedSize(horizontal: true, vertical: false)
                     }
+                    .buttonStyle(.plain)
                 }
 
                 if store.guidedBriefs.isEmpty {
-                    Text("Import any court opinion PDF to read, highlight, and break down with Sterling.")
+                    Text("Import any court opinion PDF to open it in Case Desk.")
                         .font(ScholarType.caption)
                         .foregroundStyle(ChambersEditorialTheme.inkSecondary)
                 } else {
                     ForEach(store.guidedBriefs) { brief in
+                        let isSelected = store.selectedGuidedBriefId == brief.id && isInCaseDeskRooms
                         Button {
                             store.selectedGuidedBriefId = brief.id
                             store.selectedTab = .brief
@@ -832,7 +1122,7 @@ public struct CharlesProAppleRootView: View {
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(brief.document.title)
                                         .font(ScholarType.bodyMedium)
-                                        .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                                        .foregroundStyle(isSelected ? ChambersEditorialTheme.accent : ChambersEditorialTheme.inkPrimary)
                                         .lineLimit(1)
                                     Text("\(brief.document.pageCount) pages · \(brief.completedRequiredStepCount)/\(brief.totalRequiredStepCount) steps")
                                         .font(ScholarType.caption)
@@ -855,6 +1145,28 @@ public struct CharlesProAppleRootView: View {
                     }
                 }
             }
+        }
+    }
+
+    // MARK: - Dedicated Settings View (Cleanly Separated From Sidebar Navigation)
+
+    private var settingsContent: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Settings & Connections")
+                        .font(ScholarType.displayTitle)
+                        .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                    Text("Configure your theme, academic integrity policy, and optional private Sterling & Voice servers in one place.")
+                        .font(ScholarType.subhead)
+                        .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                }
+
+                settingsBlocks
+            }
+            .frame(maxWidth: 760, alignment: .leading)
+            .padding(20)
+            .frame(maxWidth: .infinity, alignment: .center)
         }
     }
 
@@ -1024,7 +1336,6 @@ public struct CharlesProAppleRootView: View {
             }
         }
 
-        // Legacy .json session import moved out of the front page into Settings -> Advanced
         ScholarCard {
             DisclosureGroup("Advanced · Legacy Session Import", isExpanded: $uiState.showAdvancedSettings) {
                 VStack(alignment: .leading, spacing: 10) {
@@ -1108,12 +1419,12 @@ public struct CharlesProAppleRootView: View {
         #endif
     }
 
-    // Front-page empty state: dark-glass Chambers emblem + zero .json jargon
+    // Front-page empty state for Case Desk
     private var emptyCaseDeskCard: some View {
         ScrollView {
             ScholarCard {
                 VStack(alignment: .leading, spacing: 14) {
-                    ChambersBrandHeader()
+                    ChambersBrandHeader(large: false)
                     Text("Open a new court opinion.")
                         .font(ScholarType.displayTitle)
                         .foregroundStyle(ChambersEditorialTheme.inkPrimary)
@@ -1133,6 +1444,7 @@ public struct CharlesProAppleRootView: View {
                                 .padding(.vertical, 9)
                                 .background(Capsule().fill(ChambersEditorialTheme.accent))
                         }
+                        .buttonStyle(.plain)
 
                         Button("Ask Sterling") {
                             store.selectedTab = .ask
@@ -1143,7 +1455,9 @@ public struct CharlesProAppleRootView: View {
                     .padding(.top, 4)
                 }
             }
+            .frame(maxWidth: 760, alignment: .leading)
             .padding(16)
+            .frame(maxWidth: .infinity, alignment: .center)
         }
     }
 }

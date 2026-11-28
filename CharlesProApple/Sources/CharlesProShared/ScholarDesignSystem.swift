@@ -83,78 +83,153 @@ public enum ScholarType {
     #endif
 }
 
-// MARK: - Dark Liquid Glass Chambers Emblem & Pronounced Brand Header
+// MARK: - Dark Midnight-Navy Liquid Glass Chambers Emblem (Gold Open Book + Classical Dome Arch)
 
 public struct ChambersBrandEmblem: View {
     public let size: CGFloat
 
-    public init(size: CGFloat = 34) {
+    public init(size: CGFloat = 44) {
         self.size = size
     }
 
     public var body: some View {
-        let corner = size * 0.26
+        let corner = size * 0.23
         let shape = RoundedRectangle(cornerRadius: corner, style: .continuous)
+
         ZStack {
             LinearGradient(
                 colors: [
-                    Color(red: 0.08, green: 0.10, blue: 0.16),
-                    Color(red: 0.03, green: 0.05, blue: 0.09)
+                    Color(red: 0.05, green: 0.11, blue: 0.24),
+                    Color(red: 0.02, green: 0.05, blue: 0.13),
+                    Color(red: 0.01, green: 0.03, blue: 0.09)
                 ],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
             RadialGradient(
                 colors: [
-                    ScholarPalette.brass.opacity(0.32),
-                    Color(red: 0.16, green: 0.42, blue: 0.82).opacity(0.22),
+                    Color(red: 0.18, green: 0.38, blue: 0.72).opacity(0.32),
                     .clear
                 ],
-                center: .topLeading,
+                center: .top,
                 startRadius: 2,
-                endRadius: size * 0.95
+                endRadius: size * 0.78
             )
-            Text("C")
-                .font(.custom("Baskerville-Bold", size: size * 0.60))
-                .foregroundStyle(
-                    LinearGradient(
-                        colors: [Color(red: 0.99, green: 0.96, blue: 0.88), ScholarPalette.brass],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
+
+            Canvas { context, canvasSize in
+                let w = canvasSize.width
+                let h = canvasSize.height
+                let strokeW = max(1.3, w * 0.038)
+                let style = StrokeStyle(lineWidth: strokeW, lineCap: .round, lineJoin: .round)
+
+                var outerArch = Path()
+                outerArch.addArc(
+                    center: CGPoint(x: w * 0.50, y: h * 0.45),
+                    radius: w * 0.26,
+                    startAngle: .degrees(192),
+                    endAngle: .degrees(348),
+                    clockwise: false
                 )
-                .shadow(color: .black.opacity(0.55), radius: 2, y: 1)
+                context.stroke(outerArch, with: .linearGradient(
+                    Gradient(colors: [Color(red: 0.99, green: 0.89, blue: 0.56), Color(red: 0.82, green: 0.61, blue: 0.26)]),
+                    startPoint: CGPoint(x: w * 0.5, y: h * 0.16),
+                    endPoint: CGPoint(x: w * 0.5, y: h * 0.55)
+                ), style: style)
+
+                var innerArch = Path()
+                innerArch.addArc(
+                    center: CGPoint(x: w * 0.50, y: h * 0.46),
+                    radius: w * 0.19,
+                    startAngle: .degrees(198),
+                    endAngle: .degrees(342),
+                    clockwise: false
+                )
+                context.stroke(innerArch, with: .color(Color(red: 0.92, green: 0.74, blue: 0.40).opacity(0.92)), style: StrokeStyle(lineWidth: strokeW * 0.78, lineCap: .round))
+
+                var leftRib = Path()
+                leftRib.move(to: CGPoint(x: w * 0.50, y: h * 0.27))
+                leftRib.addQuadCurve(to: CGPoint(x: w * 0.40, y: h * 0.44), control: CGPoint(x: w * 0.42, y: h * 0.34))
+                var rightRib = Path()
+                rightRib.move(to: CGPoint(x: w * 0.50, y: h * 0.27))
+                rightRib.addQuadCurve(to: CGPoint(x: w * 0.60, y: h * 0.44), control: CGPoint(x: w * 0.58, y: h * 0.34))
+                context.stroke(leftRib, with: .color(Color(red: 0.92, green: 0.74, blue: 0.40).opacity(0.88)), style: StrokeStyle(lineWidth: strokeW * 0.72, lineCap: .round))
+                context.stroke(rightRib, with: .color(Color(red: 0.92, green: 0.74, blue: 0.40).opacity(0.88)), style: StrokeStyle(lineWidth: strokeW * 0.72, lineCap: .round))
+
+                var book = Path()
+                book.move(to: CGPoint(x: w * 0.50, y: h * 0.48))
+                book.addQuadCurve(to: CGPoint(x: w * 0.22, y: h * 0.44), control: CGPoint(x: w * 0.36, y: h * 0.41))
+                book.addLine(to: CGPoint(x: w * 0.22, y: h * 0.74))
+                book.addQuadCurve(to: CGPoint(x: w * 0.50, y: h * 0.78), control: CGPoint(x: w * 0.36, y: h * 0.71))
+
+                book.move(to: CGPoint(x: w * 0.50, y: h * 0.48))
+                book.addQuadCurve(to: CGPoint(x: w * 0.78, y: h * 0.44), control: CGPoint(x: w * 0.64, y: h * 0.41))
+                book.addLine(to: CGPoint(x: w * 0.78, y: h * 0.74))
+                book.addQuadCurve(to: CGPoint(x: w * 0.50, y: h * 0.78), control: CGPoint(x: w * 0.64, y: h * 0.71))
+
+                book.move(to: CGPoint(x: w * 0.50, y: h * 0.48))
+                book.addLine(to: CGPoint(x: w * 0.50, y: h * 0.78))
+
+                book.move(to: CGPoint(x: w * 0.18, y: h * 0.49))
+                book.addLine(to: CGPoint(x: w * 0.18, y: h * 0.79))
+                book.addQuadCurve(to: CGPoint(x: w * 0.50, y: h * 0.83), control: CGPoint(x: w * 0.34, y: h * 0.77))
+                book.addQuadCurve(to: CGPoint(x: w * 0.82, y: h * 0.79), control: CGPoint(x: w * 0.66, y: h * 0.77))
+                book.addLine(to: CGPoint(x: w * 0.82, y: h * 0.49))
+
+                context.stroke(book, with: .linearGradient(
+                    Gradient(colors: [Color(red: 0.99, green: 0.89, blue: 0.56), Color(red: 0.78, green: 0.57, blue: 0.24)]),
+                    startPoint: CGPoint(x: w * 0.5, y: h * 0.42),
+                    endPoint: CGPoint(x: w * 0.5, y: h * 0.84)
+                ), style: style)
+
+                var lines = Path()
+                for row in 0..<3 {
+                    let yOff = h * (0.53 + Double(row) * 0.065)
+                    lines.move(to: CGPoint(x: w * 0.28, y: yOff))
+                    lines.addLine(to: CGPoint(x: w * 0.44, y: yOff + h * 0.015))
+                    lines.move(to: CGPoint(x: w * 0.56, y: yOff + h * 0.015))
+                    lines.addLine(to: CGPoint(x: w * 0.72, y: yOff))
+                }
+                context.stroke(lines, with: .color(Color(red: 0.94, green: 0.78, blue: 0.44).opacity(0.82)), style: StrokeStyle(lineWidth: strokeW * 0.65, lineCap: .round))
+            }
+            .shadow(color: ScholarPalette.brass.opacity(0.30), radius: size * 0.06)
         }
         .frame(width: size, height: size)
         .clipShape(shape)
         .overlay(
             shape.strokeBorder(
                 LinearGradient(
-                    colors: [Color.white.opacity(0.45), ScholarPalette.brass.opacity(0.35), Color.white.opacity(0.08)],
+                    colors: [Color.white.opacity(0.42), ScholarPalette.brass.opacity(0.32), Color.white.opacity(0.10)],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 ),
-                lineWidth: 1.1
+                lineWidth: max(1.0, size * 0.025)
             )
         )
-        .shadow(color: .black.opacity(0.38), radius: 6, y: 3)
+        .shadow(color: .black.opacity(0.42), radius: size * 0.14, y: size * 0.07)
+        .accessibilityLabel("Chambers Logo")
     }
 }
 
 public struct ChambersBrandHeader: View {
-    public init() {}
+    public let large: Bool
+
+    public init(large: Bool = false) {
+        self.large = large
+    }
 
     public var body: some View {
-        HStack(spacing: 11) {
-            ChambersBrandEmblem(size: 36)
-            VStack(alignment: .leading, spacing: 1) {
+        HStack(spacing: large ? 16 : 12) {
+            ChambersBrandEmblem(size: large ? 64 : 44)
+            VStack(alignment: .leading, spacing: large ? 3 : 1) {
                 Text("Chambers")
-                    .font(ScholarType.brandTitle)
+                    .font(large
+                          ? Font.custom("Baskerville-Bold", size: 40, relativeTo: .largeTitle)
+                          : Font.custom("Baskerville-Bold", size: 28, relativeTo: .title2))
                     .foregroundStyle(ChambersEditorialTheme.inkPrimary)
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
                 Text("Legal Study & Sterling")
-                    .font(ScholarType.caption)
+                    .font(large ? ScholarType.subhead : ScholarType.caption)
                     .foregroundStyle(ChambersEditorialTheme.accent)
                     .lineLimit(1)
             }

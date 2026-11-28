@@ -14,7 +14,10 @@ let package = Package(
     targets: [
         .target(
             name: "CharlesProShared",
-            path: "Sources/CharlesProShared"
+            path: "Sources/CharlesProShared",
+            resources: [
+                .process("Resources")
+            ]
         ),
         .testTarget(
             name: "CharlesProSharedTests",

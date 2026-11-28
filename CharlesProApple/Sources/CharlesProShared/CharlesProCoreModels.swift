@@ -27,21 +27,27 @@ public struct CharlesProEndpointConfig: Codable, Equatable {
 }
 
 public enum MobileWorkspaceTab: String, CaseIterable, Identifiable {
+    case home = "Home"
     case brief = "Case Desk"
-    case teach = "Teach"
-    case challenge = "Challenge"
+    case teach = "Own Words"
+    case challenge = "Socratic Drill"
     case ask = "Ask Sterling"
+    case lsat = "LSAT Lab"
+    case zen = "Zen Studio"
     case desk = "Settings"
 
     public var id: String { rawValue }
 
     public var systemImage: String {
         switch self {
+        case .home: return "house"
         case .brief: return "doc.text.magnifyingglass"
-        case .teach: return "book.pages"
+        case .teach: return "text.quote"
         case .challenge: return "bolt.shield"
         case .ask: return "bubble.left.and.text.bubble.right"
-        case .desk: return "slider.horizontal.3"
+        case .lsat: return "graduationcap"
+        case .zen: return "leaf"
+        case .desk: return "gearshape"
         }
     }
 }

@@ -48,6 +48,7 @@ public struct GuidedBriefWorkspaceView: View {
     public let onAskSterlingBreakdown: (() -> Void)?
     public let onSpeakText: ((String) -> Void)?
     public let onStopVoice: (() -> Void)?
+    public let onStartSocraticCrossExam: (() -> Void)?
     public let onSelectRoom: ((GuidedWorkspaceRoom) -> Void)?
     public let onPersist: (GuidedCaseBrief) -> Void
 
@@ -59,8 +60,8 @@ public struct GuidedBriefWorkspaceView: View {
 
     public enum GuidedWorkspaceRoom: String, CaseIterable, Identifiable {
         case brief = "Brief"
-        case teach = "Teach"
-        case challenge = "Challenge"
+        case teach = "Own Words"
+        case challenge = "Socratic Drill"
         public var id: String { rawValue }
     }
 
@@ -83,6 +84,7 @@ public struct GuidedBriefWorkspaceView: View {
         onAskSterlingBreakdown: (() -> Void)? = nil,
         onSpeakText: ((String) -> Void)? = nil,
         onStopVoice: (() -> Void)? = nil,
+        onStartSocraticCrossExam: (() -> Void)? = nil,
         onSelectRoom: ((GuidedWorkspaceRoom) -> Void)? = nil,
         onPersist: @escaping (GuidedCaseBrief) -> Void
     ) {
@@ -98,6 +100,7 @@ public struct GuidedBriefWorkspaceView: View {
         self.onAskSterlingBreakdown = onAskSterlingBreakdown
         self.onSpeakText = onSpeakText
         self.onStopVoice = onStopVoice
+        self.onStartSocraticCrossExam = onStartSocraticCrossExam
         self.onSelectRoom = onSelectRoom
         self.onPersist = onPersist
     }
@@ -788,22 +791,27 @@ public struct GuidedBriefWorkspaceView: View {
             #if canImport(PencilKit) && os(iOS)
             if horizontalSizeClass != .compact {
                 DisclosureGroup("Inline Pencil Scratchpad", isExpanded: $ui.showScratchpad) {
-                    PencilScratchpadCanvas(
-                        drawingData: Binding(
-                            get: { brief.entries[brief.activeStep]?.pencilDrawingData },
-                            set: {
-                                brief.setPencilDrawingData($0, for: brief.activeStep)
-                                onPersist(brief)
-                            }
+                    VStack(alignment: .leading, spacing: 6) {
+                        PencilScratchpadCanvas(
+                            drawingData: Binding(
+                                get: { brief.entries[brief.activeStep]?.pencilDrawingData },
+                                set: {
+                                    brief.setPencilDrawingData($0, for: brief.activeStep)
+                                    onPersist(brief)
+                                }
+                            )
                         )
-                    )
-                    .frame(height: 220)
-                    .background(ChambersEditorialTheme.notesCanvasFill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .strokeBorder(ChambersEditorialTheme.notesCanvasBorder, lineWidth: 1)
-                    )
+                        .frame(height: 240)
+                        .background(ChambersEditorialTheme.notesCanvasFill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .strokeBorder(ChambersEditorialTheme.notesCanvasBorder, lineWidth: 1)
+                        )
+                        Text("Draw with Apple Pencil or touch. Sketches save automatically to \(brief.activeStep.title) without altering your original read-only PDF. Tap Pencil Pad above for full-screen writing.")
+                            .font(ChambersEditorialTheme.captionFont)
+                            .foregroundStyle(ChambersEditorialTheme.inkTertiary)
+                    }
                     .padding(.top, 8)
                 }
                 .font(ChambersEditorialTheme.promptFont)
@@ -951,7 +959,7 @@ public struct GuidedBriefWorkspaceView: View {
                 Button {
                     onSelectRoom?(.teach)
                 } label: {
-                    Label("Continue to Teach", systemImage: "book.pages")
+                    Label("Continue to Own Words", systemImage: "book.pages")
                         .lineLimit(1)
                         .fixedSize(horizontal: true, vertical: false)
                 }
@@ -960,16 +968,16 @@ public struct GuidedBriefWorkspaceView: View {
         }
     }
 
-    // MARK: - Teach Room (With Pop-Out Full-Screen Notepad)
+    // MARK: - Own Words Room (Student Synthesis + Pop-Out Full-Screen Notepad)
 
     private var teachRoomView: some View {
         VStack(alignment: .leading, spacing: 16) {
             HStack(alignment: .firstTextBaseline) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Explain It in Your Own Words")
+                    Text("Your Synthesis (In Your Own Words)")
                         .font(ChambersEditorialTheme.stepHeadingFont)
                         .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                    Text("Without copying from the opinion, explain how the court moved from the facts and rule to its holding.")
+                    Text("Without copying from the opinion, explain in your own words how the court moved from the facts and rule to its holding.")
                         .font(ChambersEditorialTheme.promptFont)
                         .foregroundStyle(ChambersEditorialTheme.inkSecondary)
                 }
@@ -1035,17 +1043,59 @@ public struct GuidedBriefWorkspaceView: View {
         }
     }
 
-    // MARK: - Challenge Room (Fixed Non-Wrapping Confidence Row)
+    // MARK: - Socratic Drill Room (Sterling's Cross-Examination + Offline Logic Checks)
 
     private var challengeRoomView: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        let isLockedByPolicy = brief.resolvedPolicyMode == .strictNoAI
+        return VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Independent Reasoning Self-Check")
+                Text("Sterling's Socratic Cross-Examination")
                     .font(ChambersEditorialTheme.stepHeadingFont)
                     .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                Text("Stress-test your brief before class. Chambers structures these questions offline—you verify each answer against the opinion.")
+                Text("Sterling challenges your legal reasoning and logic—testing whether your facts satisfy every element of the rule and whether your holding holds up under pressure.")
                     .font(ChambersEditorialTheme.promptFont)
                     .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+            }
+
+            if let onStartSocraticCrossExam {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .center, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Live Socratic Cold-Call with Sterling")
+                                .font(ChambersEditorialTheme.proseMediumFont)
+                                .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                            Text(
+                                isLockedByPolicy
+                                    ? "Paused under Strict No AI — offline reasoning checks below remain active."
+                                    : (isSterlingAvailable
+                                        ? "Sterling uses your current brief and breakdown to cross-examine your logic—no need to re-read the PDF."
+                                        : "Connect your Mac or OMEN in Settings to run live Socratic cross-examination.")
+                            )
+                            .font(ChambersEditorialTheme.captionFont)
+                            .foregroundStyle(isLockedByPolicy ? ChambersEditorialTheme.caution : ChambersEditorialTheme.inkSecondary)
+                        }
+                        Spacer(minLength: 8)
+                        Button {
+                            onStartSocraticCrossExam()
+                        } label: {
+                            Label("Cross-Examine Me", systemImage: isLockedByPolicy ? "lock.shield.fill" : "scale.3d")
+                                .font(ChambersEditorialTheme.captionFont)
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(isLockedByPolicy || !isSterlingAvailable)
+                    }
+                }
+                .padding(14)
+                .background(ChambersEditorialTheme.notesCanvasFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .strokeBorder(
+                            isLockedByPolicy ? ChambersEditorialTheme.caution.opacity(0.45) : ChambersEditorialTheme.accent.opacity(0.45),
+                            lineWidth: 1
+                        )
+                )
             }
 
             ForEach($brief.selfChecks) { $item in
@@ -1131,7 +1181,7 @@ public struct GuidedBriefWorkspaceView: View {
                             .font(ChambersEditorialTheme.caseTitleFont)
                             .foregroundStyle(ChambersEditorialTheme.inkPrimary)
                             .lineLimit(1)
-                        Text(ui.popOutTarget == .activeStep ? brief.activeStep.title : "Teach in Your Own Words")
+                        Text(ui.popOutTarget == .activeStep ? brief.activeStep.title : "Your Synthesis (Own Words)")
                             .font(ChambersEditorialTheme.captionFont)
                             .foregroundStyle(ChambersEditorialTheme.accent)
                     }
@@ -1230,13 +1280,16 @@ private struct PencilScratchpadCanvas: UIViewRepresentable {
 
     func makeUIView(context: Context) -> PKCanvasView {
         let canvas = PKCanvasView()
-        canvas.drawingPolicy = .pencilOnly
+        canvas.drawingPolicy = .anyInput
+        canvas.tool = PKInkingTool(.pen, color: .label, width: 3.0)
+        canvas.isUserInteractionEnabled = true
         canvas.backgroundColor = .clear
         canvas.isOpaque = false
         canvas.delegate = context.coordinator
         if let data = drawingData, let drawing = try? PKDrawing(data: data) {
             canvas.drawing = drawing
         }
+        context.coordinator.attachToolPicker(to: canvas)
         return canvas
     }
 
@@ -1248,11 +1301,28 @@ private struct PencilScratchpadCanvas: UIViewRepresentable {
         } else if drawingData == nil && !uiView.drawing.strokes.isEmpty {
             uiView.drawing = PKDrawing()
         }
+        context.coordinator.attachToolPicker(to: uiView)
     }
 
     final class Coordinator: NSObject, PKCanvasViewDelegate {
         let parent: PencilScratchpadCanvas
+        let toolPicker = PKToolPicker()
+        private var hasAttachedPicker = false
+
         init(parent: PencilScratchpadCanvas) { self.parent = parent }
+
+        func attachToolPicker(to canvas: PKCanvasView) {
+            guard !hasAttachedPicker else { return }
+            hasAttachedPicker = true
+            toolPicker.addObserver(canvas)
+            DispatchQueue.main.async {
+                self.toolPicker.setVisible(true, forFirstResponder: canvas)
+                if canvas.window != nil {
+                    canvas.becomeFirstResponder()
+                }
+            }
+        }
+
         func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
             let data = canvasView.drawing.strokes.isEmpty ? nil : canvasView.drawing.dataRepresentation()
             if parent.drawingData != data {

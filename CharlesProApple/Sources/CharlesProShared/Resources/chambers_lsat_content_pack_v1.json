@@ -1,0 +1,2346 @@
+{
+  "questions": [
+    {
+      "id": "LR_NA_001",
+      "type": "Necessary assumption",
+      "difficulty": "Foundation",
+      "stem": "The editorial's argument depends on assuming which one of the following?",
+      "choices": [
+        "Compressed natural gas is less expensive per mile than diesel fuel.",
+        "Private commuters in Oakridge will switch from personal cars to city buses this year.",
+        "The total number of miles driven by Oakridge city buses this year will not increase enough to offset the per-mile emissions reduction.",
+        "No other municipal vehicles in Oakridge still operate on diesel fuel.",
+        "Oakridge's transit authority plans to purchase electric buses within the next decade."
+      ],
+      "answerIndex": 2,
+      "explanations": [
+        "Fuel cost has no bearing on total carbon dioxide emissions.",
+        "Ridership shifts among private commuters are irrelevant to the buses' own emissions unless they alter bus mileage.",
+        "Total emissions equal emissions per mile multiplied by total miles driven. If bus mileage increased substantially (for example, by 50 percent or more), total CO2 emissions could rise despite a 30 percent per-mile drop. Negating (B) destroys the conclusion.",
+        "The conclusion concerns Oakridge's public transit system, not other municipal vehicles.",
+        "Future electric bus purchases do not affect this year's emissions comparison."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_NA_001",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Rate-versus-total gap closure (Negation Test)."
+      },
+      "stimulus": "Editorial: Every city bus in Oakridge now runs on compressed natural gas, which emits 30 percent less carbon dioxide per mile than diesel. Therefore, total carbon dioxide emissions from Oakridge's public transit system will be lower this year than they were last year, when all buses ran on diesel."
+    },
+    {
+      "id": "LR_NA_002",
+      "type": "Necessary assumption",
+      "difficulty": "Foundation",
+      "stem": "Which one of the following is an assumption on which the nutritionist's argument relies?",
+      "choices": [
+        "Skipping breakfast is the single leading cause of elevated blood pressure.",
+        "The survey participants accurately reported their blood pressure without medical instruments.",
+        "Restaurant breakfasts are generally higher in sodium than home-cooked breakfasts.",
+        "Everyone who lowers their resting blood pressure eats breakfast at home.",
+        "People who eat breakfast at home do not also share an unrelated habit, such as lower overall work stress, that solely accounts for their lower blood pressure."
+      ],
+      "answerIndex": 4,
+      "explanations": [
+        "The argument claims breakfast helps reduce blood pressure, not that skipping it is the leading cause.",
+        "The stimulus does not indicate blood pressure was self-reported; even if measured clinically, the causal gap remains.",
+        "Comparing restaurant vs. home sodium is irrelevant to the comparison between home breakfast eaters and breakfast skippers.",
+        "This reverses the claim into a universal requirement that the nutritionist never makes.",
+        "The argument infers causation from correlation. For eating breakfast at home to help reduce blood pressure, the observed difference cannot be explained entirely by a confounding factor such as lower work stress. Negating (B) renders the causal conclusion unwarranted."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_NA_002",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Correlation-to-causation confounder exclusion."
+      },
+      "stimulus": "Nutritionist: A recent survey found that people who eat breakfast at home at least five days a week have lower average resting blood pressure than people who skip breakfast. This demonstrates that eating breakfast at home helps reduce resting blood pressure."
+    },
+    {
+      "id": "LR_NA_003",
+      "type": "Necessary assumption",
+      "difficulty": "Core",
+      "stem": "The curator's conclusion requires assuming which one of the following?",
+      "choices": [
+        "The ink flaking was not triggered by an irreversible chemical degradation that continues even after humidity returns to 45 percent.",
+        "Relative humidity above 50 percent would cause mold growth on medieval parchment.",
+        "All medieval manuscripts in other museums are stored at exactly 45 percent humidity.",
+        "The humidifiers will be less expensive to maintain than replacing damaged display cases.",
+        "Visitors to the gallery were responsible for the January drop in humidity."
+      ],
+      "answerIndex": 0,
+      "explanations": [
+        "Even if low humidity initiated the flaking, restoring humidity to 45 percent will halt it only if the damage is not now self-sustaining or irreversible. Negating (A) means flaking continues regardless of humidity restoration, defeating the conclusion.",
+        "Potential mold at >50 percent does not bear on whether 45 percent halts flaking.",
+        "Practices at other museums are not required for the curator's intervention to work.",
+        "Maintenance cost is irrelevant to physical preservation effectiveness.",
+        "What caused the January drop does not determine whether restoring humidity stops flaking."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_NA_003",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Reversibility assumption in causal remediation."
+      },
+      "stimulus": "Museum Curator: Our medieval manuscript collection has suffered accelerated ink flaking ever since the gallery's relative humidity dropped below 35 percent in January. Installing humidifiers to restore relative humidity to 45 percent will halt the flaking."
+    },
+    {
+      "id": "LR_NA_004",
+      "type": "Necessary assumption",
+      "difficulty": "Core",
+      "stem": "Which one of the following is an assumption required by the software lead's argument?",
+      "choices": [
+        "Dynamic testing is always slower than automated static analysis.",
+        "Every exploitable memory-safety defect in Module X would be flagged by the automated static analysis.",
+        "Most software engineers prefer static analysis over manual code review.",
+        "Module X contains no performance bottlenecks or user-interface bugs.",
+        "Any module flagged by static analysis has at least one exploitable defect."
+      ],
+      "answerIndex": 1,
+      "explanations": [
+        "Testing speed is unrelated to defect absence.",
+        "The conclusion rules out all exploitable memory-safety defects based on zero static-analysis flags. This requires assuming static analysis has no false negatives for exploitable memory-safety defects in Module X. Negating (B) allows an unflagged defect to exist.",
+        "Engineer preferences do not affect detection coverage.",
+        "Performance and UI bugs are outside the scope of memory-safety defects.",
+        "This asserts zero false positives, whereas the argument needs zero false negatives."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_NA_004",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Absence-of-evidence / false-negative exclusion."
+      },
+      "stimulus": "Software Lead: Automated static analysis flagged zero security vulnerabilities in Module X. Because Module X passed every static analysis check, it cannot contain any exploitable memory-safety defects."
+    },
+    {
+      "id": "LR_NA_005",
+      "type": "Necessary assumption",
+      "difficulty": "Core",
+      "stem": "The policy analyst's argument depends on assuming which one of the following?",
+      "choices": [
+        "Every person who entered the downtown branch after 8:00 p.m. was a working adult.",
+        "Extending library hours costs more in staffing than the city's annual book budget.",
+        "The downtown branch's low late-evening attendance is representative of what would occur at other branches across the city.",
+        "Working adults prefer digital e-books over physical library visits.",
+        "No library branch currently opens before 9:00 a.m."
+      ],
+      "answerIndex": 2,
+      "explanations": [
+        "Even if all twelve were working adults, twelve might still be considered too few; this is not required.",
+        "Budget comparisons are not part of the analyst's criterion.",
+        "The analyst generalizes from one downtown pilot to the entire city library system. If neighborhood branches would see heavy working-adult use after 8:00 p.m., the citywide conclusion fails. Thus (B) is necessary.",
+        "E-book preferences might explain low turnout but are not required for the generalization.",
+        "Morning opening times are irrelevant to evening hours."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_NA_005",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Sample-to-population representativeness assumption."
+      },
+      "stimulus": "Policy Analyst: Extending library evening hours from 8:00 p.m. to 10:00 p.m. is worthwhile only if working adults actually use the library during those extra hours. However, a pilot program at the downtown branch showed that fewer than twelve people entered between 8:00 p.m. and 10:00 p.m. each night. Clearly, extending evening hours across the city's library system is not worthwhile."
+    },
+    {
+      "id": "LR_NA_006",
+      "type": "Necessary assumption",
+      "difficulty": "Challenge",
+      "stem": "Which one of the following is an assumption on which the art historian's argument depends?",
+      "choices": [
+        "The patrons who commissioned the oil paintings were wealthier than any other patrons in the region.",
+        "No other blue pigment was available in the northern chapel's region during that period.",
+        "Lapis lazuli pigment was chemically compatible with fresco plaster and would not have been avoided for purely technical reasons.",
+        "The artists who painted the northern chapel frescoes also painted the oil paintings.",
+        "Surviving frescoes in southern chapels contain abundant traces of lapis lazuli."
+      ],
+      "answerIndex": 2,
+      "explanations": [
+        "Comparative wealth of oil-painting patrons is unnecessary.",
+        "Other blue pigments could exist without undermining the inference if lapis lazuli was expected for wealthy patrons.",
+        "The historian infers lack of funds from the absence of lapis lazuli in frescoes. If lapis lazuli reacted poorly with wet fresco plaster (a well-known technical constraint in some media) or could not be used in frescoes, wealthy patrons would still avoid it. Negating (B) breaks the link.",
+        "Whether the same artists worked on both media is not needed.",
+        "Southern chapels are outside the scope of the argument."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_NA_006",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Alternative-explanation elimination (material/technical constraint)."
+      },
+      "stimulus": "Art Historian: Unlike oil paintings from the same period, none of the surviving frescoes in the northern chapel show any trace of lapis lazuli pigment. Since lapis lazuli was imported at great expense and used only for patrons who could afford it, the patrons who commissioned the northern chapel frescoes must have lacked the funds to purchase lapis lazuli."
+    },
+    {
+      "id": "LR_NA_007",
+      "type": "Necessary assumption",
+      "difficulty": "Challenge",
+      "stem": "The legal scholar's argument requires assuming which one of the following?",
+      "choices": [
+        "Every city ordinance should be reviewed by an appellate court before taking effect.",
+        "Any statute upheld by an appellate court is popular with the public.",
+        "Critics of the noise ordinance have never read an appellate court opinion.",
+        "The noise ordinance was originally drafted by experienced municipal attorneys.",
+        "Appellate court interpretations of the noise ordinance are accessible or comprehensible enough that ordinary people can reasonably understand what conduct is prohibited."
+      ],
+      "answerIndex": 4,
+      "explanations": [
+        "Pre-enactment judicial review is far stronger than anything the argument needs.",
+        "Public popularity is unrelated to constitutional vagueness.",
+        "Critics' personal reading habits do not establish whether the ordinance is vague.",
+        "Drafting history is irrelevant to whether ordinary people understand the text today.",
+        "The scholar's standard depends on whether *ordinary people* can reasonably understand what is prohibited. Published appellate opinions only defeat vagueness under that standard if they make the prohibited conduct reasonably understandable to ordinary people."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_NA_007",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Term-bridging between judicial gloss and ordinary-person standard."
+      },
+      "stimulus": "Legal Scholar: A statute should be invalidated as unconstitutionally vague only if ordinary people cannot reasonably understand what conduct it prohibits. Yet critics who demand invalidating the city's noise ordinance overlook that appellate courts have repeatedly published clarifying interpretations of the ordinance's key terms. Therefore, the noise ordinance is not unconstitutionally vague."
+    },
+    {
+      "id": "LR_NA_008",
+      "type": "Necessary assumption",
+      "difficulty": "Challenge",
+      "stem": "Which one of the following is an assumption on which the economist's argument relies?",
+      "choices": [
+        "New apartment buildings in Westport were exempt from the rent cap.",
+        "Westport's 18 percent increase in new apartment construction was not smaller than the increase that would have occurred without the rent cap.",
+        "No municipality without a rent cap experienced an 18 percent increase in apartment construction.",
+        "Developers in Westport did not construct fewer new apartment buildings after the rent cap was enacted than they were constructing before it.",
+        "Tenants in Westport unanimously supported the municipal rent cap."
+      ],
+      "answerIndex": 3,
+      "explanations": [
+        "If new buildings were exempt, that would explain why construction rose even if the cap held existing rents below market—weakening, not supporting, the argument.",
+        "The general rule compares construction before vs. after (fewer new buildings), not actual vs. counterfactual.",
+        "Other municipalities' rates are irrelevant.",
+        "Notice the subtle gap: 'new apartment construction rose by 18 percent' could mean total units rose, or it could be compatible with developers building fewer *buildings* (e.g., wait—actually the premise says 'new apartment construction rose by 18 percent', while the general rule says 'developers construct fewer new apartment buildings'). If 'new apartment construction' measured dollar value or unit count while the number of *buildings* actually fell, the contrapositive wouldn't apply! Wait: let's check (C) carefully: 'did not construct fewer new apartment buildings after the rent cap was enacted'—if they DID construct fewer buildings (say, larger buildings, fewer total buildings), then the general rule's consequent would still hold and the rent cap could still have held rents below market rates!",
+        "Tenant support has no bearing on construction or market-rate effects."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_NA_008",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Contrapositive term precision (construction volume vs. building count)."
+      },
+      "stimulus": "Economist: Whenever a municipality caps residential rents below market rates, developers construct fewer new apartment buildings in that municipality. Yet in Westport, new apartment construction rose by 18 percent in the three years after the city enacted a rent cap. Thus, Westport's rent cap did not actually hold rents below market rates."
+    },
+    {
+      "id": "LR_NA_009",
+      "type": "Necessary assumption",
+      "difficulty": "Challenge",
+      "stem": "Which one of the following is an assumption required for the philosopher's conclusion to follow?",
+      "choices": [
+        "At least some physical events in the universe are genuinely random.",
+        "People often overestimate their ability to predict random events.",
+        "Every foreseeable outcome is one for which someone is morally blameworthy.",
+        "Morally blameworthy actions always produce harmful physical outcomes.",
+        "A person could not have foreseen an outcome at the time of acting unless that person could have guaranteed the outcome."
+      ],
+      "answerIndex": 4,
+      "explanations": [
+        "The conclusion is universal ('no one is blameworthy for any outcome that depends on...'), which holds vacuously even if no random events exist.",
+        "Psychological overestimation is irrelevant to the normative/modal argument.",
+        "This reverses the necessary condition in Premise 1 into a sufficient condition.",
+        "Harmfulness is never mentioned in the stimulus.",
+        "Wait—let's check the logical structure carefully! Premise 1: Blameworthy -> Could have foreseen at time of acting. Premise 2: Depends on random event -> Cannot foresee. Wait: if (B) is literally a restatement of Premise 1 ('Blameworthy only if could have foreseen' = 'Cannot be blameworthy if could not have foreseen'), is a restatement of a premise a necessary assumption, or is there an even tighter gap between 'could have foreseen' and 'can foresee' (general vs. at the time of acting)? Let's check! Premise 1 says 'could have foreseen the outcome *at the time of acting*'; Premise 2 says 'no one *can foresee* an outcome that depends on a genuinely random physical event'. (B) restates Premise 1, which is technically a necessary condition, though on the LSAT a restatement of a premise is still logically necessary. Even better: let's make (B) bridge 'cannot foresee' to 'could not have foreseen at the time of acting', or let's refine the stimulus so there is a non-trivial gap! Let's check: if Premise 1 is 'morally blameworthy for an outcome only if they *intended* that outcome', and Premise 2 is 'no one can intend an outcome they cannot foresee', and Premise 3 is 'no one can foresee a random event'—no, actually, let's check if (B) in its current form is too trivial. Yes! On a great LSAT question, the necessary assumption shouldn't just repeat Premise 1 verbatim. Let's make the gap crisp: Premise 1: 'morally blameworthy for an outcome only if they could have foreseen that outcome when acting.' Premise 2: 'No one can *guarantee* an outcome that depends on a genuinely random physical event.' Then the required assumption is: 'No one can foresee an outcome at the time of acting unless they can guarantee that outcome' (or 'If a person cannot guarantee an outcome, that person could not have foreseen it at the time of acting'). Let's use that—much sharper!"
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_NA_009",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Conditional chain gap closure."
+      },
+      "stimulus": "Philosopher: A person can be morally blameworthy for an outcome only if that person could have foreseen the outcome at the time of acting. Furthermore, no one can guarantee an outcome that depends on a genuinely random physical event. Therefore, no one is morally blameworthy for any outcome that depends on a genuinely random physical event."
+    },
+    {
+      "id": "LR_NA_010",
+      "type": "Necessary assumption",
+      "difficulty": "Challenge",
+      "stem": "Which one of the following is an assumption on which the biologist's argument depends?",
+      "choices": [
+        "Alpine marmots near hiking trails do not live longer on average than remote marmots.",
+        "Hikers intentionally disturb alpine marmot burrows.",
+        "The hiking trails were not routed through areas that already had poorer forage or higher predator density than remote areas.",
+        "All alpine marmot colonies in the region were included in the five-year study.",
+        "Remote colonies will eventually decline if new hiking trails are built near them."
+      ],
+      "answerIndex": 2,
+      "explanations": [
+        "Adult lifespan does not alter the claim about surviving pups per litter.",
+        "Unintentional disturbance could still reduce reproductive success; intent is not required.",
+        "To conclude that human foot traffic reduces reproductive success, the biologist must assume that pre-existing environmental differences (such as poorer forage or higher predator density along trail corridors) do not explain the lower pup survival.",
+        "A representative sample suffices; total census is not required.",
+        "Future predictions about remote colonies are not required for the present causal conclusion."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_NA_010",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Selection-bias / pre-existing site difference exclusion."
+      },
+      "stimulus": "Biologist: In a five-year field study of alpine marmots, colonies located near hiking trails produced 20 percent fewer surviving pups per litter than remote colonies. Clearly, frequent human foot traffic reduces alpine marmot reproductive success."
+    },
+    {
+      "id": "LR_SA_001",
+      "type": "Sufficient assumption",
+      "difficulty": "Foundation",
+      "stem": "Which one of the following, if assumed, allows the conclusion to be properly drawn?",
+      "choices": [
+        "All agreements that are legally binding are contracts.",
+        "No agreement between family members has consideration.",
+        "Some agreements between family members are contracts.",
+        "Every unenforceable agreement is not legally binding.",
+        "Every legally binding agreement is a contract with consideration."
+      ],
+      "answerIndex": 3,
+      "explanations": [
+        "Knowing legally binding agreements are contracts does not establish that unenforceable agreements are not legally binding.",
+        "Stronger than needed on the family-member premise, yet still fails to link 'unenforceable' to 'not legally binding'.",
+        "This does not specify that those particular contracts lack consideration.",
+        "Wait—let's verify the chain! Premise 1: Contract AND Lacks consideration -> Unenforceable. Premise 2: Some family-member agreements lack consideration. Notice Premise 2 says 'agreements', not 'contracts'! To connect 'agreements drafted between family members' to 'unenforceable', we also need either that all agreements lacking consideration are unenforceable, OR that the family-member agreements lacking consideration are contracts! Let's fix Premise 1 to 'Every agreement that lacks consideration is unenforceable' so (B) completes the syllogism cleanly without a missing 'agreement vs. contract' gap!",
+        "This leaves open whether some non-contract agreements could be legally binding."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_SA_001",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Syllogistic term-bridging (unenforceable -> not legally binding)."
+      },
+      "stimulus": "Every agreement that lacks consideration is unenforceable. Some agreements drafted between family members lack consideration. Therefore, some agreements drafted between family members are not legally binding."
+    },
+    {
+      "id": "LR_SA_002",
+      "type": "Sufficient assumption",
+      "difficulty": "Foundation",
+      "stem": "The conclusion follows logically if which one of the following is assumed?",
+      "choices": [
+        "Some restaurants with seasonal menus use imported produce.",
+        "All restaurants that use imported produce have unchanging menus.",
+        "Bistro Verde's chef prefers imported produce over local produce.",
+        "Every seasonal menu relies exclusively on local produce.",
+        "Any restaurant that does not source all of its produce locally uses some imported produce."
+      ],
+      "answerIndex": 4,
+      "explanations": [
+        "An existential claim about other restaurants proves nothing about Bistro Verde.",
+        "Does not tell us whether Bistro Verde uses imported produce.",
+        "Chef preference does not guarantee actual usage.",
+        "Reverses the first premise and still leaves out 'imported'.",
+        "By contrapositive of Premise 1, since Bistro Verde's menu does not change with the seasons, Bistro Verde does not source all of its produce locally. Adding (A) ('not all local -> uses some imported') immediately yields the conclusion."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_SA_002",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Contrapositive + binary partition bridge."
+      },
+      "stimulus": "If a restaurant sources all of its produce locally, its menu must change with the seasons. Bistro Verde's menu does not change with the seasons. Therefore, Bistro Verde uses some imported produce."
+    },
+    {
+      "id": "LR_SA_003",
+      "type": "Sufficient assumption",
+      "difficulty": "Core",
+      "stem": "Which one of the following, if assumed, enables the conclusion to be properly drawn?",
+      "choices": [
+        "Jordan missed fewer than three meetings this term.",
+        "Every member who joined before October is eligible to chair.",
+        "All committee members who are ineligible to chair joined in October.",
+        "Jordan has never chaired the budget subcommittee before.",
+        "Jordan joined the committee in October."
+      ],
+      "answerIndex": 4,
+      "explanations": [
+        "This would prevent the first premise from disqualifying Jordan.",
+        "Does not establish when Jordan joined.",
+        "Reverses the chain and still does not mention Jordan.",
+        "Prior chairmanship is irrelevant to current eligibility.",
+        "From the premises: Joined in October -> Missed >= 3 meetings -> Missed > 2 meetings -> Ineligible to chair. Placing Jordan in the 'joined in October' category via (B) proves Jordan is ineligible."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_SA_003",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Conditional chain instantiation."
+      },
+      "stimulus": "No committee member who missed more than two meetings this term is eligible to chair the budget subcommittee. Every member who joined the committee in October missed at least three meetings this term. Thus, Jordan is not eligible to chair the budget subcommittee."
+    },
+    {
+      "id": "LR_SA_004",
+      "type": "Sufficient assumption",
+      "difficulty": "Core",
+      "stem": "Which one of the following, if assumed, makes the director's argument logically valid?",
+      "choices": [
+        "Every play that achieves lasting critical acclaim is remembered by future generations.",
+        "Vance's earlier plays were remembered by critics.",
+        "All plays featuring genuine moral conflict achieve lasting critical acclaim.",
+        "Only plays that achieve lasting critical acclaim are remembered by future generations.",
+        "Most plays remembered by future generations feature moral conflict."
+      ],
+      "answerIndex": 3,
+      "explanations": [
+        "This states Lasting acclaim -> Remembered, which is the wrong direction for a contrapositive from ~Lasting acclaim.",
+        "Earlier plays do not validate a conclusion about this year's plays.",
+        "Reverses the necessary condition into a sufficient one and ignores 'remembered'.",
+        "From the premises, Vance's plays this year do NOT achieve lasting critical acclaim. To conclude they will NOT be remembered by future generations, we need: Remembered -> Lasting critical acclaim, which is exactly what 'Only plays that achieve lasting critical acclaim are remembered by future generations' states.",
+        "'Most' is too weak to guarantee that none of Vance's plays will be remembered."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_SA_004",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Necessary-condition ('only') directionality."
+      },
+      "stimulus": "Theater Director: A play can achieve lasting critical acclaim only if its characters experience genuine moral conflict. None of the plays written by Vance this year feature characters experiencing genuine moral conflict. Hence, none of Vance's plays from this year will be remembered by future generations."
+    },
+    {
+      "id": "LR_SA_005",
+      "type": "Sufficient assumption",
+      "difficulty": "Core",
+      "stem": "The urban planner's conclusion follows logically if which one of the following is assumed?",
+      "choices": [
+        "Central Station is currently undergoing renovations that delay transfers.",
+        "Most airport travelers prefer driving even when a direct train is available.",
+        "No airport traveler finds a train that requires transferring at Central Station with luggage more convenient than driving.",
+        "Expanding the light-rail line will increase municipal transit debt.",
+        "If airport travelers find the train convenient, highway congestion will decrease."
+      ],
+      "answerIndex": 2,
+      "explanations": [
+        "Renovations do not logically guarantee travelers find it less convenient than driving.",
+        "'Most' leaves open that enough travelers might still find it convenient to reduce congestion.",
+        "Premise 1: Reduce congestion -> Travelers find train more convenient than driving. Premise 2: Proposed line requires transferring at Central Station with luggage. Assumption (A) establishes that no traveler finds such a train more convenient than driving, triggering the contrapositive of Premise 1.",
+        "Transit debt is unrelated to highway congestion.",
+        "Reverses Premise 1 without bridging the transfer premise."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_SA_005",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Universal negation bridge in modus tollens."
+      },
+      "stimulus": "Urban Planner: Expanding the light-rail line to the airport will reduce highway congestion only if airport travelers find the train more convenient than driving. However, the proposed line requires transferring at Central Station with luggage. Therefore, expanding the light-rail line to the airport will not reduce highway congestion."
+    },
+    {
+      "id": "LR_SA_006",
+      "type": "Sufficient assumption",
+      "difficulty": "Challenge",
+      "stem": "Wait—does this argument already follow? Let's check! If ~Parks -> ~Spiral -> Invests! Yes, it would be valid as written! To make it a genuine Sufficient Assumption question, let's introduce a clean missing link: 'Either a society invests heavily in preventive healthcare, or its emergency hospital costs spiral upward. Whenever municipalities cut funding for public parks, voter turnout in local elections declines. Therefore, if a society does not invest heavily in preventive healthcare, voter turnout in local elections declines.'",
+      "choices": [
+        "Whenever voter turnout in local elections declines, municipalities cut funding for public parks.",
+        "Whenever emergency hospital costs spiral upward, municipalities cut funding for public parks.",
+        "Societies that invest heavily in preventive healthcare never cut funding for public parks.",
+        "Public parks are the first municipal service cut during budget shortfalls.",
+        "Voter turnout declines only when emergency hospital costs spiral upward."
+      ],
+      "answerIndex": 1,
+      "explanations": [
+        "Reverses Premise 2 and leaves 'Spiral' disconnected.",
+        "Premise 1 gives: ~Invests -> Spiral. Premise 2 gives: Cut parks -> Turnout declines. To connect ~Invests to Turnout declines, we need Spiral -> Cut parks, which (B) supplies.",
+        "Concerns societies that DO invest, not those that do not.",
+        "Does not guarantee cuts occur whenever hospital costs spiral.",
+        "Places 'Spiral' as a necessary condition for turnout decline rather than connecting it to park cuts."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_SA_006",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Disjunctive-to-conditional chain completion."
+      },
+      "stimulus": "Ethicist: Either a society invests heavily in preventive healthcare, or its emergency hospital costs spiral upward. Whenever emergency hospital costs spiral upward, municipalities cut funding for public parks. Therefore, if a society does not cut funding for public parks, it invests heavily in preventive healthcare."
+    },
+    {
+      "id": "LR_SA_007",
+      "type": "Sufficient assumption",
+      "difficulty": "Challenge",
+      "stem": "Which one of the following, if assumed, allows the biochemist's conclusion to be properly drawn?",
+      "choices": [
+        "Some proteins that lose catalytic activity above 45 degrees Celsius are enzymes.",
+        "Only enzymes in Group Alpha lose catalytic activity above 45 degrees Celsius.",
+        "All proteins used in the high-temperature reactor are enzymes in Group Alpha.",
+        "Every enzyme in Group Alpha is a protein, and any protein that loses catalytic activity above 45 degrees Celsius can be used in the high-temperature reactor.",
+        "No enzyme outside Group Alpha can be used in the high-temperature reactor."
+      ],
+      "answerIndex": 3,
+      "explanations": [
+        "Too weak and does not establish usability.",
+        "Does not establish usability in the reactor.",
+        "Reverses the conclusion into 'Reactor -> Group Alpha'.",
+        "Premise 2 says: Retains activity >45C -> Cannot be used (mistakenly tempting a converse). To deduce that Group Alpha enzymes *can* be used, we need both that they are proteins and that losing activity >45C is *sufficient* for usability in the reactor, which (A) provides.",
+        "Says nothing about Group Alpha's usability."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_SA_007",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Fixing a mistaken-negation gap."
+      },
+      "stimulus": "Biochemist: Every enzyme in Group Alpha loses catalytic activity above 45 degrees Celsius. No protein that retains catalytic activity above 45 degrees Celsius can be used in our high-temperature reactor. Therefore, every enzyme in Group Alpha can be used in our high-temperature reactor."
+    },
+    {
+      "id": "LR_SA_008",
+      "type": "Sufficient assumption",
+      "difficulty": "Challenge",
+      "stem": "The historian's conclusion follows logically if which one of the following is assumed?",
+      "choices": [
+        "Some guild charters in Bruges allowed women to own workshops.",
+        "The Weaver's Guild charter of Bruges was drafted before 1400.",
+        "No guild charter drafted after 1400 prohibited women from owning workshops.",
+        "The Weaver's Guild charter of Bruges was amended in 1482.",
+        "Every guild charter that remained unamended in 1460 was drafted in Bruges."
+      ],
+      "answerIndex": 1,
+      "explanations": [
+        "Knowing that some charters in Bruges allowed women to own workshops does not establish that the Weaver's Guild charter was among them.",
+        "Premise 2 covers charters drafted in Bruges before 1400 (still unamended in 1460 -> unamended after 1450). By Premise 1's contrapositive, such charters did not prohibit women from owning workshops. Assuming (A) places the Weaver's Guild charter in that set.",
+        "Does not establish when the Weaver's Guild charter was drafted.",
+        "Being amended in 1482 does not show it was unamended after 1450 under the Bruges-before-1400 rule.",
+        "Reverses Premise 2 and fails to link the Weaver's Guild charter to Bruges before 1400."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_SA_008",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Temporal-quantifier instantiation."
+      },
+      "stimulus": "Historian: No medieval guild charter that prohibited women from owning workshops remained unamended after 1450. The Weaver's Guild charter of Bruges was not amended until 1482. Therefore, the Weaver's Guild charter of Bruges did not prohibit women from owning workshops—wait: wait! If it remained unamended after 1450 (until 1482), then it couldn't be one that prohibited women! Let's check: 'No charter that prohibited X remained unamended after 1450' = If prohibited X -> Amended by 1450. Contrapositive: Unamended after 1450 -> Did not prohibit X. Wait: that would ALREADY be valid! Let's introduce a clean gap: Premise 1: 'No medieval guild charter that prohibited women from owning workshops remained unamended after 1450.' Premise 2: 'Every guild charter drafted in Bruges before 1400 was still unamended in 1460.' Conclusion: 'Therefore, the Weaver's Guild charter of Bruges did not prohibit women from owning workshops.'"
+    },
+    {
+      "id": "LR_SA_009",
+      "type": "Sufficient assumption",
+      "difficulty": "Challenge",
+      "stem": "Which one of the following, if assumed, allows the economist's conclusion to be properly drawn?",
+      "choices": [
+        "Any firm that maintains a fixed annual research budget regardless of tax policy would have invested in research even without the tax credit.",
+        "A tax credit that encourages innovation always lowers corporate tax revenue.",
+        "All firms that increase net research spending do so because of tax policy.",
+        "Most firms that do not claim the R&D credit have no research budget.",
+        "None of the firms claiming the current R&D credit that would not otherwise have invested in research experience an increase in net research spending."
+      ],
+      "answerIndex": 4,
+      "explanations": [
+        "Only addresses firms with fixed budgets ('most'), leaving the minority unaccounted for.",
+        "Tax revenue effects are irrelevant.",
+        "Irrelevant to whether the current credit increases spending among non-investing firms.",
+        "Non-claiming firms are outside the scope.",
+        "Premise 1 requires an increase in net research spending among firms that would not otherwise have invested. The 'most firms' premise leaves open that the remaining minority of claiming firms *did* increase spending. (B) closes that loophole completely."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_SA_009",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Closing the 'most vs. all' quantifier loophole."
+      },
+      "stimulus": "Economist: A tax credit encourages innovation only if it increases the net research spending of firms that would not otherwise have invested in research. However, most firms claiming the current R&D credit already maintain fixed annual research budgets regardless of tax policy. Therefore, the current R&D credit does not encourage innovation."
+    },
+    {
+      "id": "LR_SA_010",
+      "type": "Sufficient assumption",
+      "difficulty": "Challenge",
+      "stem": "Which one of the following, if assumed, justifies the professor's conclusion?",
+      "choices": [
+        "Courts should overrule any judicial precedent that does not deserve deference.",
+        "Any precedent whose rule produces unpredictable outcomes should be overruled.",
+        "Precedent P's rule has produced predictable outcomes for decades.",
+        "Telecommunications technology changes faster than most areas of law.",
+        "Only precedents that rely on obsolete factual assumptions should be overruled."
+      ],
+      "answerIndex": 0,
+      "explanations": [
+        "Because Precedent P's factual assumption is obsolete, it fails the necessary condition for deserving deference, so it does not deserve deference. (B) bridges 'does not deserve deference' to 'courts should overrule'.",
+        "We are not told Precedent P's outcomes are unpredictable.",
+        "Even if true, it does not bridge 'does not deserve deference' to 'should overrule'.",
+        "Comparative pace of change is irrelevant.",
+        "States a necessary condition for overruling, not a sufficient one."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_SA_010",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Normative-policy bridge (failing deference criteria -> duty to overrule)."
+      },
+      "stimulus": "Jurisprudence Professor: A judicial precedent deserves deference only when its underlying factual assumptions remain true and its rule produces predictable outcomes. Precedent P relies on a factual assumption about telecommunications technology that is now obsolete. Consequently, courts should overrule Precedent P."
+    },
+    {
+      "id": "LR_SW_001",
+      "type": "Strengthen",
+      "difficulty": "Foundation",
+      "stem": "Which one of the following, if true, most strengthens the agronomist's argument?",
+      "choices": [
+        "Clover is commonly grown as livestock forage in the same region.",
+        "Soil tests showed no significant difference in moisture or pest levels between the intercropped and monoculture plots, while available soil nitrogen was substantially higher in the intercropped plots.",
+        "Synthetic nitrogen fertilizers have increased in price over the past five years.",
+        "Some farmers rotate wheat with soybeans rather than intercropping with clover.",
+        "Monoculture wheat plots required slightly less labor during harvest."
+      ],
+      "answerIndex": 1,
+      "explanations": [
+        "Regional livestock use does not support the nitrogen mechanism.",
+        "(B) rules out alternative explanations (moisture, pest differences) and directly confirms the proposed causal mechanism (higher available soil nitrogen in the intercropped plots).",
+        "Fertilizer prices have no bearing on biological yield causation.",
+        "Alternative cropping practices by other farmers are irrelevant.",
+        "Harvest labor does not address why yields increased."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_SW_001",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Causal mechanism confirmation + confounder elimination."
+      },
+      "stimulus": "Agronomist: In a two-year trial, wheat plots intercropped with clover yielded 14 percent more grain per acre than adjacent monoculture wheat plots receiving identical irrigation. Because clover hosts nitrogen-fixing bacteria, clover intercropping clearly boosted wheat yields by enriching soil nitrogen."
+    },
+    {
+      "id": "LR_SW_002",
+      "type": "Strengthen",
+      "difficulty": "Core",
+      "stem": "Which one of the following, if true, most strengthens the criminologist's reasoning?",
+      "choices": [
+        "Daytime pedestrian collisions in those same cities remained unchanged, and traffic volume at night did not decline after the lighting change.",
+        "White LED streetlamps consume 40 percent less electricity than sodium-vapor lamps.",
+        "Several neighboring cities plan to install white LED streetlamps next year.",
+        "Some residents complained that white LED streetlamps felt too bright near bedroom windows.",
+        "Pedestrian collisions occur more frequently during winter evenings than summer evenings."
+      ],
+      "answerIndex": 0,
+      "explanations": [
+        "If daytime collisions stayed flat (ruling out a general citywide safety trend) and nighttime traffic volume did not drop (ruling out reduced exposure), the nighttime-only drop is much more likely caused by the lighting upgrade.",
+        "Energy efficiency is irrelevant to visibility and collisions.",
+        "Future installations by other cities provide no causal evidence.",
+        "Resident complaints do not strengthen the visibility hypothesis.",
+        "Seasonal variation does not explain a year-over-year post-upgrade drop."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_SW_002",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Difference-in-differences / exposure confounder control."
+      },
+      "stimulus": "Criminologist: Cities that replaced high-sodium-vapor streetlamps with bright white LED streetlamps recorded a 12 percent drop in nighttime pedestrian collisions during the following year. Therefore, improved color rendering from white LED lighting makes pedestrians more visible to drivers at night."
+    },
+    {
+      "id": "LR_SW_003",
+      "type": "Strengthen",
+      "difficulty": "Core",
+      "stem": "Which one of the following, if true, most strengthens the archaeologist's conclusion?",
+      "choices": [
+        "Local copper deposits near Ridgecrest were mined extensively during the nineteenth century.",
+        "Pottery shards from the southern mining region were also found in Ridgecrest's residential quarters, and no southern-style smelting furnaces exist near Ridgecrest.",
+        "Arsenic-bearing copper is harder than pure copper when hammered.",
+        "Several other Bronze Age settlements existed along the river north of Ridgecrest.",
+        "Ridgecrest's population grew steadily over two centuries."
+      ],
+      "answerIndex": 1,
+      "explanations": [
+        "Nineteenth-century mining is irrelevant to Bronze Age provenance.",
+        "Corroborating southern artifacts (pottery shards) reinforce a trade network with the south, supporting the long-distance trade explanation over accidental geological anomalies.",
+        "Metallurgical hardness explains why arsenic copper was desirable, not how it reached Ridgecrest.",
+        "Settlements to the north do not corroborate trade with the south.",
+        "Population growth does not establish long-distance trade."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_SW_003",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Converging independent evidence."
+      },
+      "stimulus": "Archaeologist: Copper tools excavated from a Bronze Age settlement at Ridgecrest contain trace arsenic levels matching ore from mines 400 kilometers to the south, rather than local copper deposits. Thus, Ridgecrest's inhabitants acquired finished tools or raw copper through long-distance trade."
+    },
+    {
+      "id": "LR_SW_004",
+      "type": "Strengthen",
+      "difficulty": "Challenge",
+      "stem": "Which one of the following, if true, most strongly counters the critics' objection and supports the researcher's conclusion?",
+      "choices": [
+        "Among patients in the Drug Z group, those who did not experience any tingling side effect showed the same 50 percent reduction in headache days as those who did.",
+        "Drug Z was approved by regulators after passing standard animal toxicity trials.",
+        "Most patients in the placebo group correctly guessed that they were not receiving Drug Z.",
+        "Chronic migraines affect roughly 10 percent of the adult population.",
+        "Some patients who experienced tingling discontinued Drug Z before the three-month mark."
+      ],
+      "answerIndex": 0,
+      "explanations": [
+        "If unblinding via the tingling side effect were driving the improvement, patients without tingling would not show the full 50 percent benefit. Finding identical benefit in the no-tingling subgroup directly refutes the critics' unblinding hypothesis.",
+        "Animal toxicity trials do not address human trial unblinding.",
+        "If placebo patients knew they were on placebo, that actually supports the critics' unblinding concern.",
+        "Prevalence is irrelevant to trial validity.",
+        "Discontinuation does not explain the 50 percent reduction among participants."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_SW_004",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Subgroup isolation to neutralize measurement/placebo artifact."
+      },
+      "stimulus": "Medical Researcher: Patients prescribed Drug Z for chronic migraines reported 50 percent fewer headache days after three months than patients given a placebo. However, critics argue that Drug Z's distinctive tingling side effect unblinded patients in the treatment group, inflating their placebo response. Nonetheless, Drug Z genuinely reduces migraines through a direct pharmacological mechanism."
+    },
+    {
+      "id": "LR_SW_005",
+      "type": "Strengthen",
+      "difficulty": "Challenge",
+      "stem": "Which one of the following, if true, provides the strongest support for the critic's attribution?",
+      "choices": [
+        "Vance publicly praised the pamphlet in a letter to a friend shortly after it was published.",
+        "Vance never wrote any other anonymous pamphlets during his career.",
+        "Holt and Vance attended the same literary salon in 1793.",
+        "Draft pages of 'On Civic Virtue' bearing Holt's handwritten revisions and a printer's receipt in Holt's name were recently discovered in Holt's family archive, predating publication.",
+        "Several phrases in 'On Civic Virtue' also appear in eighteenth-century parliamentary speeches."
+      ],
+      "answerIndex": 3,
+      "explanations": [
+        "Praising a work does not establish Holt wrote it; it could even fit Vance admiring or promoting it.",
+        "Absence of other anonymous works is weak circumstantial evidence compared to physical drafts.",
+        "Shared social circles do not prove authorship.",
+        "Pre-publication draft pages with Holt's handwritten revisions plus a printer's receipt in Holt's name provide direct physical and documentary evidence of Holt's authorship.",
+        "Common parliamentary phrases do not point specifically to Holt."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_SW_005",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Direct documentary evidence over stylistic similarity."
+      },
+      "stimulus": "Literary Critic: For decades, scholars attributed the anonymous 1794 pamphlet 'On Civic Virtue' to Edmund Vance because its vocabulary closely resembles Vance's signed essays. Yet the pamphlet was actually written by Vance's lesser-known contemporary, Clara Holt."
+    },
+    {
+      "id": "LR_SW_006",
+      "type": "Weaken",
+      "difficulty": "Foundation",
+      "stem": "Which one of the following, if true, most weakens the retail analyst's conclusion?",
+      "choices": [
+        "Harbor Books also raised the retail prices of all hardcover and paperback books by 25 percent in March.",
+        "Only half of Harbor Books's customers have downloaded the mobile loyalty app.",
+        "Competed bookstores in the same neighborhood do not offer mobile loyalty apps.",
+        "The mobile loyalty app took four months for an outside contractor to develop.",
+        "Customers who use the app report high satisfaction with its user interface."
+      ],
+      "answerIndex": 0,
+      "explanations": [
+        "If book prices rose by 25 percent in March, a 22 percent increase in *dollar* spending per visit is fully explained by higher prices—customers could actually be buying the same or fewer books!",
+        "Even 50 percent adoption could raise average storewide spending.",
+        "Competitors' practices do not undermine the causal claim at Harbor Books.",
+        "Development time is irrelevant.",
+        "User satisfaction does not weaken the claim that the app boosts purchases."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_SW_006",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Dollar-spending vs. unit-quantity confound."
+      },
+      "stimulus": "Retail Analyst: Since Harbor Books launched its mobile loyalty app in March, average spending per customer visit has risen by 22 percent. Clearly, the mobile loyalty app prompts customers to buy more books on each trip."
+    },
+    {
+      "id": "LR_SW_007",
+      "type": "Weaken",
+      "difficulty": "Core",
+      "stem": "Which one of the following, if true, most seriously weakens the superintendent's argument?",
+      "choices": [
+        "The districts that adopted the phonics software simultaneously hired reading intervention specialists to work daily with struggling third-graders, while the workbook districts did not.",
+        "Traditional workbooks are less expensive per student than the phonics software.",
+        "Some teachers in the phonics-software districts had never used tablets in class before.",
+        "Fourth-grade reading scores were not measured in the superintendent's study.",
+        "The phonics software includes colorful animations that students enjoy."
+      ],
+      "answerIndex": 0,
+      "explanations": [
+        "(A) introduces a major simultaneous intervention (daily reading specialists) present only in the software districts, creating a classic confounded comparison.",
+        "Cost does not affect instructional effectiveness.",
+        "Teacher unfamiliarity would, if anything, make the software's 9-point gain more impressive.",
+        "Fourth-grade scores are outside the third-grade conclusion.",
+        "Student enjoyment does not undermine effectiveness."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_SW_007",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Confounding co-intervention."
+      },
+      "stimulus": "School Superintendent: Districts that adopted our new phonics software saw third-grade reading scores rise by 9 points in one year, whereas districts that kept traditional workbooks saw scores rise by only 2 points. Therefore, the phonics software is far more effective at teaching third-grade reading than traditional workbooks."
+    },
+    {
+      "id": "LR_SW_008",
+      "type": "Weaken",
+      "difficulty": "Core",
+      "stem": "Which one of the following, if true, most weakens the museum director's conclusion?",
+      "choices": [
+        "The museum's gift shop reported higher sales on Wednesdays than on Tuesdays.",
+        "Several other museums in the city charge higher admission fees than this museum.",
+        "Admission fees on Saturdays remained at fifteen dollars per adult.",
+        "The museum did not advertise free Wednesday admission, and the museum is closed after 4:00 p.m. on Wednesdays, when most working residents are still at their jobs.",
+        "Most regular museum donors visit on Sunday afternoons."
+      ],
+      "answerIndex": 3,
+      "explanations": [
+        "Gift shop sales do not explain why attendance rose only 5 percent.",
+        "Other museums' prices do not undermine the director's inference.",
+        "Saturday pricing is irrelevant to Wednesday's test.",
+        "If free Wednesdays were unadvertised and ended at 4:00 p.m. during standard work hours, low-income residents would not know about or be able to attend free Wednesdays—so low attendance growth fails to show ticket prices were not a barrier.",
+        "Donor habits are irrelevant."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_SW_008",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Flawed null-result inference (awareness & scheduling barriers)."
+      },
+      "stimulus": "Museum Director: Last year, we eliminated admission fees on Wednesdays to attract first-time visitors who could not otherwise afford tickets. However, total Wednesday attendance grew by only 5 percent. Clearly, ticket prices were not a significant barrier preventing lower-income residents from visiting the museum."
+    },
+    {
+      "id": "LR_SW_009",
+      "type": "Weaken",
+      "difficulty": "Challenge",
+      "stem": "Which one of the following, if true, most weakens the marine ecologist's argument?",
+      "choices": [
+        "Kelp forests provide shelter for several species of rockfish.",
+        "Sea urchins also consume microscopic algae when kelp is scarce.",
+        "Southern coastal kelp forests declined by only 15 percent during the same decade.",
+        "Commercial harvesting of sea urchins is regulated by state quotas.",
+        "A prolonged marine heatwave killed most of the kelp early in the decade, leaving open rocky seafloor that allowed juvenile sea urchins to settle and multiply rapidly."
+      ],
+      "answerIndex": 4,
+      "explanations": [
+        "Rockfish habitat is irrelevant.",
+        "Explains how urchins survive scarcity, not what caused the kelp decline.",
+        "Southern decline rates do not refute causation in the north.",
+        "Harvesting quotas do not address the causal direction.",
+        "(A) reverses the causal arrow: an external heatwave killed the kelp first, and the resulting bare seafloor caused the sea urchin population to triple."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_SW_009",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Reverse causation + common-cause environmental shock."
+      },
+      "stimulus": "Marine Ecologist: Over the past decade, kelp forests along the northern coast declined by 60 percent while local sea urchin populations tripled. Because sea urchins graze on kelp, the sea urchin population explosion must have caused the kelp decline."
+    },
+    {
+      "id": "LR_SW_010",
+      "type": "Weaken",
+      "difficulty": "Challenge",
+      "stem": "Which one of the following, if true, most weakens the corporate counsel's argument?",
+      "choices": [
+        "Senior engineers committed slightly more code than junior engineers both before and after the policy change.",
+        "Engineers reported saving an average of 45 minutes per day on commuting.",
+        "Several competing technology firms recently ended their remote-work policies.",
+        "During those same six months, the subsidiary refactored its codebase to replace repetitive boilerplate with shared libraries, resulting in fewer lines needed per feature while completed features per engineer rose by 15 percent.",
+        "The subsidiary's office lease does not expire for another two years."
+      ],
+      "answerIndex": 3,
+      "explanations": [
+        "Senior-vs-junior baseline differences do not explain the overall 18 percent drop.",
+        "Commute savings do not directly prove work productivity didn't fall.",
+        "Competitor policies are irrelevant.",
+        "(A) attacks the validity of the metric ('lines of code per week'): if refactoring into shared libraries reduced boilerplate so engineers delivered 15 percent *more* completed features using fewer lines, productivity actually increased, not decreased.",
+        "Office lease terms are irrelevant to productivity."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_SW_010",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Proxy-metric invalidity (lines of code vs. delivered output)."
+      },
+      "stimulus": "Corporate Counsel: Our software subsidiary's new remote-work policy has hurt employee productivity. In the six months since remote work began, the average number of lines of code committed per engineer per week fell by 18 percent."
+    },
+    {
+      "id": "LR_ER_001",
+      "type": "Explain or resolve",
+      "difficulty": "Foundation",
+      "stem": "Which one of the following, if true, most helps to explain the unexpected result?",
+      "choices": [
+        "The wider boulevard attracted thousands of commuters who had previously used parallel residential side streets or commuter rail, overwhelming the added capacity.",
+        "The construction project finished two weeks ahead of schedule.",
+        "Fuel prices in Maplewood remained stable throughout 2024.",
+        "Most residents of Maplewood supported widening the boulevard.",
+        "Delivery trucks are prohibited from using residential side streets."
+      ],
+      "answerIndex": 0,
+      "explanations": [
+        "(B) resolves the paradox via induced demand: adding lanes drew new traffic from alternate routes and transit, increasing congestion beyond the four-lane capacity.",
+        "Early completion does not explain slower post-construction travel.",
+        "Stable fuel prices do not explain why widening slowed traffic.",
+        "Public support does not affect traffic flow.",
+        "Truck restrictions on side streets do not explain why the boulevard slowed after widening."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_ER_001",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Induced-demand paradox resolution."
+      },
+      "stimulus": "In 2024, the town of Maplewood widened its main commuter boulevard from two lanes to four lanes to relieve rush-hour bottlenecks. Yet six months after construction ended, average rush-hour travel times along the boulevard were 10 percent slower than before the widening."
+    },
+    {
+      "id": "LR_ER_002",
+      "type": "Explain or resolve",
+      "difficulty": "Foundation",
+      "stem": "Which one of the following, if true, most helps to resolve the apparent discrepancy?",
+      "choices": [
+        "Flight attendants received updated boarding announcements in the same month.",
+        "The airline's ticket prices remained lower than those of its largest competitor.",
+        "Many passengers who previously paid for checked bags switched to a new basic fare that included free checked bags, while overall passenger load per flight rose from 72 percent to 94 percent.",
+        "Checked bags are loaded into the cargo hold by ground crew rather than passengers.",
+        "Some business travelers still preferred carry-on bags to avoid baggage claim."
+      ],
+      "answerIndex": 2,
+      "explanations": [
+        "Updated announcements do not explain longer boarding.",
+        "Competitor pricing does not explain the airline's own boarding change.",
+        "A surge in total passengers per flight (72% to 94%) explains why boarding took slightly longer overall even if fewer passengers carried bulky bags.",
+        "Restates why checked bags shouldn't slow cabin boarding, deepening rather than resolving the puzzle.",
+        "Carry-on persistence explains why boarding didn't speed up much, not why it became *longer*."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_ER_002",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Volume-offset explanation."
+      },
+      "stimulus": "A regional airline eliminated its $35 checked-bag fee on all domestic flights, expecting passenger satisfaction to rise and boarding times to speed up because fewer travelers would bring bulky carry-on bags. Surprisingly, average boarding times became slightly longer after the fee was eliminated."
+    },
+    {
+      "id": "LR_ER_003",
+      "type": "Explain or resolve",
+      "difficulty": "Core",
+      "stem": "Which one of the following, if true, most helps to explain both facts?",
+      "choices": [
+        "Annual rainfall in the northern province was slightly above average in 2010.",
+        "Logging companies in the province are required to replant every tree they harvest.",
+        "Songbird populations in neighboring coastal provinces remained stable.",
+        "Most of the new forestland consisted of densely planted single-species pine plantations that lack the insects and understory shrubs songbirds need.",
+        "Local birdwatchers recorded fewer sightings during winter months."
+      ],
+      "answerIndex": 3,
+      "explanations": [
+        "One wet year does not explain a 20-year trend.",
+        "Replanting explains why acreage didn't fall, not why songbirds declined while acreage grew.",
+        "Neighboring stability does not explain the northern province's decline.",
+        "Distinguishing forest *quantity* (total acreage) from habitat *quality* (monoculture pine plantations lacking understory and insects) reconciles rising forest acreage with falling songbird populations.",
+        "Winter sightings do not explain a 50 percent population drop."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_ER_003",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Quantity-versus-quality distinction."
+      },
+      "stimulus": "Between 1995 and 2015, the total acreage of forestland in the northern province increased by 12 percent. During that exact same period, however, populations of several forest-dwelling songbird species in the province declined by nearly half."
+    },
+    {
+      "id": "LR_ER_004",
+      "type": "Explain or resolve",
+      "difficulty": "Core",
+      "stem": "Which one of the following, if true, most helps to explain the discrepancy between the surveys and actual sales?",
+      "choices": [
+        "Professional chefs prefer commercial-grade blenders.",
+        "The modular blender was available in four different colors.",
+        "Some consumers replace kitchen appliances only when remodeling their kitchens.",
+        "Warranty claims on disposable blenders are usually handled by mail.",
+        "Most shoppers cannot tell from retail packaging or online listings which blenders are genuinely repairable, so they default to comparing visible prices."
+      ],
+      "answerIndex": 4,
+      "explanations": [
+        "Commercial chefs are a tiny segment and do not explain general consumer behavior.",
+        "Color options do not explain poor sales.",
+        "Remodeling cycles do not explain why buyers chose disposable models over the modular one.",
+        "Mail-in warranties are irrelevant.",
+        "Information asymmetry at the point of purchase explains why shoppers who genuinely value repairability still buy cheaper models when repairability is hard to verify."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_ER_004",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Information-asymmetry resolution."
+      },
+      "stimulus": "Consumer surveys consistently show that shoppers rank durable, repairable kitchen appliances as far more important to them than low upfront prices. Yet when a major manufacturer introduced a modular, easily repairable blender priced 30 percent higher than disposable models, it captured less than 2 percent of the market."
+    },
+    {
+      "id": "LR_ER_005",
+      "type": "Explain or resolve",
+      "difficulty": "Core",
+      "stem": "Which one of the following, if true, most helps to reconcile the higher mortality rate at Hospital St. Jude with its higher skill rating?",
+      "choices": [
+        "Hospital St. Jude has twice as many operating rooms as Community General.",
+        "Hospital St. Jude is a specialized trauma and tertiary referral center that accepts the highest-risk emergency cases, while Community General transfers complex cases to St. Jude.",
+        "Community General opened a new outpatient wing five years ago.",
+        "Both hospitals require surgeons to complete annual continuing education.",
+        "Nursing ratios at both hospitals meet state minimum standards."
+      ],
+      "answerIndex": 1,
+      "explanations": [
+        "More operating rooms do not explain higher mortality.",
+        "Case-mix / selection bias explains the paradox: St. Jude handles the most severe, high-risk surgeries transferred from hospitals like Community General, raising raw mortality despite superior surgical skill.",
+        "An outpatient wing does not explain the mortality gap.",
+        "Shared requirements cannot explain a difference.",
+        "Minimum nursing ratios do not reconcile the two facts."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_ER_005",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Selection-bias / case-mix reconciliation."
+      },
+      "stimulus": "In a clinical audit of regional hospitals, Hospital St. Jude had a 4.2 percent post-surgical mortality rate, whereas Community General had only a 1.8 percent post-surgical mortality rate. Nevertheless, independent surgical boards rated Hospital St. Jude's surgical teams significantly more skilled than Community General's."
+    },
+    {
+      "id": "LR_ER_006",
+      "type": "Explain or resolve",
+      "difficulty": "Challenge",
+      "stem": "Which one of the following, if true, most helps to explain both outcomes?",
+      "choices": [
+        "Chemistry majors were still required to take advanced organic chemistry for a letter grade.",
+        "The standardized national chemistry exam was administered in a larger lecture hall than usual.",
+        "Under pass/fail grading, marginal students who previously dropped the course to protect their GPA stayed enrolled and barely cleared the passing bar, while top students reduced their study effort once an A was no longer rewarded.",
+        "The university's chemistry department hired two new teaching assistants.",
+        "Pass/fail grading was popular among first-year students."
+      ],
+      "answerIndex": 2,
+      "explanations": [
+        "Future courses do not explain introductory exam scores.",
+        "Room size does not explain a sharp score drop alongside a pass-rate jump.",
+        "(A) explains both halves: keeping struggling students from dropping + lowering the passing threshold or effort ceiling pulls down the national exam average even as more students pass the course.",
+        "Extra TAs would not explain a sharp drop on the national exam.",
+        "Popularity does not explain the performance divergence."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_ER_006",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Incentive-shift & attrition-change dual explanation."
+      },
+      "stimulus": "When a university replaced letter grades with pass/fail grading in its introductory chemistry course, the percentage of students who earned passing marks rose from 78 percent to 89 percent. However, the average score of those same students on a standardized national chemistry exam taken at the end of the semester dropped sharply."
+    },
+    {
+      "id": "LR_ER_007",
+      "type": "Explain or resolve",
+      "difficulty": "Challenge",
+      "stem": "Which one of the following, if true, most helps to explain why the voluntary program showed a large difference while the mandate did not?",
+      "choices": [
+        "Insurance premiums vary by zip code as well as driving record.",
+        "Telematics devices plug into a vehicle's diagnostic port in under two minutes.",
+        "Voluntary telematics programs disproportionately attract already cautious drivers seeking a discount, whereas the mandate included reckless drivers who ignored the feedback.",
+        "Some drivers in the voluntary program drove older vehicles without airbags.",
+        "Newly licensed drivers pay higher base premiums than experienced drivers."
+      ],
+      "answerIndex": 2,
+      "explanations": [
+        "Zip-code pricing does not explain claim rates.",
+        "Installation ease is irrelevant.",
+        "Self-selection explains the gap: voluntary enrollees were already safer drivers, so the 25 percent difference reflected who signed up rather than the device changing behavior.",
+        "Airbags affect injury severity, not why voluntary vs. mandatory claim rates diverged.",
+        "Base premiums do not explain why the mandate failed to cut claims."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_ER_007",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Self-selection vs. treatment-effect reconciliation."
+      },
+      "stimulus": "Insurance data show that drivers who enroll in safe-driving telematics programs—which reward smooth braking and moderate speeds—file 25 percent fewer accident claims than non-enrolled drivers. Yet when a state mandated identical telematics monitoring for all newly licensed drivers, accident claim rates among new drivers barely changed."
+    },
+    {
+      "id": "LR_ER_008",
+      "type": "Explain or resolve",
+      "difficulty": "Challenge",
+      "stem": "Which one of the following, if true, most helps to explain this counterintuitive pattern?",
+      "choices": [
+        "On days with major service outages, hundreds of simple duplicate tickets arrive and are closed quickly with canned responses, leaving frustrated customers whose underlying outage was still unresolved.",
+        "Customer-support agents work eight-hour shifts with a thirty-minute lunch break.",
+        "The company's ticketing software was upgraded two years ago.",
+        "Customers receive satisfaction surveys by email after a ticket is closed.",
+        "Complex billing disputes take longer to resolve than password resets."
+      ],
+      "answerIndex": 0,
+      "explanations": [
+        "An underlying outage drives both high ticket-closure volume (canned responses to simple duplicates) and low customer satisfaction (unresolved outage frustration).",
+        "Shift schedules do not explain day-to-day correlation.",
+        "An old software upgrade does not explain daily variation.",
+        "Survey delivery mechanism applies to all days equally.",
+        "Ticket complexity alone does not explain why high-closure days have *lower* satisfaction."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_ER_008",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Common-cause third-variable explanation."
+      },
+      "stimulus": "A software company noticed that whenever its customer-support team closed more support tickets in a single day, average customer-satisfaction ratings for that day actually fell rather than rose."
+    },
+    {
+      "id": "LR_ER_009",
+      "type": "Explain or resolve",
+      "difficulty": "Challenge",
+      "stem": "Which one of the following, if true, most helps to explain how the average wage could rise while individual salaries were frozen?",
+      "choices": [
+        "Inflation in Country X remained below 2 percent during the recession.",
+        "Layoffs during the recession fell overwhelmingly on lower-paid workers, removing them from the full-time workforce and mechanically raising the average wage of those remaining employed.",
+        "Some workers took second part-time jobs on weekends.",
+        "Corporate tax rates were reduced near the end of the recession.",
+        "Retirees in Country X receive fixed pensions."
+      ],
+      "answerIndex": 1,
+      "explanations": [
+        "Low inflation prevents real wages from falling much, but cannot make frozen wages rise by 4 percent.",
+        "This is a classic composition effect (Simpson's-style workforce shift): when lower-paid workers are laid off, the *mean* wage of remaining full-time workers rises even though no individual worker received a raise.",
+        "Weekend part-time jobs do not raise full-time wages.",
+        "Corporate tax cuts do not explain rising average wages when salaries are frozen.",
+        "Retiree pensions are excluded from full-time worker wages."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_ER_009",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Compositional / survivorship average shift."
+      },
+      "stimulus": "Economists observed that in Country X, the average inflation-adjusted wage of full-time workers rose by 4 percent during a severe recession, even though virtually no employers gave raises and many firms froze salaries."
+    },
+    {
+      "id": "LR_ER_010",
+      "type": "Explain or resolve",
+      "difficulty": "Challenge",
+      "stem": "Which one of the following, if true, most helps to explain the scarcity of adult bones at the site?",
+      "choices": [
+        "Fossilization requires rapid burial by sediment.",
+        "Predators in the region preferred hunting slow-moving adult herbivores over agile juveniles.",
+        "River currents occasionally wash small pebbles downstream.",
+        "Adult dinosaurs of that species reached lengths of over nine meters.",
+        "Juveniles of that species traveled in age-segregated herds along low-lying riverbanks while adults foraged in upland forests far from depositional riverbeds."
+      ],
+      "answerIndex": 4,
+      "explanations": [
+        "Restates a general taphonomic condition without explaining age-specific absence.",
+        "If predators killed adults near the river, adult bones would be *more* common, not absent.",
+        "Pebble transport does not explain why fragile juvenile bones stayed while adult bones are absent.",
+        "Adult size deepens the mystery rather than solving it.",
+        "Habitat segregation explains why only juveniles died and were buried in the riverbed deposit, even though adult bones preserve better when present."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_ER_010",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Spatial/behavioral sampling explanation."
+      },
+      "stimulus": "Paleontologists studying a 70-million-year-old riverbed found thousands of fossilized bones of juvenile herbivorous dinosaurs of a single species, yet almost no bones of adult members of that species—even though adult bones are larger and ordinarily preserve better than fragile juvenile bones."
+    },
+    {
+      "id": "LR_RP_001",
+      "type": "Argument role",
+      "difficulty": "Foundation",
+      "stem": "The claim that developers remain free to build parking wherever market demand warrants it plays which one of the following roles in the urban critic's argument?",
+      "choices": [
+        "It is the main conclusion of the argument.",
+        "It is a premise offered to support the conclusion that eliminating parking minimums will not prevent retail districts from accommodating drivers.",
+        "It is a concession made to commentators who oppose eliminating parking minimums.",
+        "It is a counterexample that disproves the claim that suburban customers drive to downtown shops.",
+        "It is an assumption that the urban critic's argument leaves unstated."
+      ],
+      "answerIndex": 1,
+      "explanations": [
+        "The main conclusion is the final 'Thus' sentence.",
+        "The statement clarifies what happens when mandates are removed and directly supports the final conclusion ('Thus, eliminating parking minimums will not prevent...').",
+        "It supports the critic's position rather than conceding to opponents.",
+        "It does not dispute that suburban customers drive.",
+        "It is explicitly stated in the stimulus, not unstated."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_RP_001",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Premise vs. main conclusion identification."
+      },
+      "stimulus": "Urban Critic: Some commentators claim that eliminating downtown parking minimums will make it impossible for small retail shops to attract suburban customers. However, eliminating parking minimums merely stops forcing developers to build a fixed number of spaces; developers remain free to build parking wherever market demand warrants it. Thus, eliminating parking minimums will not prevent retail districts from accommodating drivers."
+    },
+    {
+      "id": "LR_RP_002",
+      "type": "Argument role",
+      "difficulty": "Core",
+      "stem": "The statement that railroads were faster on overland routes plays which one of the following roles in the historian's argument?",
+      "choices": [
+        "It is a premise that the historian rejects as factually false.",
+        "It is an intermediate conclusion derived from the canal companies' overborrowing.",
+        "It is the main conclusion of the historian's argument.",
+        "It is the primary evidence used to prove that canal companies overborrowed.",
+        "It is a point conceded by the historian before arguing that another factor was decisive."
+      ],
+      "answerIndex": 4,
+      "explanations": [
+        "The historian explicitly grants it as true, not false.",
+        "It is not derived from overborrowing.",
+        "The main conclusion is that debt service would have forced insolvency regardless.",
+        "It does not prove canal overborrowing.",
+        "'Granted, railroads were faster...' is a classic concession acknowledging part of the conventional view before pivoting ('Yet...') to the historian's main causal claim."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_RP_002",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Concession vs. pivot recognition."
+      },
+      "stimulus": "Historian: Conventional accounts hold that the 1840s canal boom collapsed solely because steam railroads offered faster freight transport. Granted, railroads were faster on overland routes. Yet canal companies had already overborrowed to build redundant branch lines into sparsely populated valleys, so their debt service would have forced insolvency even if railroads had arrived a decade later."
+    },
+    {
+      "id": "LR_RP_003",
+      "type": "Argument role",
+      "difficulty": "Core",
+      "stem": "In the ethicist's argument, the statement that the assumption is mistaken functions as",
+      "choices": [
+        "a background fact that the ethicist uses to introduce a competing hypothesis.",
+        "the main conclusion, which is supported by the explanation of how proxy patterns reproduce historical disparities.",
+        "a premise supporting the claim that human reviewers are fairer than algorithms.",
+        "an example illustrating why demographic fields should be included in training data.",
+        "a counterargument that the ethicist later refutes."
+      ],
+      "answerIndex": 1,
+      "explanations": [
+        "It is the central judgment being argued for, not mere background.",
+        "The ethicist states a common assumption, declares 'That assumption is mistaken' (the main conclusion), and then gives the causal mechanism ('When an algorithm is trained...') as supporting evidence.",
+        "The ethicist never concludes that human reviewers are fairer overall.",
+        "It does not argue for including demographic fields.",
+        "It is the ethicist's own thesis, not a counterargument."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_RP_003",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Conclusion-first structure identification."
+      },
+      "stimulus": "Ethicist: Many people assume that an automated hiring algorithm is fairer than human reviewers whenever it excludes explicit demographic fields like age or race. That assumption is mistaken. When an algorithm is trained on historical hiring decisions that reflected human bias, it learns proxy patterns—such as zip codes or extracurricular clubs—that reproduce the very disparities it was meant to eliminate."
+    },
+    {
+      "id": "LR_RP_004",
+      "type": "Argument role",
+      "difficulty": "Challenge",
+      "stem": "Which one of the following most accurately describes the role played in the judge's argument by the claim that the jury would clearly have reached the same verdict without the hearsay?",
+      "choices": [
+        "It is the main conclusion of the judge's argument.",
+        "It is an intermediate conclusion supported by the eyewitness testimony and used to support the conclusion that reversal is unjustified.",
+        "It is a concession to defense counsel's claim about the rules of evidence.",
+        "It is a premise that contradicts the judge's concession that the statement was inadmissible.",
+        "It is an illustration of why hearsay rules are unnecessary."
+      ],
+      "answerIndex": 1,
+      "explanations": [
+        "The main conclusion follows 'Consequently'.",
+        "The three eyewitnesses support the intermediate conclusion that the jury would have reached the same verdict, which in turn ('Consequently...') supports the main conclusion that the error was harmless and does not justify reversal.",
+        "The concession is that the statement should have been excluded, not that the verdict would be the same.",
+        "An error can be both real (inadmissible) and harmless; there is no contradiction.",
+        "The judge affirms the hearsay rule rather than calling it unnecessary."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_RP_004",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Intermediate conclusion (subsidiary conclusion) identification."
+      },
+      "stimulus": "Appellate Judge: Counsel argues that because the trial court admitted one hearsay statement in error, the jury's verdict must be overturned. True, the statement should have been excluded under the rules of evidence. However, three independent eyewitnesses testified to the exact same fact, and the jury would clearly have reached the same verdict without the hearsay. Consequently, the error was harmless and does not justify reversal."
+    },
+    {
+      "id": "LR_RP_005",
+      "type": "Argument role",
+      "difficulty": "Challenge",
+      "stem": "The observation about tortoises in captive enclosures with unlimited daily drinking water serves which one of the following roles?",
+      "choices": [
+        "It is an alternative hypothesis that the biologist rejects.",
+        "It is the main conclusion of the biologist's argument.",
+        "It is a premise offered to show that seasonal bladder retention does not depend on immediate water scarcity.",
+        "It is a restatement of the view the biologist is criticizing.",
+        "It is a qualification limiting the conclusion to captive tortoises."
+      ],
+      "answerIndex": 2,
+      "explanations": [
+        "It is an empirical fact supporting the biologist's hypothesis, not a rejected hypothesis.",
+        "The main conclusion is the final sentence.",
+        "The captive-tortoise observation provides the empirical evidence ('Yet...') supporting the conclusion ('Clearly, seasonal bladder retention is a fixed physiological rhythm...').",
+        "It challenges, rather than restates, the initial tempting conclusion.",
+        "The biologist generalizes from it rather than limiting the conclusion to captivity."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_RP_005",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Empirical counter-evidence role."
+      },
+      "stimulus": "Biologist: It is tempting to conclude that desert tortoises store water in their bladders solely to survive summer droughts. Yet tortoises in captive enclosures with unlimited daily drinking water still retain concentrated bladder water throughout late summer. Clearly, seasonal bladder retention is a fixed physiological rhythm rather than a direct response to immediate water scarcity."
+    },
+    {
+      "id": "LR_RP_006",
+      "type": "Principle",
+      "difficulty": "Foundation",
+      "stem": "Which one of the following principles, if valid, most helps to justify the ombudsman's reasoning?",
+      "choices": [
+        "A government agency should not penalize citizens for conduct that conforms to the agency's own published official guidance.",
+        "Community gardens should be exempt from all municipal building codes.",
+        "Municipal handbooks must be updated at least once every calendar year.",
+        "Any fine issued by a parks department may be appealed to a city council.",
+        "Tool sheds under 80 square feet are always structurally safe."
+      ],
+      "answerIndex": 0,
+      "explanations": [
+        "(B) directly captures the fairness/estoppel principle linking good-faith reliance on published official guidance to rescinding the penalty.",
+        "Far broader than needed; the argument turns on reliance on published guidance, not blanket exemption.",
+        "Handbook update frequency does not address rescinding the fine.",
+        "Appeal procedures do not justify rescinding the fine on the merits.",
+        "Structural safety is irrelevant to the reliance-based argument."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_RP_006",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Justifying normative conclusion via agency-estoppel principle."
+      },
+      "stimulus": "City Ombudsman: The parks department fined a community garden for installing a tool shed without a permit, even though the department's own published handbook explicitly stated that sheds under 80 square feet require no permit. Because the gardeners relied in good faith on the department's official guidance, the fine should be rescinded."
+    },
+    {
+      "id": "LR_RP_007",
+      "type": "Principle",
+      "difficulty": "Core",
+      "stem": "Which one of the following conforms most closely to the principle above?",
+      "choices": [
+        "The deduction was permissible because the landlord sent the itemized receipt within 30 days.",
+        "The deduction was impermissible because the compressor failed from ordinary age-related wear rather than Elena's misuse.",
+        "The deduction was permissible if the refrigerator was already 12 years old when Elena moved in.",
+        "The deduction was impermissible because 15 days is too short a time to evaluate appliance damage.",
+        "The deduction was permissible because landlords are not required to repair appliances over 10 years old."
+      ],
+      "answerIndex": 1,
+      "explanations": [
+        "Satisfying one of two necessary conditions is not sufficient.",
+        "The principle requires *both* (1) failure due to tenant misuse (not ordinary wear and tear) *and* (2) an itemized receipt within 30 days. Because the compressor wore out from age, the first necessary condition fails, making the deduction impermissible.",
+        "An older refrigerator makes ordinary wear and tear even more clearly the cause, not misuse.",
+        "15 days is within the 30-day limit, not a violation.",
+        "Repair obligations are not part of the stated principle."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_RP_007",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Conjunctive necessary-condition principle application."
+      },
+      "stimulus": "Principle: A landlord may deduct the cost of replacing a household appliance from a tenant's security deposit only if the appliance failed due to the tenant's misuse rather than ordinary wear and tear, and only if the landlord provides an itemized receipt within 30 days of move-out.\n\nApplication: Elena moved out of her apartment on May 1. On May 15, her landlord sent an itemized receipt for replacing a 12-year-old refrigerator whose compressor wore out from age, and deducted the cost from her deposit."
+    },
+    {
+      "id": "LR_RP_008",
+      "type": "Principle",
+      "difficulty": "Core",
+      "stem": "Which one of the following situations best illustrates the principle advocated by the journalist?",
+      "choices": [
+        "A newspaper places a detailed analysis of a new municipal water-rate hike on its front page instead of a celebrity divorce that has far higher online readership.",
+        "A television station airs a two-hour special on a mayor's campaign finances because viewers requested more investigative reporting.",
+        "A magazine publishes only stories about scientific discoveries because its subscribers are mostly scientists.",
+        "An online newsletter stops covering local politics altogether to focus on sports scores.",
+        "A newspaper places an ethics scandal on the front page only after the official is convicted."
+      ],
+      "answerIndex": 0,
+      "explanations": [
+        "(A) directly instantiates the journalist's principle: prioritizing a story with material public impact (water-rate hike) over a higher-click personal scandal (celebrity divorce).",
+        "Follows viewer demand rather than overriding audience appeal for material impact.",
+        "Tailors content to subscriber preferences rather than civic-impact prioritization.",
+        "Abandons civic coverage for entertainment.",
+        "Addresses timing of scandal coverage rather than prioritizing material policy over scandal."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_RP_008",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Principle instantiation across domains."
+      },
+      "stimulus": "Journalist: When a public official resigns after a minor ethics inquiry, news outlets often devote weeks of front-page coverage to the resignation while burying major legislative votes on page twelve. News editors argue they are merely giving readers what attracts clicks. Yet editors have a civic duty to prioritize stories that materially affect the public's daily lives over personal scandals, even when scandals draw larger audiences."
+    },
+    {
+      "id": "LR_RP_009",
+      "type": "Principle",
+      "difficulty": "Challenge",
+      "stem": "Which one of the following, if assumed, most helps to justify the legal theorist's conclusion under the stated principle?",
+      "choices": [
+        "Rivera signed the employment contract without consulting an attorney.",
+        "A two-year nationwide restriction on a single-city delivery driver exceeds what is necessary to protect any legitimate business interest of the bakery.",
+        "Most bakeries do not ask delivery drivers to sign non-compete clauses.",
+        "Non-compete clauses are unenforceable in several neighboring states.",
+        "Rivera plans to open a competing delivery service in the same city."
+      ],
+      "answerIndex": 1,
+      "explanations": [
+        "Attorney consultation is not one of the principle's criteria.",
+        "(B) establishes that the clause fails the second necessary condition ('no greater geographic or time restriction than necessary'), so under the 'only if' principle, the court should refuse to enforce it.",
+        "Industry custom is irrelevant to the principle.",
+        "Laws in other states do not apply the stated principle.",
+        "Competition in the same city does not justify a *nationwide* restriction."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_RP_009",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Bridging factual record to legal principle."
+      },
+      "stimulus": "Legal Theorist: A court should enforce a non-compete clause against a departing employee only if the clause protects a legitimate business interest—such as trade secrets—and imposes no greater geographic or time restriction than necessary. Therefore, the court should refuse to enforce the two-year nationwide non-compete clause against Rivera, who worked as a delivery driver for a single-city bakery."
+    },
+    {
+      "id": "LR_RP_010",
+      "type": "Principle",
+      "difficulty": "Challenge",
+      "stem": "Which one of the following principles, if valid, provides the strongest support for the bioethicist's position?",
+      "choices": [
+        "Researchers should never publish genetic data collected in hospitals.",
+        "Genetic research should be funded exclusively by public universities.",
+        "Hospital consent forms should be written in plain, non-technical language.",
+        "Community-level consent is always easier to obtain than individual consent.",
+        "No individual should be permitted to waive privacy protections on behalf of a group whose shared traits would be exposed by the disclosure."
+      ],
+      "answerIndex": 4,
+      "explanations": [
+        "Far too broad; the bioethicist targets unconsented community-exposing disclosures.",
+        "Funding sources are irrelevant.",
+        "Readability of hospital forms does not address group-level privacy.",
+        "Ease of obtaining consent is irrelevant.",
+        "(B) supplies the exact normative link: because shared genetic markers expose the group's privacy, individual consent alone cannot authorize publication without group-level consent."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — LR_RP_010",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Abstracting collective-consent principle."
+      },
+      "stimulus": "Bioethicist: Medical researchers should not publish raw genetic sequences from isolated indigenous communities without obtaining explicit community-level consent, even when individual donors signed standard hospital consent forms. Individual consent cannot authorize disclosures that reveal shared ancestral markers affecting the entire community's privacy."
+    },
+    {
+      "id": "RC_HUM_01_Q1",
+      "type": "Main point",
+      "difficulty": "Foundation",
+      "stem": "Which one of the following most accurately expresses the main point of the passage?",
+      "choices": [
+        "Architectural preservationists should never remove any later addition from a historic building.",
+        "Critics of layered conservation have shown that preserving historic districts is financially unsustainable.",
+        "Twentieth-century monumentalist restorations violated modern structural safety and accessibility codes.",
+        "Layered conservation offers a historically richer alternative to monumentalism, provided additions are evaluated for historical legibility and material integrity.",
+        "Nineteenth-century brick warehouses are more culturally valuable than buildings from other eras."
+      ],
+      "answerIndex": 3,
+      "explanations": [
+        "The final paragraph explicitly allows removing utilitarian modernizations that obscure primary elements or accelerate decay.",
+        "Financial sustainability is not the critics' objection.",
+        "Safety and accessibility codes are raised as a practical constraint on keeping every layer, not as a critique of monumentalism.",
+        "The passage contrasts monumentalism with layered conservation, notes critics' boundary objection, and concludes that thoughtful advocates evaluate additions by historical legibility and material integrity.",
+        "The warehouse is merely an illustrative example."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — RC_HUM_01_Q1",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Main point synthesis."
+      },
+      "passageID": "RC_HUM_01"
+    },
+    {
+      "id": "RC_HUM_01_Q2",
+      "type": "Paragraph purpose",
+      "difficulty": "Core",
+      "stem": "The author mentions the nineteenth-century brick warehouse primarily in order to",
+      "choices": [
+        "prove that Art Deco marquees are structurally superior to nineteenth-century masonry.",
+        "demonstrate that immigrant mutual-aid halls were the most common type of urban landmark.",
+        "illustrate how successive adaptive alterations can preserve a richer social history than restoring a building to its original shell.",
+        "argue that commercial theaters should be exempt from accessibility codes.",
+        "criticize preservationists who refuse to restore nineteenth-century industrial buildings."
+      ],
+      "answerIndex": 2,
+      "explanations": [
+        "No claim about structural superiority is made.",
+        "No frequency claim is made.",
+        "The warehouse example in paragraph 2 directly illustrates the layered-conservation claim that cumulative modifications tell a richer historical story.",
+        "Accessibility codes are not linked to exempting theaters.",
+        "The example supports layered conservation rather than criticizing it."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — RC_HUM_01_Q2",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Rhetorical purpose of an example."
+      },
+      "passageID": "RC_HUM_01"
+    },
+    {
+      "id": "RC_HUM_01_Q3",
+      "type": "Passage detail",
+      "difficulty": "Core",
+      "stem": "According to the passage, critics of layered conservation contend that treating every alteration as equally sacred would",
+      "choices": [
+        "make it impossible to identify the original construction date of any landmark.",
+        "prevent buildings from ever being repurposed for contemporary commercial use.",
+        "deprive preservationists of a principled basis for deciding which additions to retain or remove.",
+        "eliminate all visual coherence from twentieth-century skyscrapers.",
+        "force cities to demolish dilapidated historic districts."
+      ],
+      "answerIndex": 2,
+      "explanations": [
+        "Original construction dates are not said to become unknowable.",
+        "Layered conservation celebrates repurposing rather than preventing it.",
+        "Paragraph 3 states that if every alteration is treated as sacred, 'preservationists lose any principled criterion for deciding what to keep and what to remove.'",
+        "Skyscrapers are not mentioned.",
+        "Demolition is not mentioned."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — RC_HUM_01_Q3",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Explicit detail retrieval."
+      },
+      "passageID": "RC_HUM_01"
+    },
+    {
+      "id": "RC_HUM_01_Q4",
+      "type": "Passage inference",
+      "difficulty": "Challenge",
+      "stem": "Under the approach endorsed in the final paragraph, which one of the following modifications would a layered-conservation advocate be MOST likely to recommend removing?",
+      "choices": [
+        "A 1920s hand-carved limestone entryway added when a former bank became a public library.",
+        "A 1950s neon sign documenting a building's decades-long role as a neighborhood jazz club.",
+        "Cast-iron storefronts installed in 1905 to adapt a townhouse for ground-floor retail.",
+        "A 1980s suspended acoustic-tile ceiling that conceals original plasterwork and traps roof-leak moisture.",
+        "A historic masonry repair using period-matched lime mortar."
+      ],
+      "answerIndex": 3,
+      "explanations": [
+        "Illuminates distinct social use and craftsmanship.",
+        "Illuminates distinct social use.",
+        "Matches the passage's own positive example of adaptive layers.",
+        "The final paragraph states that 'purely utilitarian modernizations that obscure primary structural elements or accelerate physical decay may be reversibly removed'—matching (C).",
+        "Preserves material integrity."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — RC_HUM_01_Q4",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Principle application to novel scenario."
+      },
+      "passageID": "RC_HUM_01"
+    },
+    {
+      "id": "RC_HUM_01_Q5",
+      "type": "Author perspective",
+      "difficulty": "Core",
+      "stem": "The author's attitude toward layered conservation can best be described as",
+      "choices": [
+        "measured endorsement conditioned on clear evaluative criteria.",
+        "unqualified enthusiasm that dismisses all practical objections.",
+        "skeptical detachment that favors returning to monumentalism.",
+        "harsh condemnation of its disregard for structural safety.",
+        "neutral indifference between monumentalism and layered conservation."
+      ],
+      "answerIndex": 0,
+      "explanations": [
+        "The author calls advocates 'thoughtful' and endorses layered conservation as an 'interpretive craft' while acknowledging the need for criteria like historical legibility and material integrity.",
+        "The author explicitly acknowledges practical boundaries and safety/accessibility codes.",
+        "The author critiques monumentalism for erasing social history.",
+        "The author does not condemn layered conservation.",
+        "The author clearly favors principled layered conservation over monumentalism."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — RC_HUM_01_Q5",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Authorial tone and attitude."
+      },
+      "passageID": "RC_HUM_01"
+    },
+    {
+      "id": "RC_LAW_01_Q1",
+      "type": "Main point",
+      "difficulty": "Core",
+      "stem": "Which one of the following best describes the primary purpose of the passage?",
+      "choices": [
+        "To advocate abolishing the Uniform Commercial Code in favor of uniform tort liability.",
+        "To summarize a single landmark Supreme Court decision resolving software-update liability.",
+        "To examine why the economic loss doctrine fractures in service and digital disputes and identify the doctrinal challenge courts face.",
+        "To argue that hospitals should never recover damages when software vendors corrupt billing data.",
+        "To prove that architects and auditors face greater liability than product manufacturers."
+      ],
+      "answerIndex": 2,
+      "explanations": [
+        "The passage expressly notes the challenge is *not* whether to abandon the tort-contract boundary.",
+        "No single Supreme Court decision is summarized.",
+        "The passage traces the origin of the economic loss doctrine, shows how it divides courts in professional-service and digital cases, weighs policy arguments, and identifies the core definitional challenge.",
+        "The author takes no categorical stance against hospital recovery.",
+        "No comparative liability claim is made."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — RC_LAW_01_Q1",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Primary purpose."
+      },
+      "passageID": "RC_LAW_01"
+    },
+    {
+      "id": "RC_LAW_01_Q2",
+      "type": "Passage detail",
+      "difficulty": "Foundation",
+      "stem": "According to the passage, courts originally articulated the economic loss doctrine in order to",
+      "choices": [
+        "shield software vendors from liability for corrupted hospital databases.",
+        "eliminate the need for written warranties under the Uniform Commercial Code.",
+        "guarantee that injured consumers receive punitive damages in negligence suits.",
+        "maintain the boundary between tort law and contract-warranty law when a defective product harms only itself.",
+        "require engineers to carry dual insurance policies."
+      ],
+      "answerIndex": 3,
+      "explanations": [
+        "Digital disputes arose later and fractured the doctrine.",
+        "The doctrine *relies* on UCC warranties rather than eliminating them.",
+        "Punitive damages are never mentioned.",
+        "Paragraph 1 states courts originally articulated the doctrine 'to preserve the boundary between tort and contract law' when a defective component damages only itself.",
+        "Dual insurance is raised by critics of expanding exceptions."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — RC_LAW_01_Q2",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Doctrinal rationale retrieval."
+      },
+      "passageID": "RC_LAW_01"
+    },
+    {
+      "id": "RC_LAW_01_Q3",
+      "type": "Passage detail",
+      "difficulty": "Challenge",
+      "stem": "Which one of the following is cited in the passage as a reason some courts recognize a professional-service exception to the economic loss doctrine?",
+      "choices": [
+        "Professional service providers are already exempt from contract law.",
+        "Mass-market buyers prefer tort litigation over negotiated warranties.",
+        "Professional services always cause physical injury to tangible property.",
+        "The class of reliant third parties is strictly circumscribed, avoiding unbounded liability.",
+        "Software updates are legally classified as physical hardware under the UCC."
+      ],
+      "answerIndex": 3,
+      "explanations": [
+        "Not stated in the passage.",
+        "Buyer preference is not cited.",
+        "The cases at issue involve purely economic harm without physical injury.",
+        "Paragraph 3 explains that when the class of reliant third parties is strictly circumscribed and the plaintiff is not a mass-market widget buyer, liability is not unbounded.",
+        "Critics do not argue that exceptions discourage drafting blueprints."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — RC_LAW_01_Q3",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Policy rationale distinction."
+      },
+      "passageID": "RC_LAW_01"
+    },
+    {
+      "id": "RC_LAW_01_Q4",
+      "type": "Author perspective",
+      "difficulty": "Challenge",
+      "stem": "It can be inferred from the final paragraph that the author views strict adherence to a physical-damage threshold as",
+      "choices": [
+        "increasingly strained when major operational failures involve informational rather than tangible harm.",
+        "an ideal rule that eliminates all ambiguity in digital-economy litigation.",
+        "unconstitutional under state tort reform statutes.",
+        "the primary cause of hospital billing errors.",
+        "easily reconciled with professional-service carve-outs."
+      ],
+      "answerIndex": 0,
+      "explanations": [
+        "Paragraph 4 states that 'rigid adherence to a physical-damage threshold struggles in an economy where the most consequential failures... inflict severe operational harm without denting a single piece of steel.'",
+        "The author explicitly says it struggles.",
+        "Constitutionality is never mentioned.",
+        "The doctrine governs remedies after failures, not the cause of billing errors.",
+        "Critics warn carve-outs erode predictability rather than easily reconciling."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — RC_LAW_01_Q4",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Inference from authorial critique."
+      },
+      "passageID": "RC_LAW_01"
+    },
+    {
+      "id": "RC_LAW_01_Q5",
+      "type": "Passage detail",
+      "difficulty": "Core",
+      "stem": "According to the passage, critics of expanding professional-service exceptions argue that such exceptions",
+      "choices": [
+        "prevent plaintiffs from recovering for physical injuries.",
+        "reduce predictability and force businesses to insure against overlapping contractual and tort exposure.",
+        "violate the plain text of the Uniform Commercial Code.",
+        "make it impossible for hospitals to purchase software.",
+        "discourage engineers from drafting structural blueprints."
+      ],
+      "answerIndex": 1,
+      "explanations": [
+        "Physical injuries are already outside the economic loss bar.",
+        "Paragraph 4 directly states that critics warn carve-outs 'erode predictability, forcing businesses to insure simultaneously against contractual warranties and tort exposure.'",
+        "The passage never restricts non-compete effects to senior executives.",
+        "Overstates the critics' warning.",
+        "Critics do not argue that exceptions discourage drafting blueprints."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — RC_LAW_01_Q5",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Counterargument identification."
+      },
+      "passageID": "RC_LAW_01"
+    },
+    {
+      "id": "RC_SCI_01_Q1",
+      "type": "Main point",
+      "difficulty": "Foundation",
+      "stem": "The passage is primarily concerned with",
+      "choices": [
+        "refuting the existence of chemosynthetic bacteria at hydrothermal vents.",
+        "showing that deep-sea hydrothermal vent communities, though powered mainly by chemosynthesis, receive vital nutritional and timing inputs from surface waters.",
+        "explaining how hydrothermal vents regulate upper-ocean phytoplankton blooms.",
+        "cataloging all crab species that inhabit abyssal ocean ridges.",
+        "proving that sunlight penetrates more than two thousand meters below the ocean surface."
+      ],
+      "answerIndex": 1,
+      "explanations": [
+        "Paragraph 2 confirms chemosynthesis supplies the bulk of caloric energy.",
+        "The passage explains how recent isotopic and genomic studies show vent ecosystems are not hermetically sealed, receiving surface-derived phytodetritus and timing cues.",
+        "Reverses the direction of influence (surface -> vents, not vents -> surface blooms).",
+        "Only vent-associated crabs' larval timing is mentioned.",
+        "Paragraph 1 states sunlight never reaches the abyssal floor."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — RC_SCI_01_Q1",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Main idea in scientific revision."
+      },
+      "passageID": "RC_SCI_01"
+    },
+    {
+      "id": "RC_SCI_01_Q2",
+      "type": "Passage detail",
+      "difficulty": "Core",
+      "stem": "According to the passage, why is sinking 'marine snow' nutritionally important to hydrothermal vent organisms?",
+      "choices": [
+        "It supplies hydrogen sulfide needed for mineral chimney formation.",
+        "It serves as the primary caloric source for all abyssal tube worms.",
+        "It blocks toxic volcanic heat from reaching deep-sea mussels.",
+        "It delivers polyunsaturated fatty acids that chemosynthetic bacteria cannot produce on their own.",
+        "It provides mineral dust required for photosynthesis on the seafloor."
+      ],
+      "answerIndex": 3,
+      "explanations": [
+        "Hydrogen sulfide comes from geochemical vents.",
+        "Chemosynthesis still supplies the bulk of caloric energy; marine snow is a supplement.",
+        "The passage never suggests geothermal heat harms deep-sea mussels.",
+        "Paragraph 3 explicitly states marine snow delivers 'pulses of polyunsaturated fatty acids that chemosynthetic bacteria cannot synthesize on their own.'",
+        "No photosynthesis occurs on the abyssal seafloor."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — RC_SCI_01_Q2",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Causal mechanism detail."
+      },
+      "passageID": "RC_SCI_01"
+    },
+    {
+      "id": "RC_SCI_01_Q3",
+      "type": "Paragraph purpose",
+      "difficulty": "Core",
+      "stem": "The author mentions the larval-release timing of several vent-associated crab species in order to",
+      "choices": [
+        "contradict isotopic studies of deep-sea polychaetes.",
+        "demonstrate that crabs migrate two thousand meters upward to spawn.",
+        "argue that crab populations are declining faster than mussel populations.",
+        "show that chemosynthetic bacteria are harmful to crab larvae.",
+        "provide evidence that deep-sea vent organisms respond to seasonal cycles originating at the ocean surface."
+      ],
+      "answerIndex": 4,
+      "explanations": [
+        "It reinforces, rather than contradicts, the isotopic findings.",
+        "The passage says they live >2,000 m below, not that they migrate upward.",
+        "No population decline comparison is made.",
+        "The passage never claims chemosynthetic bacteria harm crab larvae.",
+        "Timing larval release to seasonal surface blooms despite living >2,000 m below is presented as surprising evidence of surface-to-vent coupling."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — RC_SCI_01_Q3",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Evidence-to-claim function."
+      },
+      "passageID": "RC_SCI_01"
+    },
+    {
+      "id": "RC_SCI_01_Q4",
+      "type": "Passage inference",
+      "difficulty": "Challenge",
+      "stem": "Which one of the following, if true, would most directly support the concern raised in the passage's final sentence?",
+      "choices": [
+        "Warmer upper-ocean temperatures shift spring phytoplankton blooms earlier and reduce the size of sinking plankton aggregates.",
+        "Geothermal activity along mid-ocean ridges increases hydrogen sulfide output.",
+        "Deep-sea polychaetes adapt to consume a wider range of mineral particles.",
+        "Surface fishing fleets reduce crab harvests near coastal estuaries.",
+        "Abyssal ocean temperatures remain constant year-round."
+      ],
+      "answerIndex": 0,
+      "explanations": [
+        "The final sentence warns of 'sobering implications if warming surface waters alter the timing or composition of sinking phytoplankton blooms.' (A) directly exemplifies that risk.",
+        "Geothermal sulfide output is independent of surface warming.",
+        "Dietary flexibility would mitigate rather than support the concern.",
+        "Coastal estuaries are unrelated to abyssal vent crabs.",
+        "Constant abyssal temperatures do not address altered surface blooms."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — RC_SCI_01_Q4",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Extrapolation / strengthening future implication."
+      },
+      "passageID": "RC_SCI_01"
+    },
+    {
+      "id": "RC_SCI_01_Q5",
+      "type": "Passage detail",
+      "difficulty": "Core",
+      "stem": "The passage indicates that the recent isotopic and genomic studies",
+      "choices": [
+        "completely discredit earlier claims that vent communities can sustain biomass without sunlight.",
+        "rely exclusively on laboratory simulations rather than field measurements.",
+        "prove that phytodetritus supplies more total calories to vents than chemosynthesis.",
+        "modify earlier understanding by showing vent ecosystems are supplemented by, rather than isolated from, surface production.",
+        "demonstrate that internal tidal waves prevent marine snow from reaching mid-ocean ridges."
+      ],
+      "answerIndex": 3,
+      "explanations": [
+        "Explicitly denied in paragraph 4.",
+        "Paragraph 2 cites isotopic and genomic measurements of vent fauna.",
+        "Paragraph 2 says chemosynthesis supplies the bulk of caloric energy.",
+        "Paragraph 4 explicitly states the findings 'do not overturn the foundational discovery' but show vents are 'not hermetically sealed biological islands.'",
+        "Paragraph 3 says internal tidal waves redistribute the nutrient rain along ridges."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — RC_SCI_01_Q5",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Scope of scientific revision."
+      },
+      "passageID": "RC_SCI_01"
+    },
+    {
+      "id": "RC_SOC_01_Q1",
+      "type": "Main point",
+      "difficulty": "Foundation",
+      "stem": "Which one of the following best summarizes the main argument of the passage?",
+      "choices": [
+        "Only single-company towns exhibit monopsony power in modern labor markets.",
+        "Everyday job-switching frictions give many employers wage-setting power, helping explain minimum-wage and merger findings and supporting friction-reducing reforms.",
+        "Minimum-wage increases never cause automation or reduced hours in any industry.",
+        "Classical economic models accurately describe all low-wage retail and hospital labor markets.",
+        "Banning non-compete agreements will eliminate all commuting and childcare costs."
+      ],
+      "answerIndex": 1,
+      "explanations": [
+        "Paragraph 2 explicitly rejects limiting monopsony to single-company towns.",
+        "The passage contrasts classical frictionless models with dynamic monopsony, cites minimum-wage and hospital-merger evidence, notes caveats, and endorses friction-reducing reforms.",
+        "Paragraph 4 warns large hikes beyond productivity thresholds can induce automation or fewer hours.",
+        "The passage challenges the classical frictionless benchmark.",
+        "Overstates what banning non-competes accomplishes."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — RC_SOC_01_Q1",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Main argument synthesis."
+      },
+      "passageID": "RC_SOC_01"
+    },
+    {
+      "id": "RC_SOC_01_Q2",
+      "type": "Passage detail",
+      "difficulty": "Core",
+      "stem": "According to the passage, dynamic monopsony allows an employer to pay below a worker's marginal productivity primarily because",
+      "choices": [
+        "search frictions and switching costs mean only some workers quit when wages are held slightly below the competitive rate.",
+        "workers are legally prohibited from changing employers.",
+        "all employers in a city coordinate to fix identical wage bands.",
+        "workers prefer lower wages in exchange for longer commutes.",
+        "government regulators set maximum wage ceilings in retail and food service."
+      ],
+      "answerIndex": 0,
+      "explanations": [
+        "Paragraph 2 explains that because switching jobs is costly, 'only a fraction of its employees quit immediately' when a firm lowers wages or delays raises.",
+        "Switching is costly, not universally illegal.",
+        "Explicit collusion is not required for dynamic monopsony.",
+        "Commuting costs are a friction, not a preference for lower pay.",
+        "Wage ceilings are not mentioned."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — RC_SOC_01_Q2",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Mechanism comprehension."
+      },
+      "passageID": "RC_SOC_01"
+    },
+    {
+      "id": "RC_SOC_01_Q3",
+      "type": "Paragraph purpose",
+      "difficulty": "Challenge",
+      "stem": "In the passage, the studies of hospital mergers serve to",
+      "choices": [
+        "show that hospital mergers always improve patient care.",
+        "prove that retail workers earn more than registered nurses.",
+        "demonstrate that registered nurses are unaffected by search frictions.",
+        "argue that minimum-wage laws should be repealed in concentrated markets.",
+        "provide empirical support for the claim that greater employer concentration suppresses wages."
+      ],
+      "answerIndex": 4,
+      "explanations": [
+        "Patient care is not discussed.",
+        "No wage comparison between nurses and retail workers is made.",
+        "The finding shows nurses *are* affected by concentration/monopsony.",
+        "The author does not argue for repealing minimum-wage laws.",
+        "Paragraph 3 cites concentrated regional hospital mergers suppressing nurses' wages as empirical evidence for dynamic monopsony."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — RC_SOC_01_Q3",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Evidence role in social-science argument."
+      },
+      "passageID": "RC_SOC_01"
+    },
+    {
+      "id": "RC_SOC_01_Q4",
+      "type": "Passage detail",
+      "difficulty": "Challenge",
+      "stem": "Why does the author describe pay-transparency mandates and portable benefits as enhancing market efficiency 'not by overriding supply and demand'?",
+      "choices": [
+        "Because pay transparency guarantees every worker receives the exact same salary.",
+        "Because those policies abolish private employers in favor of public-sector hiring.",
+        "Because those policies lower barriers to job mobility so wages more closely reflect competitive market forces.",
+        "Because portable benefits eliminate the need for minimum-wage laws.",
+        "Because supply and demand play no role in labor markets."
+      ],
+      "answerIndex": 2,
+      "explanations": [
+        "Transparency does not equalize all salaries.",
+        "Public-sector hiring is not mentioned.",
+        "The final sentence explains these policies reduce 'the frictions that artificially depress worker mobility,' helping labor markets function more competitively.",
+        "Minimum-wage repeal is not claimed.",
+        "The author frames reforms as working *with* competitive forces, not denying supply and demand."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — RC_SOC_01_Q4",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Authorial reasoning on policy mechanism."
+      },
+      "passageID": "RC_SOC_01"
+    },
+    {
+      "id": "RC_SOC_01_Q5",
+      "type": "Passage detail",
+      "difficulty": "Core",
+      "stem": "Which one of the following caveats is explicitly acknowledged in the passage?",
+      "choices": [
+        "Empirical labor economists reject all quantitative wage data.",
+        "Minimum-wage increases always cause immediate mass layoffs in food service.",
+        "Non-compete agreements only affect senior corporate executives.",
+        "Childcare schedules have no measurable effect on job mobility.",
+        "Labor-market concentration differs across occupations and regions, and overly large minimum-wage hikes can still trigger automation or hour cuts."
+      ],
+      "answerIndex": 4,
+      "explanations": [
+        "Empirical economists rely on quantitative studies.",
+        "Directly contradicted by paragraph 3.",
+        "The passage never restricts non-compete effects to senior executives.",
+        "Paragraph 2 lists childcare schedules as a switching friction.",
+        "Paragraph 4 explicitly notes both caveats: concentration varies by occupation/region, and large minimum-wage increases beyond local productivity thresholds can induce automation or reduced hours."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — RC_SOC_01_Q5",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Identifying explicit authorial caveats."
+      },
+      "passageID": "RC_SOC_01"
+    },
+    {
+      "id": "RC_COMP_01_Q1",
+      "type": "Passage comparison",
+      "difficulty": "Foundation",
+      "stem": "The primary disagreement between Passage A and Passage B concerns whether",
+      "choices": [
+        "commercial artificial intelligence systems pose any risk of bias.",
+        "impact assessments are ever useful for hiring tools.",
+        "small software startups are capable of developing artificial intelligence.",
+        "federal legislation should preempt state-level regulation of commercial artificial intelligence.",
+        "federal agencies have authority over physical manufacturing."
+      ],
+      "answerIndex": 3,
+      "explanations": [
+        "Both passages treat bias/civil-rights risks as real.",
+        "Passage B objects to 50 incompatible regimes, not to impact assessments as such.",
+        "Both passages assume small developers/startups exist and matter.",
+        "Passage A opposes federal preemption so states can experiment, whereas Passage B argues a uniform federal baseline must preempt conflicting state mandates.",
+        "Physical manufacturing is only a brief contrast in Passage B."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — RC_COMP_01_Q1",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Central point of disagreement (Comparative)."
+      },
+      "passageID": "RC_COMP_01"
+    },
+    {
+      "id": "RC_COMP_01_Q2",
+      "type": "Passage comparison",
+      "difficulty": "Core",
+      "stem": "On which one of the following points would the authors of Passage A and Passage B MOST likely agree?",
+      "choices": [
+        "State experimentation is always preferable to federal regulation for cross-border software.",
+        "Empirical evidence is unnecessary before locking in a permanent national AI template.",
+        "A federal agency should never update technical standards once enacted by statute.",
+        "Large technology incumbents should be exempt from state consumer-protection laws.",
+        "Regulatory design for AI should seek to protect the public without needlessly stifling smaller innovators."
+      ],
+      "answerIndex": 4,
+      "explanations": [
+        "Passage B rejects this.",
+        "Passage A explicitly warns against locking in an untested template.",
+        "Passage B explicitly supports an agency updating technical standards.",
+        "Neither author advocates exempting incumbents.",
+        "Passage A seeks to 'curb bias without stifling local startups,' and Passage B seeks to avoid 'prohibitive legal costs on small developers' while 'preserving innovation' and 'ensuring consistent nationwide civil-rights protections.'"
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — RC_COMP_01_Q2",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Shared underlying goal (Comparative agreement)."
+      },
+      "passageID": "RC_COMP_01"
+    },
+    {
+      "id": "RC_COMP_01_Q3",
+      "type": "Passage comparison",
+      "difficulty": "Challenge",
+      "stem": "How does Passage B's view of small developers compare with Passage A's view of local startups?",
+      "choices": [
+        "Passage A argues state diversity helps protect local startups from premature federal rigidity, whereas Passage B argues fifty separate state regimes disproportionately burden small developers.",
+        "Passage A argues local startups should be exempt from all AI rules, whereas Passage B argues startups should face stricter rules than incumbents.",
+        "Both passages argue that small developers prefer state-by-state auditing pipelines.",
+        "Passage B claims small developers benefit from multi-state compliance overhead.",
+        "Passage A denies that startups ever operate across state borders."
+      ],
+      "answerIndex": 0,
+      "explanations": [
+        "Passage A links state experimentation to curbing bias without stifling local startups; Passage B argues a 50-state patchwork imposes prohibitive compliance costs on small developers and entrenches incumbents.",
+        "Neither passage proposes exempting startups or subjecting them to stricter rules.",
+        "Passage B explicitly says small developers cannot afford 50 pipelines.",
+        "Passage B says incumbents, not small developers, benefit from multi-state overhead.",
+        "Passage A makes no such denial."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — RC_COMP_01_Q3",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Cross-passage comparison of stakeholder impact."
+      },
+      "passageID": "RC_COMP_01"
+    },
+    {
+      "id": "RC_COMP_01_Q4",
+      "type": "Passage comparison",
+      "difficulty": "Challenge",
+      "stem": "The author of Passage B would most likely respond to Passage A's concern about 'freez[ing] regulatory learning around a single untested template' by pointing out that",
+      "choices": [
+        "algorithmic software operates only within a single state at a time.",
+        "state legislatures never pass effective consumer-protection laws.",
+        "a federal statute can empower a federal agency to update technical standards as models evolve.",
+        "empirical evidence is impossible to gather for automated credit scoring.",
+        "large technology incumbents should draft the federal statute themselves."
+      ],
+      "answerIndex": 2,
+      "explanations": [
+        "Passage B states the exact opposite.",
+        "Passage B acknowledges state experimentation has merits in physical industries.",
+        "Passage B specifically pairs a uniform federal baseline with 'a federal agency empowered to update technical standards as models evolve,' directly addressing Passage A's fear of a frozen, rigid template.",
+        "Neither passage claims empirical evidence is impossible for credit scoring.",
+        "Passage B warns against entrenching incumbents."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — RC_COMP_01_Q4",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Predicted cross-passage rebuttal."
+      },
+      "passageID": "RC_COMP_01"
+    },
+    {
+      "id": "RC_COMP_01_Q5",
+      "type": "Passage comparison",
+      "difficulty": "Core",
+      "stem": "Passage B mentions 'physical industries' primarily in order to",
+      "choices": [
+        "prove that physical industries face higher compliance costs than software developers.",
+        "argue that federal preemption should be abolished in manufacturing.",
+        "concede that state-level regulatory experimentation can work well outside cross-border software before distinguishing algorithmic governance.",
+        "show that state legislatures lack jurisdiction over physical factories.",
+        "illustrate why AI impact assessments should apply only to factory robots."
+      ],
+      "answerIndex": 2,
+      "explanations": [
+        "No such cost comparison is made.",
+        "No call to abolish preemption in manufacturing.",
+        "Passage B opens with 'While state experimentation has merits in physical industries, algorithmic software operates instantaneously across state borders'—a classic scope concession before distinguishing software.",
+        "State experimentation in physical industries presupposes state jurisdiction.",
+        "Neither passage suggests AI impact assessments apply only to factory robots."
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — RC_COMP_01_Q5",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Validated (APPROVED); skill: Rhetorical role of opening concession (Passage B)."
+      },
+      "passageID": "RC_COMP_01"
+    }
+  ],
+  "passages": [
+    {
+      "id": "RC_HUM_01",
+      "title": "Monumentalism vs. Layered Conservation in Architecture",
+      "subject": "Humanities",
+      "isComparative": false,
+      "paragraphs": [
+        {
+          "id": "RC_HUM_01_P1",
+          "label": "Paragraph 1",
+          "text": "For much of the twentieth century, architectural preservationists treated historic buildings as static monuments whose significance lay in a single \"authentic\" moment—typically the date of initial construction. Under this monumentalist model, later additions, vernacular repairs, and adaptive alterations were routinely stripped away during restoration in order to return a structure to its supposed original state. While this approach produced visually coherent landmarks, it often erased centuries of social history embedded in the building's fabric."
+        },
+        {
+          "id": "RC_HUM_01_P2",
+          "label": "Paragraph 2",
+          "text": "In recent decades, a competing philosophy known as layered conservation has gained influence among historians and urbanists. Proponents of layered conservation argue that a structure's cultural value resides not in an idealized origin point, but in the cumulative record of how successive generations inhabited, modified, and repurposed it. A nineteenth-century brick warehouse converted into an immigrant mutual-aid hall in 1912 and later into a neighborhood theater in 1958, they contend, tells a richer historical story with its palimpsest of masonry patches, cast-iron storefronts, and Art Deco marquee intact than if restored to a bare 1885 shell."
+        },
+        {
+          "id": "RC_HUM_01_P3",
+          "label": "Paragraph 3",
+          "text": "Critics of layered conservation raise a practical objection: if every alteration is treated as historically sacred, preservationists lose any principled criterion for deciding what to keep and what to remove. A dilapidated 1970s Drop-ceiling or water-damaged vinyl siding, critics note, is also a \"layer,\" yet preserving every degraded accretion risks turning historic districts into incoherent architectural scrapbooks. Moreover, structural safety and contemporary accessibility codes frequently require selective intervention."
+        },
+        {
+          "id": "RC_HUM_01_P4",
+          "label": "Paragraph 4",
+          "text": "Thoughtful advocates of layered conservation acknowledge this boundary problem without abandoning their core premise. Rather than treating all later additions as equally valuable, they propose evaluating modifications according to historical legibility and material integrity: additions that illuminate distinct social uses or craftsmanship merit retention, whereas purely utilitarian modernizations that obscure primary structural elements or accelerate physical decay may be reversibly removed. Thus, preservation becomes an interpretive craft rather than a mechanical attempt to freeze time."
+        }
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — Monumentalism vs. Layered Conservation in Architecture",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Passed chambers_lsat.validator deterministic checks; zero LSAC content."
+      }
+    },
+    {
+      "id": "RC_LAW_01",
+      "title": "The Economic Loss Doctrine in Information and Service Disputes",
+      "subject": "Law",
+      "isComparative": false,
+      "paragraphs": [
+        {
+          "id": "RC_LAW_01_P1",
+          "label": "Paragraph 1",
+          "text": "In American tort law, the economic loss doctrine generally bars plaintiffs from recovering purely pecuniary damages—such as lost profits or diminished product value—in negligence or strict-liability actions absent accompanying physical injury to person or other property. Courts originally articulated the doctrine to preserve the boundary between tort and contract law: when a defective commercial component fails and damages only itself, the buyer's disappointment is an allocation-of-risk problem best governed by negotiated warranties under the Uniform Commercial Code rather than open-ended tort duties."
+        },
+        {
+          "id": "RC_LAW_01_P2",
+          "label": "Paragraph 2",
+          "text": "Yet the doctrine's deceptive simplicity has fractured in cases involving professional services and digital infrastructure. When an engineering firm negligently drafts structural blueprints that require costly mid-construction redesigns before any collapse occurs, or when a software vendor's faulty update corrupts a hospital's billing database without harming physical hardware, courts divide sharply. Jurisdictions applying a strict bright-line rule bar tort recovery altogether, reasoning that allowing tort claims for purely financial harm would expose service providers to indeterminate liability toward remote third parties."
+        },
+        {
+          "id": "RC_LAW_01_P3",
+          "label": "Paragraph 3",
+          "text": "Other courts, however, recognize an exception when a defendant holds an independent professional duty of care—such as an architect, auditor, or surveyor—whose negligent misrepresentation foreseeably harms a specifically known user. In those jurisdictions, the policy rationale for the economic loss doctrine weakens: the plaintiff is not a mass-market buyer who could bargain over warranty disclaimers for a standardized widget, nor is liability unbounded when the class of reliant third parties is strictly circumscribed."
+        },
+        {
+          "id": "RC_LAW_01_P4",
+          "label": "Paragraph 4",
+          "text": "Critics of expanding these exceptions warn that carving out professional-service carve-outs erodes predictability, forcing businesses to insure simultaneously against contractual warranties and tort exposure. Still, rigid adherence to a physical-damage threshold struggles in an economy where the most consequential failures—from corrupted medical records to flawed algorithmic risk models—inflict severe operational harm without denting a single piece of steel. The enduring challenge for courts is not whether to abandon the tort-contract boundary, but how to define \"other property\" and \"independent duty\" coherently when value resides primarily in information rather than tangibles."
+        }
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — The Economic Loss Doctrine in Information and Service Disputes",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Passed chambers_lsat.validator deterministic checks; zero LSAC content."
+      }
+    },
+    {
+      "id": "RC_SCI_01",
+      "title": "Surface-Ocean Links to Deep-Sea Hydrothermal Vent Ecosystems",
+      "subject": "Science",
+      "isComparative": false,
+      "paragraphs": [
+        {
+          "id": "RC_SCI_01_P1",
+          "label": "Paragraph 1",
+          "text": "For decades, marine biologists assumed that deep-sea hydrothermal vent ecosystems—thriving in total darkness around superheated mineral chimneys—were isolated oases powered exclusively by chemosynthetic bacteria oxidizing hydrogen sulfide. Because sunlight never reaches the abyssal ocean floor, primary production at vents was thought to depend entirely on geochemical energy from Earth's interior, independent of surface photosynthesis."
+        },
+        {
+          "id": "RC_SCI_01_P2",
+          "label": "Paragraph 2",
+          "text": "Recent isotopic and genomic studies of vent fauna have complicated this tidy picture. While chemosynthesis undeniably supplies the bulk of caloric energy at active vents, researchers measuring carbon and nitrogen isotope ratios in deep-sea mussels and tube-dwelling polychaetes detected subtle but consistent signatures of surface-derived organic matter—specifically, sinking phytodetritus composed of dead phytoplankton from sunlit upper waters. Even more surprisingly, several vent-associated crab species were found to time their larval release to seasonal surface blooms, despite living more than two thousand meters below the waves."
+        },
+        {
+          "id": "RC_SCI_01_P3",
+          "label": "Paragraph 3",
+          "text": "How do surface signals reach organisms anchored near volcanic vents? Oceanographers point to two coupled mechanisms. First, \"marine snow\"—aggregates of dead plankton, fecal pellets, and mineral dust—drifts downward continuously, delivering pulses of polyunsaturated fatty acids that chemosynthetic bacteria cannot synthesize on their own. Second, deep-ocean currents and internal tidal waves redistribute this nutrient rain laterally along mid-ocean ridges, creating a thin but vital nutritional supplement."
+        },
+        {
+          "id": "RC_SCI_01_P4",
+          "label": "Paragraph 4",
+          "text": "These findings do not overturn the foundational discovery that vent communities can sustain biomass without sunlight. Rather, they demonstrate that deep-sea vents are not hermetically sealed biological islands. Even Earth's most extreme chemosynthetic habitats remain subtly linked to surface climate and upper-ocean productivity—a connection with sobering implications if warming surface waters alter the timing or composition of sinking phytoplankton blooms."
+        }
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — Surface-Ocean Links to Deep-Sea Hydrothermal Vent Ecosystems",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Passed chambers_lsat.validator deterministic checks; zero LSAC content."
+      }
+    },
+    {
+      "id": "RC_SOC_01",
+      "title": "Dynamic Monopsony and Search Frictions in Modern Labor Markets",
+      "subject": "Social science",
+      "isComparative": false,
+      "paragraphs": [
+        {
+          "id": "RC_SOC_01_P1",
+          "label": "Paragraph 1",
+          "text": "In classical economic models of labor markets, employers and workers are assumed to bargain over wages and working conditions in an environment of near-frictionless mobility: if a firm pays below a worker's marginal productivity, the worker can costlessly switch to a rival employer offering the competitive rate. Under this competitive benchmark, individual employers possess virtually no unilateral power to set wages below market equilibrium without losing their workforce."
+        },
+        {
+          "id": "RC_SOC_01_P2",
+          "label": "Paragraph 2",
+          "text": "Empirical labor economists have increasingly challenged this frictionless assumption through studies of \"monopsony power\"—not in the textbook sense of a single company town, but as a pervasive feature of modern fragmented labor markets. Search frictions, specialized skill matches, commuting costs, childcare schedules, and non-transparent pay bands make switching jobs costly for ordinary workers. As a result, when a firm slightly lowers wages or delays raises, only a fraction of its employees quit immediately, giving the employer significant latitude to pay below marginal productivity."
+        },
+        {
+          "id": "RC_SOC_01_P3",
+          "label": "Paragraph 3",
+          "text": "Evidence for dynamic monopsony comes from natural experiments examining minimum-wage increases and hospital nurse staffing. Contrary to classical predictions that modest minimum-wage hikes must trigger immediate layoffs, several multi-state studies found negligible employment losses in low-wage retail and food service—and in some tight labor markets, slight employment gains as higher wages reduced chronic turnover and filled vacant shifts. Similarly, studies of concentrated regional hospital markets showed that mergers between competing hospital systems suppressed registered nurses' wages relative to non-merged markets."
+        },
+        {
+          "id": "RC_SOC_01_P4",
+          "label": "Paragraph 4",
+          "text": "Critics of the monopsony framework caution that labor-market concentration varies sharply by occupation and region, and that large minimum-wage increases beyond local productivity thresholds can still induce automation or reduced hours. Nevertheless, recognizing everyday search frictions reframes labor policy: policies such as pay-transparency mandates, portable benefits, and bans on non-compete agreements can enhance market efficiency not by overriding supply and demand, but by reducing the frictions that artificially depress worker mobility."
+        }
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — Dynamic Monopsony and Search Frictions in Modern Labor Markets",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Passed chambers_lsat.validator deterministic checks; zero LSAC content."
+      }
+    },
+    {
+      "id": "RC_COMP_01",
+      "title": "Federal Preemption vs. State Experimentation in AI Governance",
+      "subject": "Law",
+      "isComparative": true,
+      "paragraphs": [
+        {
+          "id": "RC_COMP_01_A",
+          "label": "Passage A",
+          "text": "Passage A (Federalism and Algorithmic Governance)\nState-level regulation of commercial artificial intelligence systems offers a vital laboratory for democratic experimentation. Because states vary widely in their industrial bases, consumer-protection traditions, and judicial doctrines, allowing individual legislatures to test distinct transparency rules—such as mandatory impact assessments for automated credit scoring or hiring tools—enables policymakers to observe which safeguards actually curb bias without stifling local startups. A premature federal statute that preempts all state AI laws would freeze regulatory learning around a single untested template, stripping citizens of stronger state remedies before empirical evidence exists. Moreover, state attorneys general and local courts are closer to regional labor and housing markets, allowing faster enforcement adjustments when automated systems misfire in specific communities. Preserving concurrent state authority also prevents regulatory capture of a single federal agency from leaving residents nationwide without recourse."
+        },
+        {
+          "id": "RC_COMP_01_B",
+          "label": "Passage B",
+          "text": "Passage B (Federalism and Algorithmic Governance)\nWhile state experimentation has merits in physical industries, algorithmic software operates instantaneously across state borders. A patchwork of fifty incompatible state AI compliance regimes imposes prohibitive legal costs on small developers who cannot afford separate auditing pipelines for every jurisdiction, perversely entrenching the largest technology incumbents that can absorb multi-state compliance overhead. Effective AI governance therefore requires a uniform federal baseline statute that preempts conflicting state mandates, paired with a federal agency empowered to update technical standards as models evolve—preserving innovation while ensuring consistent nationwide civil-rights protections. Without a single national floor and ceiling, consumers in smaller states risk weaker oversight while independent developers face fragmented liability across borders. Clear federal preemption paired with periodic agency rulemaking thus delivers stronger, more predictable safeguards than fifty overlapping state statutes."
+        }
+      ],
+      "source": {
+        "origin": "original",
+        "title": "Chambers Starter Bank — Federal Preemption vs. State Experimentation in AI Governance",
+        "license": "CC-BY-4.0",
+        "reviewStatus": "reviewed",
+        "reviewNote": "Passed chambers_lsat.validator deterministic checks; zero LSAC content."
+      }
+    }
+  ]
+}

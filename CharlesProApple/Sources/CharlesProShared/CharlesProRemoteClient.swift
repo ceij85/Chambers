@@ -13,6 +13,13 @@ import AppKit
 // manages Guided Case Briefs with read-only opinion PDFs + Sterling Bridge verification,
 // and preserves legacy Deferred Learning JSON records for offline study.
 
+public enum AskSterlingContextTarget: Equatable, Hashable, Sendable {
+    case activeCaseDesk
+    case guidedBrief(UUID)
+    case legacyRecord(String)
+    case none
+}
+
 @MainActor
 public final class CharlesProMobileStore: ObservableObject {
     @Published public var config: CharlesProEndpointConfig
@@ -20,6 +27,7 @@ public final class CharlesProMobileStore: ObservableObject {
     @Published public var selectedRecordId: String?
     @Published public var guidedBriefs: [GuidedCaseBrief] = []
     @Published public var selectedGuidedBriefId: UUID?
+    @Published public var askContextTarget: AskSterlingContextTarget = .activeCaseDesk
     @Published public var directMessages: [DirectDeskMessage] = []
     @Published public var directPrompt: String = ""
     @Published public var includeActiveCaseContext: Bool = true
@@ -35,7 +43,7 @@ public final class CharlesProMobileStore: ObservableObject {
     @Published public var busyQuestionId: String?
     @Published public var isGeneratingHypo: Bool = false
     @Published public var errorMessage: String?
-    @Published public var selectedTab: MobileWorkspaceTab = .brief
+    @Published public var selectedTab: MobileWorkspaceTab = .home
     @Published public var showJSONImporter: Bool = false
     @Published public var showPDFImporter: Bool = false
     @Published public var workspacePolicy: CoursePolicyMode
@@ -63,14 +71,58 @@ public final class CharlesProMobileStore: ObservableObject {
             || !config.fallbackURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
+    /// Resolves which Case Desk opinion or saved analysis Ask Sterling is currently grounded in.
+    public var resolvedAskGuidedBrief: GuidedCaseBrief? {
+        guard includeActiveCaseContext else { return nil }
+        switch askContextTarget {
+        case .activeCaseDesk:
+            return selectedGuidedBrief
+        case .guidedBrief(let id):
+            return guidedBriefs.first(where: { $0.id == id })
+        case .legacyRecord, .none:
+            return nil
+        }
+    }
+
+    public var resolvedAskLegacyRecord: DeferredLearningRecord? {
+        guard includeActiveCaseContext else { return nil }
+        switch askContextTarget {
+        case .activeCaseDesk:
+            return selectedGuidedBrief == nil ? selectedRecord : nil
+        case .legacyRecord(let id):
+            return records.first(where: { $0.recordId == id })
+        case .guidedBrief, .none:
+            return nil
+        }
+    }
+
+    public var resolvedAskContextLabel: String {
+        if let brief = resolvedAskGuidedBrief {
+            return brief.document.title
+        }
+        if let rec = resolvedAskLegacyRecord {
+            return rec.sourceTitle
+        }
+        return "General Legal Study"
+    }
+
     public var directAskPolicyDecision: CoursePolicyDecision {
-        let caseAssociated = includeActiveCaseContext && selectedRecord != nil
+        if let brief = resolvedAskGuidedBrief {
+            return CoursePolicyGate.evaluate(
+                action: .directAsk,
+                activeRecordPolicyRaw: brief.policyMode,
+                workspacePolicy: workspacePolicy,
+                isCaseAssociated: true,
+                contextLabel: brief.document.title
+            )
+        }
+        let rec = resolvedAskLegacyRecord
         return CoursePolicyGate.evaluate(
             action: .directAsk,
-            activeRecordPolicyRaw: selectedRecord?.policyMode,
+            activeRecordPolicyRaw: rec?.policyMode,
             workspacePolicy: workspacePolicy,
-            isCaseAssociated: caseAssociated,
-            contextLabel: caseAssociated ? selectedRecord?.sourceTitle : nil
+            isCaseAssociated: rec != nil,
+            contextLabel: rec?.sourceTitle
         )
     }
 
@@ -844,7 +896,46 @@ public final class CharlesProMobileStore: ObservableObject {
         You are Sterling, a steady, rigorous, British-voiced academic legal tutor inside Chambers. \
         Be concise, candid, and strictly grounded in supplied facts. Never invent case law or citations.
         """
-        if includeActiveCaseContext, let rec = selectedRecord {
+        if let brief = resolvedAskGuidedBrief {
+            var contextParts: [String] = []
+            if let breakdown = brief.sterlingBreakdown {
+                if !breakdown.overview.isEmpty {
+                    contextParts.append("SAVED STERLING OVERVIEW:\n\(breakdown.overview)")
+                }
+                for step in GuidedBriefStep.allCases {
+                    let studentText = brief.text(for: step).trimmingCharacters(in: .whitespacesAndNewlines)
+                    let savedText = (breakdown.steps[step] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !studentText.isEmpty {
+                        contextParts.append("\(step.title.uppercased()) (Student Draft): \(studentText)")
+                    } else if !savedText.isEmpty {
+                        contextParts.append("\(step.title.uppercased()) (Saved Breakdown): \(savedText)")
+                    }
+                }
+                if !breakdown.citedChunks.isEmpty {
+                    let quoteLines = breakdown.citedChunks.prefix(6).map { "p. \($0.jumpPageNumber) (\($0.speakerRole.rawValue)): \"\($0.quote)\"" }
+                    contextParts.append("VERIFIED QUOTES:\n" + quoteLines.joined(separator: "\n"))
+                }
+            } else {
+                for step in GuidedBriefStep.allCases {
+                    let studentText = brief.text(for: step).trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !studentText.isEmpty {
+                        contextParts.append("\(step.title.uppercased()): \(studentText)")
+                    }
+                }
+                if !brief.anchors.isEmpty {
+                    let pinLines = brief.anchors.prefix(6).map { "p. \($0.displayPageNumber) (\($0.speakerRole.rawValue)): \"\($0.quotedText)\"" }
+                    contextParts.append("PINNED QUOTES:\n" + pinLines.joined(separator: "\n"))
+                }
+            }
+            if !brief.teachExplanation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                contextParts.append("STUDENT OWN-WORDS SYNTHESIS:\n\(brief.teachExplanation)")
+            }
+            if !contextParts.isEmpty {
+                systemPrompt += "\n\nACTIVE CASE DESK CONTEXT (\(brief.document.title)):\n" + contextParts.joined(separator: "\n\n")
+            } else {
+                systemPrompt += "\n\nACTIVE CASE DESK OPINION: \(brief.document.title) (\(brief.document.pageCount) pages)."
+            }
+        } else if let rec = resolvedAskLegacyRecord {
             let iracBlock = ["facts", "issue", "rule", "application", "conclusion"]
                 .compactMap { k in rec.analysis.irac[k].map { "\(k.uppercased()): \($0)" } }
                 .joined(separator: "\n")
