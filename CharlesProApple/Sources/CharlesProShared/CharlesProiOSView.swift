@@ -4,17 +4,16 @@ import UniformTypeIdentifiers
 #if os(iOS) || os(macOS)
 
 // MARK: - Chambers Root View (iPhone, iPad, Mac)
-// Build 4 (0.2.0):
-// - Unified Chambers (app) & Sterling (tutor) language from page 1 to the last page
-// - Direct "New Opinion PDF" flow on Case Desk (zero front-page .json jargon)
-// - Legacy .json session import tucked cleanly into Settings -> Advanced
-// - Oxford Editorial typography (Baskerville + Avenir Next), high-contrast ink over
-//   adaptive Liquid Glass backdrops, and clean translucent editorial notes canvas.
-// - Step 3: Sterling's British Voice (/parallm-voice on 8792) wired into Guided Briefs,
-//   Challenge critiques, Ask Sterling replies, and Settings.
+// Build 5 (0.2.0 / 5):
+// - Pronounced Baskerville Chambers header with dark Liquid Glass emblem carried into the app
+// - Single unified navigation bar (zero duplicate toolbar bars when a PDF is open)
+// - Auto-collapses sidebar on PDF open so the reading & writing panes never compress
+// - Restored luminous theme palettes (Cobalt Skyline, Twilight Dusk, Emerald Chambers, Oxford Slate, Archival Paper)
+// - Clean work surface (removed "Offline · Always Allowed" noise)
 
 private final class ChambersRootUIState: ObservableObject {
     @Published var showAdvancedSettings: Bool = false
+    @Published var splitVisibility: NavigationSplitViewVisibility = .all
 }
 
 public struct CharlesProAppleRootView: View {
@@ -52,6 +51,7 @@ public struct CharlesProAppleRootView: View {
             if case .success(let urls) = result, let first = urls.first {
                 store.importNewOpinionPDF(from: first)
                 store.selectedTab = .brief
+                uiState.splitVisibility = .detailOnly
             }
         }
         .fileImporter(
@@ -92,15 +92,15 @@ public struct CharlesProAppleRootView: View {
         .tint(ChambersEditorialTheme.accent)
     }
 
-    // MARK: - iPad / Mac Split Layout
+    // MARK: - iPad / Mac Split Layout (Single Clean Navigation Bar + Auto-Collapsible Sidebar)
 
     private var iPadSplitLayout: some View {
-        NavigationSplitView {
+        NavigationSplitView(columnVisibility: $uiState.splitVisibility) {
             ZStack {
                 ScholarBackdrop(style: store.backdropStyle)
                 sidebarDeskAndSettings
             }
-            .navigationTitle("Chambers")
+            .navigationSplitViewColumnWidth(min: 270, ideal: 300, max: 340)
             .toolbar {
                 ToolbarItem(placement: .automatic) {
                     Button {
@@ -123,20 +123,25 @@ public struct CharlesProAppleRootView: View {
                     }
                     .pickerStyle(.segmented)
                     .padding(.horizontal, 18)
-                    .padding(.top, 12)
+                    .padding(.top, 10)
                     .padding(.bottom, 10)
 
-                    switch store.selectedTab {
-                    case .brief: caseDeskContent
-                    case .teach: teachContent
-                    case .challenge: challengeContent
-                    case .ask: askSterlingContent
-                    case .desk: settingsContent
+                    // Unified detail router: Guided Brief stays live across Case Desk / Teach / Challenge
+                    if store.selectedGuidedBrief != nil && (store.selectedTab == .brief || store.selectedTab == .teach || store.selectedTab == .challenge) {
+                        guidedBriefDetailView
+                    } else {
+                        switch store.selectedTab {
+                        case .brief: caseDeskContent
+                        case .teach: teachContent
+                        case .challenge: challengeContent
+                        case .ask: askSterlingContent
+                        case .desk: settingsContent
+                        }
                     }
                 }
             }
             .toolbar {
-                if store.selectedRecord != nil {
+                if store.selectedRecord != nil && store.selectedGuidedBrief == nil {
                     ToolbarItem(placement: .automatic) {
                         Button("Copy Brief") { store.copySelectedAnalysisForPages() }
                             .foregroundStyle(ChambersEditorialTheme.accent)
@@ -144,7 +149,16 @@ public struct CharlesProAppleRootView: View {
                 }
             }
         }
+        .navigationSplitViewStyle(.balanced)
         .tint(ChambersEditorialTheme.accent)
+    }
+
+    private var activeGuidedRoom: GuidedBriefWorkspaceView.GuidedWorkspaceRoom {
+        switch store.selectedTab {
+        case .teach: return .teach
+        case .challenge: return .challenge
+        default: return .brief
+        }
     }
 
     // MARK: - Tab Wrappers (iPhone)
@@ -176,14 +190,18 @@ public struct CharlesProAppleRootView: View {
         if let rec = store.selectedRecord {
             return rec.sourceTitle
         }
-        return "Case Desk"
+        return "Chambers"
     }
 
     private var teachTab: some View {
         NavigationStack {
             ZStack {
                 ScholarBackdrop(style: store.backdropStyle)
-                teachContent
+                if store.selectedGuidedBrief != nil {
+                    guidedBriefDetailView
+                } else {
+                    teachContent
+                }
             }
             .navigationTitle("Teach")
         }
@@ -193,7 +211,11 @@ public struct CharlesProAppleRootView: View {
         NavigationStack {
             ZStack {
                 ScholarBackdrop(style: store.backdropStyle)
-                challengeContent
+                if store.selectedGuidedBrief != nil {
+                    guidedBriefDetailView
+                } else {
+                    challengeContent
+                }
             }
             .navigationTitle("Challenge")
         }
@@ -222,7 +244,7 @@ public struct CharlesProAppleRootView: View {
     // MARK: - Case Desk Content (Guided Opinion PDFs + Legacy Brief Fallback)
 
     @ViewBuilder
-    private var caseDeskContent: some View {
+    private var guidedBriefDetailView: some View {
         if let selectedId = store.selectedGuidedBriefId,
            let idx = store.guidedBriefs.firstIndex(where: { $0.id == selectedId }) {
             let brief = store.guidedBriefs[idx]
@@ -232,6 +254,7 @@ public struct CharlesProAppleRootView: View {
                     set: { store.guidedBriefs[idx] = $0 }
                 ),
                 pdfURL: store.pdfURL(for: brief),
+                activeRoom: activeGuidedRoom,
                 isSterlingAvailable: store.hasConfiguredRemoteHost,
                 isBreakingDown: store.isBreakingDownOpinion,
                 sterlingStatusMessage: store.sterlingBreakdownStatus,
@@ -254,10 +277,26 @@ public struct CharlesProAppleRootView: View {
                 onStopVoice: {
                     store.stopSterlingVoice()
                 },
+                onSelectRoom: { room in
+                    switch room {
+                    case .brief: store.selectedTab = .brief
+                    case .teach: store.selectedTab = .teach
+                    case .challenge: store.selectedTab = .challenge
+                    }
+                },
                 onPersist: { updated in
                     store.saveGuidedBrief(updated)
                 }
             )
+        } else {
+            emptyCaseDeskCard
+        }
+    }
+
+    @ViewBuilder
+    private var caseDeskContent: some View {
+        if store.selectedGuidedBrief != nil {
+            guidedBriefDetailView
         } else if let rec = store.selectedRecord {
             legacyBriefContent(for: rec)
         } else {
@@ -342,35 +381,12 @@ public struct CharlesProAppleRootView: View {
         }
     }
 
-    // MARK: - Teach Content
+    // MARK: - Teach Content (Legacy Brief Fallback)
 
     private var teachContent: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                if let brief = store.selectedGuidedBrief {
-                    ScholarCard {
-                        VStack(alignment: .leading, spacing: 10) {
-                            ScholarEyebrow(text: "Teach in Your Own Words")
-                            Text(brief.document.title)
-                                .font(ScholarType.sectionTitle)
-                                .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                            if let overview = brief.sterlingBreakdown?.overview, !overview.isEmpty {
-                                Text(overview)
-                                    .font(ScholarType.body)
-                                    .foregroundStyle(ChambersEditorialTheme.inkSecondary)
-                                    .lineSpacing(3)
-                            }
-                            Text(
-                                brief.teachExplanation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                                    ? "Open Case Desk → Teach to draft your own-words explanation of this holding."
-                                    : brief.teachExplanation
-                            )
-                            .font(ScholarType.body)
-                            .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                            .lineSpacing(3)
-                        }
-                    }
-                } else if let rec = store.selectedRecord {
+                if let rec = store.selectedRecord {
                     ScholarCard {
                         VStack(alignment: .leading, spacing: 10) {
                             ScholarEyebrow(text: "Doctrinal Overview")
@@ -393,7 +409,7 @@ public struct CharlesProAppleRootView: View {
         }
     }
 
-    // Clean translucent editorial canvas for student notes (no solid black box)
+    // Clean notes card (removed useless "Offline · Always Allowed" label)
     private func studentNotesCard(for rec: DeferredLearningRecord) -> some View {
         let notesBinding = Binding<String>(
             get: { rec.studentNotes ?? "" },
@@ -401,13 +417,7 @@ public struct CharlesProAppleRootView: View {
         )
         return ScholarCard(accentBorder: ChambersEditorialTheme.accent.opacity(0.65)) {
             VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    ScholarEyebrow(text: "Your Notes")
-                    Spacer()
-                    Text("Offline · Always Allowed")
-                        .font(ScholarType.mono)
-                        .foregroundStyle(ChambersEditorialTheme.verified)
-                }
+                ScholarEyebrow(text: "Your Notes")
                 TextField("Write your own case notes and takeaways...", text: notesBinding, axis: .vertical)
                     .font(ScholarType.body)
                     .foregroundStyle(ChambersEditorialTheme.inkPrimary)
@@ -426,7 +436,7 @@ public struct CharlesProAppleRootView: View {
         }
     }
 
-    // MARK: - Challenge Content (Socratic Cold-Call + Fresh Hypos)
+    // MARK: - Challenge Content (Legacy Brief Socratic Cold-Call)
 
     private var challengeContent: some View {
         ScrollView {
@@ -470,6 +480,8 @@ public struct CharlesProAppleRootView: View {
                                     Image(systemName: "bolt.shield")
                                 }
                                 Text(store.isGeneratingHypo ? "Crafting..." : "New Hypothetical")
+                                    .lineLimit(1)
+                                    .fixedSize(horizontal: true, vertical: false)
                             }
                             .font(ScholarType.caption)
                             .foregroundStyle(Color.white)
@@ -760,11 +772,15 @@ public struct CharlesProAppleRootView: View {
         return (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
     }
 
-    // MARK: - Sidebar (iPad / Mac) & Settings
+    // MARK: - Sidebar (Pronounced Dark-Glass Brand Header + Opinion Library + Settings)
 
     private var sidebarDeskAndSettings: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                ChambersBrandHeader()
+                    .padding(.top, 4)
+                    .padding(.bottom, 2)
+
                 opinionLibraryCard
                 settingsBlocks
             }
@@ -775,6 +791,8 @@ public struct CharlesProAppleRootView: View {
     private var settingsContent: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                ChambersBrandHeader()
+                    .padding(.top, 4)
                 opinionLibraryCard
                 settingsBlocks
             }
@@ -791,9 +809,11 @@ public struct CharlesProAppleRootView: View {
                     Button {
                         store.showPDFImporter = true
                     } label: {
-                        Label("New Opinion PDF", systemImage: "doc.badge.plus")
+                        Label("New PDF", systemImage: "doc.badge.plus")
                             .font(ScholarType.caption)
                             .foregroundStyle(ChambersEditorialTheme.accent)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
                     }
                 }
 
@@ -806,6 +826,7 @@ public struct CharlesProAppleRootView: View {
                         Button {
                             store.selectedGuidedBriefId = brief.id
                             store.selectedTab = .brief
+                            uiState.splitVisibility = .detailOnly
                         } label: {
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
@@ -855,7 +876,7 @@ public struct CharlesProAppleRootView: View {
                 }
                 .pickerStyle(.menu)
                 .tint(ChambersEditorialTheme.accent)
-                Text("Oxford Editorial typography (Baskerville & Avenir Next) with high-contrast ink.")
+                Text("Oxford Editorial typography (Baskerville & Avenir Next) over luminous glass.")
                     .font(ScholarType.caption)
                     .foregroundStyle(ChambersEditorialTheme.inkSecondary)
             }
@@ -938,7 +959,6 @@ public struct CharlesProAppleRootView: View {
             }
         }
 
-        // Step 3: Sterling's British Voice (/parallm-voice on port 8792)
         ScholarCard {
             VStack(alignment: .leading, spacing: 10) {
                 ScholarEyebrow(text: "Sterling's Voice (British Baritone)")
@@ -1088,12 +1108,12 @@ public struct CharlesProAppleRootView: View {
         #endif
     }
 
-    // Front-page empty state: zero .json jargon, leads cleanly with New Opinion PDF
+    // Front-page empty state: dark-glass Chambers emblem + zero .json jargon
     private var emptyCaseDeskCard: some View {
         ScrollView {
             ScholarCard {
-                VStack(alignment: .leading, spacing: 12) {
-                    ScholarEyebrow(text: "Chambers Case Desk")
+                VStack(alignment: .leading, spacing: 14) {
+                    ChambersBrandHeader()
                     Text("Open a new court opinion.")
                         .font(ScholarType.displayTitle)
                         .foregroundStyle(ChambersEditorialTheme.inkPrimary)

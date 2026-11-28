@@ -5,14 +5,15 @@ import UIKit
 import AppKit
 #endif
 
-// MARK: - Chambers Oxford Editorial + Adaptive Liquid Glass Design System
+// MARK: - Chambers Oxford Editorial + Luminous Liquid Glass Design System
 // Shared across iOS, iPadOS, macOS, and watchOS.
-// Typography: Baskerville (editorial legal headings & quotes) + Avenir Next (crisp UI & prose).
-// Contrast: High-legibility adaptive ink tokens + translucent editorial notes canvas.
+// Typography: Baskerville (legible editorial legal headings & quotes) + Avenir Next (crisp UI & prose).
+// Themes: Luminous Cobalt Skyline, Twilight Dusk, Emerald Chambers, Oxford Slate, and Archival Paper.
 
 public enum ChambersBackdropStyle: String, CaseIterable, Identifiable, Codable, Sendable {
     case cobaltSkyline = "Cobalt Skyline"
     case twilightDusk = "Twilight Dusk"
+    case emeraldChambers = "Emerald Chambers"
     case oxfordSlate = "Oxford Slate"
     case archivalPaper = "Archival Paper"
 
@@ -24,44 +25,41 @@ public enum ChambersBackdropStyle: String, CaseIterable, Identifiable, Codable, 
 }
 
 public enum ScholarPalette {
-    // Deep atmospheric base colors (Dark / Liquid Glass)
-    public static let canvasDeep = Color(red: 0.04, green: 0.06, blue: 0.11)
-    public static let canvasMid = Color(red: 0.08, green: 0.11, blue: 0.18)
-    public static let canvasGlowSlate = Color(red: 0.16, green: 0.28, blue: 0.48)
-    public static let canvasGlowBrass = Color(red: 0.62, green: 0.46, blue: 0.24)
-    public static let canvasGlowEmerald = Color(red: 0.14, green: 0.34, blue: 0.32)
+    // Deep atmospheric base colors
+    public static let canvasDeep = Color(red: 0.05, green: 0.07, blue: 0.13)
+    public static let canvasMid = Color(red: 0.09, green: 0.13, blue: 0.22)
+    public static let canvasGlowSlate = Color(red: 0.18, green: 0.34, blue: 0.62)
+    public static let canvasGlowBrass = Color(red: 0.66, green: 0.49, blue: 0.24)
+    public static let canvasGlowEmerald = Color(red: 0.12, green: 0.42, blue: 0.38)
 
-    public static let surfaceOpaque = Color(red: 0.10, green: 0.13, blue: 0.19)
-    public static let hairline = Color.white.opacity(0.18)
-    public static let hairlineStrong = Color.white.opacity(0.32)
+    public static let surfaceOpaque = Color(red: 0.10, green: 0.14, blue: 0.22)
+    public static let hairline = Color.white.opacity(0.20)
+    public static let hairlineStrong = Color.white.opacity(0.36)
 
-    // Sharper, high-contrast ink tokens over colored Liquid Glass backdrops
+    // High-contrast ink tokens over luminous Liquid Glass backdrops
     public static let inkPrimary = Color(red: 0.99, green: 0.985, blue: 0.97)
-    public static let inkSecondary = Color(red: 0.85, green: 0.87, blue: 0.91)
-    public static let inkMuted = Color(red: 0.68, green: 0.72, blue: 0.79)
+    public static let inkSecondary = Color(red: 0.87, green: 0.90, blue: 0.95)
+    public static let inkMuted = Color(red: 0.70, green: 0.75, blue: 0.83)
 
-    // Translucent editorial canvas for notes/editors (replaces harsh solid black box)
-    public static let editorialCanvasFill = Color.white.opacity(0.09)
+    public static let editorialCanvasFill = Color.white.opacity(0.10)
     public static let editorialCanvasBorder = Color.white.opacity(0.24)
 
-    public static let brass = Color(red: 0.91, green: 0.76, blue: 0.47)
-    public static let brassSoft = Color(red: 0.91, green: 0.76, blue: 0.47).opacity(0.20)
+    public static let brass = Color(red: 0.92, green: 0.77, blue: 0.48)
+    public static let brassSoft = Color(red: 0.92, green: 0.77, blue: 0.48).opacity(0.22)
 
-    public static let verified = Color(red: 0.38, green: 0.84, blue: 0.60)
-    public static let warning = Color(red: 0.96, green: 0.74, blue: 0.36)
+    public static let verified = Color(red: 0.38, green: 0.85, blue: 0.61)
+    public static let warning = Color(red: 0.96, green: 0.75, blue: 0.36)
     public static let danger = Color(red: 0.94, green: 0.44, blue: 0.44)
 }
 
-// MARK: - Oxford Editorial Typography Hierarchy
-// Baskerville (Supreme Court / Oxford legal press serif) for headings & verbatim quotes;
-// Avenir Next (crisp geometric humanist sans) for UI controls & readable body prose.
+// MARK: - Oxford Editorial Typography Hierarchy (Legible Non-Cursive Baskerville + Avenir Next)
 
 public enum ScholarType {
     #if os(watchOS)
     public static let displayTitle = Font.custom("Baskerville-SemiBold", size: 18, relativeTo: .headline)
     public static let sectionTitle = Font.custom("Baskerville-SemiBold", size: 15, relativeTo: .subheadline)
     public static let cardHeading = Font.custom("Baskerville-SemiBold", size: 13.5, relativeTo: .subheadline)
-    public static let quote = Font.custom("Baskerville-Italic", size: 12.5, relativeTo: .footnote)
+    public static let quote = Font.custom("Baskerville", size: 13, relativeTo: .footnote)
     public static let body = Font.custom("AvenirNext-Regular", size: 12.5, relativeTo: .body)
     public static let bodyMedium = Font.custom("AvenirNext-Medium", size: 12.5, relativeTo: .body)
     public static let subhead = Font.custom("AvenirNext-Medium", size: 11.5, relativeTo: .footnote)
@@ -70,10 +68,11 @@ public enum ScholarType {
     public static let mono = Font.system(size: 10.5, weight: .regular, design: .monospaced)
     public static let monoBold = Font.system(size: 10.5, weight: .semibold, design: .monospaced)
     #else
+    public static let brandTitle = Font.custom("Baskerville-Bold", size: 24, relativeTo: .title2)
     public static let displayTitle = Font.custom("Baskerville-SemiBold", size: 26, relativeTo: .title2)
     public static let sectionTitle = Font.custom("Baskerville-SemiBold", size: 19, relativeTo: .title3)
     public static let cardHeading = Font.custom("Baskerville-SemiBold", size: 16, relativeTo: .headline)
-    public static let quote = Font.custom("Baskerville-Italic", size: 14.5, relativeTo: .subheadline)
+    public static let quote = Font.custom("Baskerville", size: 15, relativeTo: .subheadline)
     public static let body = Font.custom("AvenirNext-Regular", size: 15, relativeTo: .body)
     public static let bodyMedium = Font.custom("AvenirNext-Medium", size: 15, relativeTo: .body)
     public static let subhead = Font.custom("AvenirNext-Medium", size: 13.5, relativeTo: .subheadline)
@@ -84,7 +83,86 @@ public enum ScholarType {
     #endif
 }
 
-// MARK: - Atmospheric Backdrop (Adaptive Styles)
+// MARK: - Dark Liquid Glass Chambers Emblem & Pronounced Brand Header
+
+public struct ChambersBrandEmblem: View {
+    public let size: CGFloat
+
+    public init(size: CGFloat = 34) {
+        self.size = size
+    }
+
+    public var body: some View {
+        let corner = size * 0.26
+        let shape = RoundedRectangle(cornerRadius: corner, style: .continuous)
+        ZStack {
+            LinearGradient(
+                colors: [
+                    Color(red: 0.08, green: 0.10, blue: 0.16),
+                    Color(red: 0.03, green: 0.05, blue: 0.09)
+                ],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            RadialGradient(
+                colors: [
+                    ScholarPalette.brass.opacity(0.32),
+                    Color(red: 0.16, green: 0.42, blue: 0.82).opacity(0.22),
+                    .clear
+                ],
+                center: .topLeading,
+                startRadius: 2,
+                endRadius: size * 0.95
+            )
+            Text("C")
+                .font(.custom("Baskerville-Bold", size: size * 0.60))
+                .foregroundStyle(
+                    LinearGradient(
+                        colors: [Color(red: 0.99, green: 0.96, blue: 0.88), ScholarPalette.brass],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                )
+                .shadow(color: .black.opacity(0.55), radius: 2, y: 1)
+        }
+        .frame(width: size, height: size)
+        .clipShape(shape)
+        .overlay(
+            shape.strokeBorder(
+                LinearGradient(
+                    colors: [Color.white.opacity(0.45), ScholarPalette.brass.opacity(0.35), Color.white.opacity(0.08)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                ),
+                lineWidth: 1.1
+            )
+        )
+        .shadow(color: .black.opacity(0.38), radius: 6, y: 3)
+    }
+}
+
+public struct ChambersBrandHeader: View {
+    public init() {}
+
+    public var body: some View {
+        HStack(spacing: 11) {
+            ChambersBrandEmblem(size: 36)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Chambers")
+                    .font(ScholarType.brandTitle)
+                    .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                Text("Legal Study & Sterling")
+                    .font(ScholarType.caption)
+                    .foregroundStyle(ChambersEditorialTheme.accent)
+                    .lineLimit(1)
+            }
+        }
+    }
+}
+
+// MARK: - Luminous Atmospheric Backdrop (Restored Vibrant Themes)
 
 public struct ScholarBackdrop: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -100,56 +178,89 @@ public struct ScholarBackdrop: View {
             case .archivalPaper:
                 LinearGradient(
                     colors: [
-                        Color(red: 0.975, green: 0.962, blue: 0.935),
-                        Color(red: 0.945, green: 0.928, blue: 0.892)
+                        Color(red: 0.980, green: 0.968, blue: 0.942),
+                        Color(red: 0.942, green: 0.922, blue: 0.884)
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
             case .cobaltSkyline:
+                // Restored luminous royal/cobalt sapphire gradient
                 LinearGradient(
                     colors: [
-                        Color(red: 0.04, green: 0.08, blue: 0.18),
-                        Color(red: 0.07, green: 0.14, blue: 0.28)
+                        Color(red: 0.06, green: 0.14, blue: 0.34),
+                        Color(red: 0.10, green: 0.24, blue: 0.50),
+                        Color(red: 0.05, green: 0.12, blue: 0.28)
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
                 if !reduceTransparency {
                     RadialGradient(
-                        colors: [Color(red: 0.22, green: 0.44, blue: 0.78).opacity(0.36), .clear],
+                        colors: [Color(red: 0.26, green: 0.56, blue: 0.96).opacity(0.46), .clear],
                         center: .topTrailing,
                         startRadius: 20,
-                        endRadius: 560
+                        endRadius: 620
                     )
                     RadialGradient(
-                        colors: [ScholarPalette.canvasGlowBrass.opacity(0.24), .clear],
+                        colors: [Color(red: 0.18, green: 0.44, blue: 0.84).opacity(0.36), .clear],
                         center: .bottomLeading,
                         startRadius: 30,
-                        endRadius: 580
+                        endRadius: 600
+                    )
+                    RadialGradient(
+                        colors: [ScholarPalette.canvasGlowBrass.opacity(0.22), .clear],
+                        center: .bottomTrailing,
+                        startRadius: 40,
+                        endRadius: 520
                     )
                 }
             case .twilightDusk:
                 LinearGradient(
                     colors: [
-                        Color(red: 0.07, green: 0.06, blue: 0.14),
-                        Color(red: 0.13, green: 0.10, blue: 0.20)
+                        Color(red: 0.11, green: 0.09, blue: 0.24),
+                        Color(red: 0.20, green: 0.14, blue: 0.34),
+                        Color(red: 0.09, green: 0.08, blue: 0.19)
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
                 if !reduceTransparency {
                     RadialGradient(
-                        colors: [Color(red: 0.54, green: 0.36, blue: 0.52).opacity(0.32), .clear],
+                        colors: [Color(red: 0.66, green: 0.40, blue: 0.62).opacity(0.42), .clear],
                         center: .topTrailing,
                         startRadius: 20,
-                        endRadius: 540
+                        endRadius: 580
+                    )
+                    RadialGradient(
+                        colors: [ScholarPalette.canvasGlowBrass.opacity(0.30), .clear],
+                        center: .bottomLeading,
+                        startRadius: 30,
+                        endRadius: 580
+                    )
+                }
+            case .emeraldChambers:
+                LinearGradient(
+                    colors: [
+                        Color(red: 0.04, green: 0.15, blue: 0.16),
+                        Color(red: 0.07, green: 0.25, blue: 0.24),
+                        Color(red: 0.04, green: 0.12, blue: 0.14)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                if !reduceTransparency {
+                    RadialGradient(
+                        colors: [Color(red: 0.16, green: 0.56, blue: 0.48).opacity(0.40), .clear],
+                        center: .topTrailing,
+                        startRadius: 20,
+                        endRadius: 600
                     )
                     RadialGradient(
                         colors: [ScholarPalette.canvasGlowBrass.opacity(0.26), .clear],
                         center: .bottomLeading,
                         startRadius: 30,
-                        endRadius: 580
+                        endRadius: 560
                     )
                 }
             case .oxfordSlate:
@@ -160,22 +271,16 @@ public struct ScholarBackdrop: View {
                 )
                 if !reduceTransparency {
                     RadialGradient(
-                        colors: [ScholarPalette.canvasGlowBrass.opacity(0.28), .clear],
+                        colors: [ScholarPalette.canvasGlowBrass.opacity(0.30), .clear],
                         center: .topTrailing,
                         startRadius: 20,
                         endRadius: 560
                     )
                     RadialGradient(
-                        colors: [ScholarPalette.canvasGlowSlate.opacity(0.36), .clear],
+                        colors: [ScholarPalette.canvasGlowSlate.opacity(0.42), .clear],
                         center: .bottomLeading,
                         startRadius: 30,
                         endRadius: 600
-                    )
-                    RadialGradient(
-                        colors: [ScholarPalette.canvasGlowEmerald.opacity(0.20), .clear],
-                        center: .center,
-                        startRadius: 40,
-                        endRadius: 500
                     )
                 }
             }
@@ -224,8 +329,8 @@ public struct ScholarCard<Content: View>: View {
                     .background(
                         shape.fill(
                             isLight
-                                ? Color.white.opacity(0.68)
-                                : ScholarPalette.canvasDeep.opacity(0.34)
+                                ? Color.white.opacity(0.70)
+                                : ScholarPalette.canvasDeep.opacity(0.30)
                         )
                     )
                     .glassEffect(
@@ -238,8 +343,8 @@ public struct ScholarCard<Content: View>: View {
                         shape.strokeBorder(
                             LinearGradient(
                                 colors: [
-                                    (accentBorder ?? (isLight ? Color.black : Color.white)).opacity(isLight ? 0.22 : 0.34),
-                                    (isLight ? Color.black : Color.white).opacity(0.06)
+                                    (accentBorder ?? (isLight ? Color.black : Color.white)).opacity(isLight ? 0.22 : 0.36),
+                                    (isLight ? Color.black : Color.white).opacity(0.08)
                                 ],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
@@ -266,7 +371,7 @@ public struct ScholarCard<Content: View>: View {
                         shape.fill(
                             isLight
                                 ? Color.white.opacity(0.72)
-                                : ScholarPalette.canvasMid.opacity(0.52)
+                                : ScholarPalette.canvasMid.opacity(0.46)
                         )
                     )
             )
@@ -289,6 +394,8 @@ public struct ScholarPill: View {
         Text(text)
             .font(monospaced ? ScholarType.monoBold : ScholarType.caption)
             .foregroundStyle(tint)
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
             .background(
@@ -311,5 +418,6 @@ public struct ScholarEyebrow: View {
             .font(ScholarType.eyebrow)
             .tracking(1.1)
             .foregroundStyle(ChambersEditorialTheme.accent)
+            .lineLimit(1)
     }
 }

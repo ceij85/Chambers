@@ -3,12 +3,11 @@ import SwiftUI
 import PencilKit
 #endif
 
-// MARK: - Guided Case Briefing Split Workspace (Oxford Editorial + Sterling Bridge)
-// - Oxford Editorial typography (Baskerville + Avenir Next) & sharp ink contrast
-// - Clean translucent editorial notes canvas (no solid-black box)
-// - Fixed top spacing under segmented controls (zero top clipping)
-// - Sterling Bridge: on-the-fly PDF breakdown from page-indexed chunks, 1-tap verified
-//   chunk jumps, and explicit Human Review flags (strictly gated by STRICT_NO_AI & offline mode)
+// MARK: - Guided Case Briefing Split Workspace (Build 5 — Clean Surface, Larger Reader & Pop-Out Notepad)
+// - Single unified navigation driven by parent room (zero duplicate navigation bars)
+// - Translucent workspace surface lets Cobalt Skyline / Twilight Dusk / Emerald / Archival Paper shine through
+// - Zero mid-word wrapping even on narrow split widths
+// - 1-tap "Expand Opinion" for full-width reading + 1-tap "Pop Out" full-screen Typed / Apple Pencil Notepad
 
 private final class GuidedWorkspaceUIState: ObservableObject {
     @Published var pendingSelection: PendingPDFSelection?
@@ -17,15 +16,29 @@ private final class GuidedWorkspaceUIState: ObservableObject {
     @Published var pageJumpRequest: PDFPageJumpRequest?
     @Published var currentPDFPage: Int = 0
     @Published var swapPanesForLeftHand: Bool = false
+    @Published var isOpinionExpanded: Bool = false
     @Published var showScratchpad: Bool = false
-    @Published var activeRoom: GuidedBriefWorkspaceView.GuidedWorkspaceRoom = .brief
+    @Published var showPopOutNotepad: Bool = false
+    @Published var popOutMode: PopOutNotepadMode = .pencil
+    @Published var popOutTarget: PopOutNotepadTarget = .activeStep
     @Published var compactPane: GuidedBriefWorkspaceView.CompactPane = .notes
     @Published var peekHoldingInTeach: Bool = false
+}
+
+enum PopOutNotepadMode: String, CaseIterable {
+    case notes = "Typed Notes"
+    case pencil = "Apple Pencil Pad"
+}
+
+enum PopOutNotepadTarget {
+    case activeStep
+    case teachExplanation
 }
 
 public struct GuidedBriefWorkspaceView: View {
     @Binding public var brief: GuidedCaseBrief
     public let pdfURL: URL
+    public let activeRoom: GuidedWorkspaceRoom
     public let isSterlingAvailable: Bool
     public let isBreakingDown: Bool
     public let sterlingStatusMessage: String?
@@ -35,6 +48,7 @@ public struct GuidedBriefWorkspaceView: View {
     public let onAskSterlingBreakdown: (() -> Void)?
     public let onSpeakText: ((String) -> Void)?
     public let onStopVoice: (() -> Void)?
+    public let onSelectRoom: ((GuidedWorkspaceRoom) -> Void)?
     public let onPersist: (GuidedCaseBrief) -> Void
 
     @StateObject private var ui = GuidedWorkspaceUIState()
@@ -59,6 +73,7 @@ public struct GuidedBriefWorkspaceView: View {
     public init(
         brief: Binding<GuidedCaseBrief>,
         pdfURL: URL,
+        activeRoom: GuidedWorkspaceRoom = .brief,
         isSterlingAvailable: Bool = false,
         isBreakingDown: Bool = false,
         sterlingStatusMessage: String? = nil,
@@ -68,10 +83,12 @@ public struct GuidedBriefWorkspaceView: View {
         onAskSterlingBreakdown: (() -> Void)? = nil,
         onSpeakText: ((String) -> Void)? = nil,
         onStopVoice: (() -> Void)? = nil,
+        onSelectRoom: ((GuidedWorkspaceRoom) -> Void)? = nil,
         onPersist: @escaping (GuidedCaseBrief) -> Void
     ) {
         self._brief = brief
         self.pdfURL = pdfURL
+        self.activeRoom = activeRoom
         self.isSterlingAvailable = isSterlingAvailable
         self.isBreakingDown = isBreakingDown
         self.sterlingStatusMessage = sterlingStatusMessage
@@ -81,6 +98,7 @@ public struct GuidedBriefWorkspaceView: View {
         self.onAskSterlingBreakdown = onAskSterlingBreakdown
         self.onSpeakText = onSpeakText
         self.onStopVoice = onStopVoice
+        self.onSelectRoom = onSelectRoom
         self.onPersist = onPersist
     }
 
@@ -96,59 +114,51 @@ public struct GuidedBriefWorkspaceView: View {
             splitLayout
             #endif
         }
-        .background(ChambersEditorialTheme.paperCanvas.ignoresSafeArea())
+        .background(Color.clear)
         .tint(ChambersEditorialTheme.accent)
-        .toolbar {
-            ToolbarItemGroup(placement: .automatic) {
-                Picker("Room", selection: $ui.activeRoom) {
-                    ForEach(GuidedWorkspaceRoom.allCases) { room in
-                        Text(room.rawValue).tag(room)
-                    }
-                }
-                .pickerStyle(.segmented)
-
-                Button {
-                    ui.swapPanesForLeftHand.toggle()
-                } label: {
-                    Label(
-                        ui.swapPanesForLeftHand ? "Opinion on Left" : "Swap Panes",
-                        systemImage: ui.swapPanesForLeftHand
-                            ? "rectangle.lefthalf.inset.filled"
-                            : "rectangle.righthalf.inset.filled"
-                    )
-                }
-                .help("Swap opinion and writing panes for left- or right-handed use")
-            }
+        #if os(iOS)
+        .fullScreenCover(isPresented: $ui.showPopOutNotepad) {
+            popOutNotepadView
         }
+        #else
+        .sheet(isPresented: $ui.showPopOutNotepad) {
+            popOutNotepadView
+                .frame(minWidth: 720, minHeight: 560)
+        }
+        #endif
     }
 
-    // MARK: - Split Layout (iPad & Mac)
+    // MARK: - Split Layout (iPad & Mac — Expandable Opinion Reader)
 
     @ViewBuilder
     private var splitLayout: some View {
-        #if os(macOS)
-        HSplitView {
-            if ui.swapPanesForLeftHand {
-                rightWorkspacePane.frame(minWidth: 380)
-                leftPDFPane.frame(minWidth: 420)
-            } else {
-                leftPDFPane.frame(minWidth: 420)
-                rightWorkspacePane.frame(minWidth: 380)
+        if ui.isOpinionExpanded {
+            leftPDFPane
+        } else {
+            #if os(macOS)
+            HSplitView {
+                if ui.swapPanesForLeftHand {
+                    rightWorkspacePane.frame(minWidth: 360)
+                    leftPDFPane.frame(minWidth: 420)
+                } else {
+                    leftPDFPane.frame(minWidth: 420)
+                    rightWorkspacePane.frame(minWidth: 360)
+                }
             }
-        }
-        #else
-        HStack(spacing: 0) {
-            if ui.swapPanesForLeftHand {
-                rightWorkspacePane
-                Divider().overlay(ChambersEditorialTheme.hairline)
-                leftPDFPane
-            } else {
-                leftPDFPane
-                Divider().overlay(ChambersEditorialTheme.hairline)
-                rightWorkspacePane
+            #else
+            HStack(spacing: 0) {
+                if ui.swapPanesForLeftHand {
+                    rightWorkspacePane
+                    Divider().overlay(ChambersEditorialTheme.hairline)
+                    leftPDFPane
+                } else {
+                    leftPDFPane
+                    Divider().overlay(ChambersEditorialTheme.hairline)
+                    rightWorkspacePane
+                }
             }
+            #endif
         }
-        #endif
     }
 
     // MARK: - Compact Layout (iPhone — Notes | Pad | Opinion with clean top clearance)
@@ -162,7 +172,7 @@ public struct GuidedBriefWorkspaceView: View {
             }
             .pickerStyle(.segmented)
             .padding(.horizontal, 16)
-            .padding(.top, 12)
+            .padding(.top, 10)
             .padding(.bottom, 10)
 
             Divider().overlay(ChambersEditorialTheme.hairline)
@@ -181,9 +191,23 @@ public struct GuidedBriefWorkspaceView: View {
     private var compactScratchpadPane: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Margin Scratchpad · \(brief.activeStep.title)")
-                    .font(ChambersEditorialTheme.stepHeadingFont)
-                    .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                HStack {
+                    Text("Scratchpad · \(brief.activeStep.title)")
+                        .font(ChambersEditorialTheme.stepHeadingFont)
+                        .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                    Spacer()
+                    Button {
+                        ui.popOutTarget = .activeStep
+                        ui.popOutMode = .pencil
+                        ui.showPopOutNotepad = true
+                    } label: {
+                        Label("Full Screen", systemImage: "arrow.up.left.and.arrow.down.right")
+                            .font(ChambersEditorialTheme.captionFont)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                    }
+                    .buttonStyle(.bordered)
+                }
                 #if canImport(PencilKit) && os(iOS)
                 PencilScratchpadCanvas(
                     drawingData: Binding(
@@ -194,7 +218,7 @@ public struct GuidedBriefWorkspaceView: View {
                         }
                     )
                 )
-                .frame(minHeight: 360)
+                .frame(minHeight: 380)
                 .background(ChambersEditorialTheme.notesCanvasFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -210,9 +234,10 @@ public struct GuidedBriefWorkspaceView: View {
             .padding(.top, 16)
             .padding(.bottom, 24)
         }
+        .background(ChambersEditorialTheme.workspaceScrim)
     }
 
-    // MARK: - Left Pane: Read-Only Judicial Opinion PDF
+    // MARK: - Left Pane: Read-Only Judicial Opinion PDF (With Larger Reading Area Toggle)
 
     private var leftPDFPane: some View {
         VStack(spacing: 0) {
@@ -250,20 +275,64 @@ public struct GuidedBriefWorkspaceView: View {
             if let selection = ui.pendingSelection {
                 pinQuoteBar(for: selection)
             } else {
-                HStack {
+                HStack(spacing: 10) {
                     Text(brief.document.title)
                         .font(ChambersEditorialTheme.captionFont)
-                        .foregroundStyle(ChambersEditorialTheme.inkTertiary)
+                        .foregroundStyle(ChambersEditorialTheme.inkSecondary)
                         .lineLimit(1)
+
                     Spacer()
+
                     Text("Page \(ui.currentPDFPage + 1) of \(max(brief.document.pageCount, 1))")
                         .font(ChambersEditorialTheme.pinMonoFont)
                         .foregroundStyle(ChambersEditorialTheme.inkTertiary)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+
+                    #if os(iOS)
+                    if horizontalSizeClass != .compact {
+                        pdfReaderControls
+                    }
+                    #else
+                    pdfReaderControls
+                    #endif
                 }
-                .padding(.horizontal, 16)
+                .padding(.horizontal, 14)
                 .padding(.vertical, 8)
                 .background(ChambersEditorialTheme.paperElevated)
             }
+        }
+    }
+
+    private var pdfReaderControls: some View {
+        HStack(spacing: 8) {
+            Button {
+                ui.swapPanesForLeftHand.toggle()
+            } label: {
+                Image(systemName: ui.swapPanesForLeftHand
+                      ? "rectangle.lefthalf.inset.filled"
+                      : "rectangle.righthalf.inset.filled")
+                    .font(.caption)
+            }
+            .buttonStyle(.bordered)
+            .help("Swap opinion and writing panes")
+
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    ui.isOpinionExpanded.toggle()
+                }
+            } label: {
+                Label(
+                    ui.isOpinionExpanded ? "Split View" : "Expand Reader",
+                    systemImage: ui.isOpinionExpanded
+                        ? "arrow.down.right.and.arrow.up.left"
+                        : "arrow.up.left.and.arrow.down.right"
+                )
+                .font(ChambersEditorialTheme.captionFont)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+            }
+            .buttonStyle(.bordered)
         }
     }
 
@@ -301,6 +370,7 @@ public struct GuidedBriefWorkspaceView: View {
                     onPersist(brief)
                 } label: {
                     Label("Pin to \(brief.activeStep.title)", systemImage: "bookmark")
+                        .lineLimit(1)
                 }
                 .buttonStyle(.borderedProminent)
             }
@@ -313,14 +383,14 @@ public struct GuidedBriefWorkspaceView: View {
         }
     }
 
-    // MARK: - Right Pane: Editorial Workspace (Brief / Teach / Challenge)
+    // MARK: - Right Pane: Translucent Editorial Workspace (Single Unified Room)
 
     private var rightWorkspacePane: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: 20) {
                 caseHeader
 
-                switch ui.activeRoom {
+                switch activeRoom {
                 case .brief:
                     sterlingBridgePanel
                     guidedBriefStepView
@@ -331,35 +401,35 @@ public struct GuidedBriefWorkspaceView: View {
                 }
             }
             .frame(maxWidth: ChambersEditorialTheme.readableMaxWidth, alignment: .leading)
-            .padding(.horizontal, 22)
-            .padding(.top, 18)
+            .padding(.horizontal, 20)
+            .padding(.top, 16)
             .padding(.bottom, 28)
             .frame(maxWidth: .infinity, alignment: .center)
         }
-        .background(ChambersEditorialTheme.paperCanvas)
+        .background(ChambersEditorialTheme.workspaceScrim)
     }
 
+    // Clean two-row header: zero mid-word vertical wrapping even when sidebar is open
     private var caseHeader: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(brief.document.title)
                 .font(ChambersEditorialTheme.caseTitleFont)
                 .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                .lineLimit(2)
 
-            HStack(spacing: 12) {
-                TextField("Subject (e.g., Torts, Constitutional Law)", text: Binding(
-                    get: { brief.document.subjectTag },
-                    set: {
-                        brief.document.subjectTag = $0
-                        brief.updatedAt = Date()
-                        onPersist(brief)
-                    }
-                ))
-                .textFieldStyle(.plain)
-                .font(ChambersEditorialTheme.captionFont)
-                .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+            TextField("Subject (e.g., Torts, Constitutional Law)", text: Binding(
+                get: { brief.document.subjectTag },
+                set: {
+                    brief.document.subjectTag = $0
+                    brief.updatedAt = Date()
+                    onPersist(brief)
+                }
+            ))
+            .textFieldStyle(.plain)
+            .font(ChambersEditorialTheme.captionFont)
+            .foregroundStyle(ChambersEditorialTheme.inkSecondary)
 
-                Spacer()
-
+            HStack(spacing: 10) {
                 Picker("Policy", selection: Binding(
                     get: { brief.resolvedPolicyMode },
                     set: {
@@ -375,15 +445,21 @@ public struct GuidedBriefWorkspaceView: View {
                 .pickerStyle(.menu)
                 .labelsHidden()
                 .font(ChambersEditorialTheme.pinMonoFont)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+
+                Spacer(minLength: 8)
 
                 Text("\(brief.completedRequiredStepCount)/\(brief.totalRequiredStepCount) steps")
                     .font(ChambersEditorialTheme.pinMonoFont)
                     .foregroundStyle(ChambersEditorialTheme.inkTertiary)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
             }
 
             Divider()
                 .overlay(ChambersEditorialTheme.hairline)
-                .padding(.top, 4)
+                .padding(.top, 2)
         }
     }
 
@@ -397,6 +473,7 @@ public struct GuidedBriefWorkspaceView: View {
                     Text("Sterling Bridge")
                         .font(ChambersEditorialTheme.proseMediumFont)
                         .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                        .lineLimit(1)
                     Text(
                         isLockedByPolicy
                             ? "Locked under Strict No AI — offline briefing & PDF quoting remain active."
@@ -408,7 +485,7 @@ public struct GuidedBriefWorkspaceView: View {
                     .foregroundStyle(isLockedByPolicy ? ChambersEditorialTheme.caution : ChambersEditorialTheme.inkSecondary)
                 }
 
-                Spacer()
+                Spacer(minLength: 8)
 
                 if let onAskSterlingBreakdown {
                     Button {
@@ -421,6 +498,8 @@ public struct GuidedBriefWorkspaceView: View {
                                 Image(systemName: isLockedByPolicy ? "lock.shield.fill" : "text.magnifyingglass")
                             }
                             Text(isBreakingDown ? "Reading..." : (brief.sterlingBreakdown == nil ? "Ask Sterling" : "Refresh"))
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
                         }
                         .font(ChambersEditorialTheme.captionFont)
                     }
@@ -459,13 +538,17 @@ public struct GuidedBriefWorkspaceView: View {
     private func sterlingBreakdownDetail(_ breakdown: SterlingBreakdownResult) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
-                Text("\(breakdown.verifiedChunkCount)/\(breakdown.citedChunks.count) verbatim verified")
+                Text("\(breakdown.verifiedChunkCount)/\(breakdown.citedChunks.count) verified")
                     .font(ChambersEditorialTheme.pinMonoFont)
                     .foregroundStyle(ChambersEditorialTheme.verified)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
                 if !breakdown.humanReviewFlags.isEmpty {
-                    Text("· \(breakdown.humanReviewFlags.count) for human review")
+                    Text("· \(breakdown.humanReviewFlags.count) review")
                         .font(ChambersEditorialTheme.pinMonoFont)
                         .foregroundStyle(ChambersEditorialTheme.caution)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                 }
                 Spacer()
                 if isVoiceActive, let onStopVoice {
@@ -473,6 +556,8 @@ public struct GuidedBriefWorkspaceView: View {
                         onStopVoice()
                     } label: {
                         Label("Stop", systemImage: "stop.fill")
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
                     }
                     .font(ChambersEditorialTheme.captionFont)
                     .buttonStyle(.bordered)
@@ -481,14 +566,18 @@ public struct GuidedBriefWorkspaceView: View {
                         onSpeakText(breakdown.overview)
                     } label: {
                         Label("Listen", systemImage: "speaker.wave.2.fill")
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
                     }
                     .font(ChambersEditorialTheme.captionFont)
                     .buttonStyle(.bordered)
                 }
-                Button("Fill Empty Steps") {
+                Button("Fill Steps") {
                     applySterlingDraftToEmptySteps(breakdown)
                 }
                 .font(ChambersEditorialTheme.captionFont)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
                 .buttonStyle(.bordered)
             }
 
@@ -514,15 +603,20 @@ public struct GuidedBriefWorkspaceView: View {
                                     Text("p. \(chunk.jumpPageNumber)")
                                         .font(ChambersEditorialTheme.pinMonoFont)
                                         .foregroundStyle(ChambersEditorialTheme.accent)
+                                        .fixedSize(horizontal: true, vertical: false)
                                     Text(chunk.step.shortLabel)
                                         .font(ChambersEditorialTheme.captionFont)
                                         .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                                        .lineLimit(1)
                                     Text("· \(chunk.speakerRole.rawValue)")
                                         .font(ChambersEditorialTheme.captionFont)
                                         .foregroundStyle(ChambersEditorialTheme.inkTertiary)
+                                        .lineLimit(1)
                                     Spacer()
                                     Text(chunk.verificationStatus.label)
                                         .font(ChambersEditorialTheme.pinMonoFont)
+                                        .lineLimit(1)
+                                        .fixedSize(horizontal: true, vertical: false)
                                         .foregroundStyle(
                                             chunk.verificationStatus == .verified && !chunk.needsHumanReview
                                                 ? ChambersEditorialTheme.verified
@@ -542,7 +636,7 @@ public struct GuidedBriefWorkspaceView: View {
                             }
                             .padding(10)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(ChambersEditorialTheme.paperSubtle.opacity(0.65), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            .background(ChambersEditorialTheme.paperSubtle, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                         }
                         .buttonStyle(.plain)
                     }
@@ -578,7 +672,7 @@ public struct GuidedBriefWorkspaceView: View {
                                 Spacer()
                             }
                             .padding(8)
-                            .background(ChambersEditorialTheme.caution.opacity(0.10), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            .background(ChambersEditorialTheme.caution.opacity(0.12), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                         }
                         .buttonStyle(.plain)
                     }
@@ -606,14 +700,14 @@ public struct GuidedBriefWorkspaceView: View {
         #endif
     }
 
-    // MARK: - Guided Brief (One Step at a Time)
+    // MARK: - Guided Brief (One Step at a Time + Pop-Out Full-Screen Notepad)
 
     private var guidedBriefStepView: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 16) {
             stepProgressRail
 
             VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .firstTextBaseline) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(brief.activeStep.title)
                         .font(ChambersEditorialTheme.stepHeadingFont)
                         .foregroundStyle(ChambersEditorialTheme.inkPrimary)
@@ -621,11 +715,13 @@ public struct GuidedBriefWorkspaceView: View {
                         Text("Optional")
                             .font(ChambersEditorialTheme.captionFont)
                             .foregroundStyle(ChambersEditorialTheme.inkTertiary)
+                            .fixedSize(horizontal: true, vertical: false)
                     }
                     Spacer()
                     Text("\(brief.activeStep.index + 1) / \(GuidedBriefStep.allCases.count)")
                         .font(ChambersEditorialTheme.pinMonoFont)
                         .foregroundStyle(ChambersEditorialTheme.inkTertiary)
+                        .fixedSize(horizontal: true, vertical: false)
                 }
 
                 Text(brief.activeStep.guidingPrompt)
@@ -634,30 +730,64 @@ public struct GuidedBriefWorkspaceView: View {
                     .lineSpacing(3)
             }
 
-            // Clean translucent editorial canvas (replaces harsh solid-black box)
-            TextEditor(text: Binding(
-                get: { brief.text(for: brief.activeStep) },
-                set: {
-                    brief.setText($0, for: brief.activeStep)
-                    onPersist(brief)
+            // Writing Surface Header with Pop-Out Full-Screen Notepad button
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Text("Notes")
+                        .font(ChambersEditorialTheme.captionFont.weight(.semibold))
+                        .foregroundStyle(ChambersEditorialTheme.inkTertiary)
+                    Spacer()
+                    Button {
+                        ui.popOutTarget = .activeStep
+                        ui.popOutMode = .notes
+                        ui.showPopOutNotepad = true
+                    } label: {
+                        Label("Pop Out", systemImage: "arrow.up.left.and.arrow.down.right")
+                            .font(ChambersEditorialTheme.captionFont)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                    }
+                    .buttonStyle(.bordered)
+
+                    #if canImport(PencilKit) && os(iOS)
+                    Button {
+                        ui.popOutTarget = .activeStep
+                        ui.popOutMode = .pencil
+                        ui.showPopOutNotepad = true
+                    } label: {
+                        Label("Pencil Pad", systemImage: "pencil.tip.crop.circle")
+                            .font(ChambersEditorialTheme.captionFont)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                    }
+                    .buttonStyle(.bordered)
+                    #endif
                 }
-            ))
-            .font(ChambersEditorialTheme.proseFont)
-            .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-            .scrollContentBackground(.hidden)
-            .frame(minHeight: 170)
-            .padding(12)
-            .background(ChambersEditorialTheme.notesCanvasFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(ChambersEditorialTheme.notesCanvasBorder, lineWidth: 1)
-            )
+
+                TextEditor(text: Binding(
+                    get: { brief.text(for: brief.activeStep) },
+                    set: {
+                        brief.setText($0, for: brief.activeStep)
+                        onPersist(brief)
+                    }
+                ))
+                .font(ChambersEditorialTheme.proseFont)
+                .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                .scrollContentBackground(.hidden)
+                .frame(minHeight: 165)
+                .padding(12)
+                .background(ChambersEditorialTheme.notesCanvasFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .strokeBorder(ChambersEditorialTheme.notesCanvasBorder, lineWidth: 1)
+                )
+            }
 
             pinnedAnchorsSection(for: brief.activeStep)
 
             #if canImport(PencilKit) && os(iOS)
             if horizontalSizeClass != .compact {
-                DisclosureGroup("Margin Scratchpad (Apple Pencil)", isExpanded: $ui.showScratchpad) {
+                DisclosureGroup("Inline Pencil Scratchpad", isExpanded: $ui.showScratchpad) {
                     PencilScratchpadCanvas(
                         drawingData: Binding(
                             get: { brief.entries[brief.activeStep]?.pencilDrawingData },
@@ -709,6 +839,8 @@ public struct GuidedBriefWorkspaceView: View {
                                         ? ChambersEditorialTheme.inkPrimary
                                         : ChambersEditorialTheme.inkSecondary
                                 )
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
                         }
                         .padding(.horizontal, 10)
                         .padding(.vertical, 7)
@@ -798,6 +930,8 @@ public struct GuidedBriefWorkspaceView: View {
                 if idx > 0 { brief.activeStep = all[idx - 1] }
             } label: {
                 Label("Previous", systemImage: "chevron.left")
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
             }
             .buttonStyle(.bordered)
             .disabled(idx == 0)
@@ -809,30 +943,48 @@ public struct GuidedBriefWorkspaceView: View {
                     brief.activeStep = all[idx + 1]
                 } label: {
                     Label("Next: \(all[idx + 1].shortLabel)", systemImage: "chevron.right")
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                 }
                 .buttonStyle(.borderedProminent)
             } else {
                 Button {
-                    ui.activeRoom = .teach
+                    onSelectRoom?(.teach)
                 } label: {
                     Label("Continue to Teach", systemImage: "book.pages")
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                 }
                 .buttonStyle(.borderedProminent)
             }
         }
     }
 
-    // MARK: - Teach Room
+    // MARK: - Teach Room (With Pop-Out Full-Screen Notepad)
 
     private var teachRoomView: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Explain It in Your Own Words")
-                    .font(ChambersEditorialTheme.stepHeadingFont)
-                    .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                Text("Without copying from the opinion, explain how the court moved from the facts and rule to its holding as if teaching a classmate.")
-                    .font(ChambersEditorialTheme.promptFont)
-                    .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Explain It in Your Own Words")
+                        .font(ChambersEditorialTheme.stepHeadingFont)
+                        .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                    Text("Without copying from the opinion, explain how the court moved from the facts and rule to its holding.")
+                        .font(ChambersEditorialTheme.promptFont)
+                        .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                }
+                Spacer(minLength: 8)
+                Button {
+                    ui.popOutTarget = .teachExplanation
+                    ui.popOutMode = .notes
+                    ui.showPopOutNotepad = true
+                } label: {
+                    Label("Pop Out", systemImage: "arrow.up.left.and.arrow.down.right")
+                        .font(ChambersEditorialTheme.captionFont)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+                .buttonStyle(.bordered)
             }
 
             TextEditor(text: Binding(
@@ -883,7 +1035,7 @@ public struct GuidedBriefWorkspaceView: View {
         }
     }
 
-    // MARK: - Challenge Room
+    // MARK: - Challenge Room (Fixed Non-Wrapping Confidence Row)
 
     private var challengeRoomView: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -908,9 +1060,11 @@ public struct GuidedBriefWorkspaceView: View {
 
                         Button("Jump to \(item.linkedStep.shortLabel)") {
                             brief.activeStep = item.linkedStep
-                            ui.activeRoom = .brief
+                            onSelectRoom?(.brief)
                         }
                         .font(ChambersEditorialTheme.captionFont)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
                         .buttonStyle(.borderless)
                     }
 
@@ -934,6 +1088,8 @@ public struct GuidedBriefWorkspaceView: View {
                         Text("Confidence")
                             .font(ChambersEditorialTheme.captionFont)
                             .foregroundStyle(ChambersEditorialTheme.inkTertiary)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
                         ForEach(1...5, id: \.self) { level in
                             Button {
                                 item.confidenceRating = level
@@ -962,6 +1118,107 @@ public struct GuidedBriefWorkspaceView: View {
                 }
             }
         }
+    }
+
+    // MARK: - Pop-Out Full-Screen Writing Studio (Whole-Screen Typed Notes or Apple Pencil Notepad)
+
+    private var popOutNotepadView: some View {
+        NavigationStack {
+            VStack(spacing: 14) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(brief.document.title)
+                            .font(ChambersEditorialTheme.caseTitleFont)
+                            .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                            .lineLimit(1)
+                        Text(ui.popOutTarget == .activeStep ? brief.activeStep.title : "Teach in Your Own Words")
+                            .font(ChambersEditorialTheme.captionFont)
+                            .foregroundStyle(ChambersEditorialTheme.accent)
+                    }
+                    Spacer()
+                    #if canImport(PencilKit) && os(iOS)
+                    if ui.popOutTarget == .activeStep {
+                        Picker("Mode", selection: $ui.popOutMode) {
+                            ForEach(PopOutNotepadMode.allCases, id: \.self) { mode in
+                                Text(mode.rawValue).tag(mode)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .frame(maxWidth: 280)
+                    }
+                    #endif
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 12)
+
+                #if canImport(PencilKit) && os(iOS)
+                if ui.popOutTarget == .activeStep && ui.popOutMode == .pencil {
+                    PencilScratchpadCanvas(
+                        drawingData: Binding(
+                            get: { brief.entries[brief.activeStep]?.pencilDrawingData },
+                            set: {
+                                brief.setPencilDrawingData($0, for: brief.activeStep)
+                                onPersist(brief)
+                            }
+                        )
+                    )
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(ChambersEditorialTheme.notesCanvasFill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .strokeBorder(ChambersEditorialTheme.notesCanvasBorder, lineWidth: 1)
+                    )
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 20)
+                } else {
+                    popOutTextEditor
+                }
+                #else
+                popOutTextEditor
+                #endif
+            }
+            .background(ChambersEditorialTheme.paperCanvas.ignoresSafeArea())
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") {
+                        ui.showPopOutNotepad = false
+                    }
+                    .font(ChambersEditorialTheme.proseMediumFont)
+                    .foregroundStyle(ChambersEditorialTheme.accent)
+                }
+            }
+        }
+    }
+
+    private var popOutTextEditor: some View {
+        TextEditor(text: Binding(
+            get: {
+                ui.popOutTarget == .activeStep
+                    ? brief.text(for: brief.activeStep)
+                    : brief.teachExplanation
+            },
+            set: { newValue in
+                if ui.popOutTarget == .activeStep {
+                    brief.setText(newValue, for: brief.activeStep)
+                } else {
+                    brief.teachExplanation = newValue
+                    brief.updatedAt = Date()
+                }
+                onPersist(brief)
+            }
+        ))
+        .font(ChambersEditorialTheme.proseFont)
+        .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+        .scrollContentBackground(.hidden)
+        .padding(16)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(ChambersEditorialTheme.notesCanvasFill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .strokeBorder(ChambersEditorialTheme.notesCanvasBorder, lineWidth: 1)
+        )
+        .padding(.horizontal, 20)
+        .padding(.bottom, 20)
     }
 }
 

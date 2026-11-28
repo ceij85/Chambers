@@ -185,6 +185,10 @@ public final class CharlesProMobileStore: ObservableObject {
 
     public static func normalizedBaseURLString(_ raw: String) -> String {
         var trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return "" }
+        if !trimmed.lowercased().hasPrefix("http://") && !trimmed.lowercased().hasPrefix("https://") {
+            trimmed = "https://\(trimmed)"
+        }
         while trimmed.hasSuffix("/") {
             trimmed.removeLast()
         }
