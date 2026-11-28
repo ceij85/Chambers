@@ -27,11 +27,11 @@ public struct CharlesProEndpointConfig: Codable, Equatable {
 }
 
 public enum MobileWorkspaceTab: String, CaseIterable, Identifiable {
-    case brief = "Brief"
+    case brief = "Case Desk"
     case teach = "Teach"
     case challenge = "Challenge"
-    case ask = "Ask Charles"
-    case desk = "Queue"
+    case ask = "Ask Sterling"
+    case desk = "Settings"
 
     public var id: String { rawValue }
 
@@ -41,7 +41,7 @@ public enum MobileWorkspaceTab: String, CaseIterable, Identifiable {
         case .teach: return "book.pages"
         case .challenge: return "bolt.shield"
         case .ask: return "bubble.left.and.text.bubble.right"
-        case .desk: return "tray.full"
+        case .desk: return "slider.horizontal.3"
         }
     }
 }

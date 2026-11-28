@@ -8,15 +8,18 @@ import UIKit
 import AppKit
 #endif
 
-// MARK: - Multiplatform Charles Pro Store (iPhone, iPad, Mac, Apple Watch)
-// Uses private HTTPS Tailscale endpoint (MacBook Pro 30B-A3B primary, OMEN 8B fallback)
-// and caches Deferred Learning JSON records locally for offline study.
+// MARK: - Multiplatform Chambers Store (iPhone, iPad, Mac, Apple Watch)
+// Uses private HTTPS Tailscale endpoint (MacBook Pro 30B-A3B primary, OMEN 8B fallback),
+// manages Guided Case Briefs with read-only opinion PDFs + Sterling Bridge verification,
+// and preserves legacy Deferred Learning JSON records for offline study.
 
 @MainActor
 public final class CharlesProMobileStore: ObservableObject {
     @Published public var config: CharlesProEndpointConfig
     @Published public var records: [DeferredLearningRecord] = []
     @Published public var selectedRecordId: String?
+    @Published public var guidedBriefs: [GuidedCaseBrief] = []
+    @Published public var selectedGuidedBriefId: UUID?
     @Published public var directMessages: [DirectDeskMessage] = []
     @Published public var directPrompt: String = ""
     @Published public var includeActiveCaseContext: Bool = true
@@ -24,6 +27,9 @@ public final class CharlesProMobileStore: ObservableObject {
     @Published public var statusMessage: String = "Ready"
     @Published public var connectionStatus: String?
     @Published public var isTestingConnection: Bool = false
+    @Published public var isBreakingDownOpinion: Bool = false
+    @Published public var sterlingBreakdownStatus: String?
+    @Published public var sterlingBreakdownError: String?
     @Published public var challengeDrafts: [String: String] = [:]
     @Published public var challengeFeedback: [String: String] = [:]
     @Published public var busyQuestionId: String?
@@ -31,17 +37,30 @@ public final class CharlesProMobileStore: ObservableObject {
     @Published public var errorMessage: String?
     @Published public var selectedTab: MobileWorkspaceTab = .brief
     @Published public var showJSONImporter: Bool = false
+    @Published public var showPDFImporter: Bool = false
     @Published public var workspacePolicy: CoursePolicyMode
+    @Published public var backdropStyle: ChambersBackdropStyle
+    public let voice: SterlingVoiceClient
 
     public typealias RequestLoader = @Sendable (URLRequest) async throws -> (Data, URLResponse)
 
     private static let configKey = "charles_pro_endpoint_config_v1"
     private static let workspacePolicyKey = "charles_pro_workspace_policy_v1"
+    private static let backdropStyleKey = "chambers_backdrop_style_v1"
     private let requestLoader: RequestLoader
     private let customSessionsDirectory: URL?
 
     public var selectedRecord: DeferredLearningRecord? {
         records.first(where: { $0.recordId == selectedRecordId })
+    }
+
+    public var selectedGuidedBrief: GuidedCaseBrief? {
+        guidedBriefs.first(where: { $0.id == selectedGuidedBriefId })
+    }
+
+    public var hasConfiguredRemoteHost: Bool {
+        !config.primaryURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || !config.fallbackURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     public var directAskPolicyDecision: CoursePolicyDecision {
@@ -75,17 +94,30 @@ public final class CharlesProMobileStore: ObservableObject {
         )
     }
 
+    public func sterlingBreakdownPolicyDecision(for brief: GuidedCaseBrief) -> CoursePolicyDecision {
+        CoursePolicyGate.evaluate(
+            action: .caseAnalysis,
+            activeRecordPolicyRaw: brief.policyMode,
+            workspacePolicy: workspacePolicy,
+            isCaseAssociated: true,
+            contextLabel: brief.document.title
+        )
+    }
+
     public init(
         requestLoader: @escaping RequestLoader = { try await URLSession.shared.data(for: $0) },
         sessionsDirectory: URL? = nil,
         initialConfig: CharlesProEndpointConfig? = nil,
-        initialWorkspacePolicy: CoursePolicyMode? = nil
+        initialWorkspacePolicy: CoursePolicyMode? = nil,
+        initialVoiceConfig: SterlingVoiceConfig? = nil,
+        voiceAudioHandler: SterlingVoiceClient.AudioPlaybackHandler? = nil
     ) {
         self.requestLoader = requestLoader
         self.customSessionsDirectory = sessionsDirectory
         if let initialWorkspacePolicy {
             self.workspacePolicy = initialWorkspacePolicy
-        } else if let raw = UserDefaults.standard.string(forKey: Self.workspacePolicyKey) {
+        } else if sessionsDirectory == nil,
+                  let raw = UserDefaults.standard.string(forKey: Self.workspacePolicyKey) {
             self.workspacePolicy = CoursePolicyMode.parse(raw, fallback: .studyOnly)
         } else {
             self.workspacePolicy = .studyOnly
@@ -98,7 +130,44 @@ public final class CharlesProMobileStore: ObservableObject {
         } else {
             self.config = CharlesProEndpointConfig()
         }
+        if let rawStyle = UserDefaults.standard.string(forKey: Self.backdropStyleKey),
+           let parsedStyle = ChambersBackdropStyle(rawValue: rawStyle) {
+            self.backdropStyle = parsedStyle
+        } else {
+            self.backdropStyle = .cobaltSkyline
+        }
+        self.voice = SterlingVoiceClient(
+            requestLoader: requestLoader,
+            initialConfig: initialVoiceConfig,
+            persistToDefaults: sessionsDirectory == nil,
+            audioPlaybackHandler: voiceAudioHandler
+        )
         loadLocalSessions()
+        loadGuidedBriefs()
+    }
+
+    public func speakWithSterling(
+        _ text: String,
+        sourceID: String? = nil,
+        policy: CoursePolicyMode? = nil,
+        contextLabel: String? = nil
+    ) async {
+        let resolvedPolicy = policy ?? selectedRecord?.resolvedPolicyMode ?? workspacePolicy
+        await voice.speak(
+            text,
+            sourceID: sourceID,
+            activePolicy: resolvedPolicy,
+            contextLabel: contextLabel
+        )
+    }
+
+    public func stopSterlingVoice() {
+        voice.stop()
+    }
+
+    public func setBackdropStyle(_ style: ChambersBackdropStyle) {
+        backdropStyle = style
+        UserDefaults.standard.set(style.rawValue, forKey: Self.backdropStyleKey)
     }
 
     public func setWorkspacePolicy(_ policy: CoursePolicyMode) {
@@ -167,7 +236,7 @@ public final class CharlesProMobileStore: ObservableObject {
         config.bearerToken = config.bearerToken.trimmingCharacters(in: .whitespacesAndNewlines)
         if let data = try? JSONEncoder().encode(config) {
             UserDefaults.standard.set(data, forKey: Self.configKey)
-            statusMessage = "Saved Tailscale connection settings."
+            statusMessage = "Saved connection settings."
             connectionStatus = "Saved locally."
         }
     }
@@ -180,7 +249,7 @@ public final class CharlesProMobileStore: ObservableObject {
         ].filter { !$0.url.isEmpty }
 
         guard !candidates.isEmpty else {
-            connectionStatus = "Enter a Tailscale HTTPS URL first."
+            connectionStatus = "Enter a private HTTPS host URL first."
             return
         }
 
@@ -218,6 +287,8 @@ public final class CharlesProMobileStore: ObservableObject {
         connectionStatus = results.joined(separator: " • ")
     }
 
+    // MARK: - Guided Case Briefs Vault & New Opinion PDF Flow (Build 4)
+
     private var sessionsDirectory: URL {
         if let customSessionsDirectory {
             try? FileManager.default.createDirectory(at: customSessionsDirectory, withIntermediateDirectories: true)
@@ -229,6 +300,155 @@ public final class CharlesProMobileStore: ObservableObject {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }
+
+    public var guidedBriefStore: GuidedBriefLocalStore {
+        GuidedBriefLocalStore(rootDirectory: sessionsDirectory.appendingPathComponent("GuidedVault", isDirectory: true))
+    }
+
+    public func pdfURL(for brief: GuidedCaseBrief) -> URL {
+        guidedBriefStore.pdfURL(for: brief)
+    }
+
+    public func loadGuidedBriefs() {
+        do {
+            let loaded = try guidedBriefStore.loadAllBriefs()
+            guidedBriefs = loaded
+            if selectedGuidedBriefId == nil || !loaded.contains(where: { $0.id == selectedGuidedBriefId }) {
+                selectedGuidedBriefId = loaded.first?.id
+            }
+        } catch {
+            errorMessage = "Could not load opinion library: \(error.localizedDescription)"
+        }
+    }
+
+    /// Direct "New Opinion PDF" import: always creates a fresh GuidedCaseBrief record from any valid PDF
+    /// (fixes the old existing-record SHA-256 "Attach Opinion doesn't match" dead end).
+    @discardableResult
+    public func importNewOpinionPDF(from url: URL, subjectTag: String = "") -> GuidedCaseBrief? {
+        do {
+            let brief = try guidedBriefStore.importPDF(
+                from: url,
+                subjectTag: subjectTag,
+                policyMode: workspacePolicy
+            )
+            loadGuidedBriefs()
+            selectedGuidedBriefId = brief.id
+            sterlingBreakdownStatus = nil
+            sterlingBreakdownError = nil
+            errorMessage = nil
+            statusMessage = "Opened \(brief.document.title) in Case Desk."
+            return brief
+        } catch {
+            errorMessage = error.localizedDescription
+            statusMessage = "Could not import opinion PDF."
+            return nil
+        }
+    }
+
+    public func saveGuidedBrief(_ brief: GuidedCaseBrief) {
+        do {
+            try guidedBriefStore.save(brief)
+            if let idx = guidedBriefs.firstIndex(where: { $0.id == brief.id }) {
+                guidedBriefs[idx] = brief
+            } else {
+                guidedBriefs.insert(brief, at: 0)
+            }
+        } catch {
+            errorMessage = "Could not save brief: \(error.localizedDescription)"
+        }
+    }
+
+    public func deleteGuidedBrief(_ brief: GuidedCaseBrief) {
+        do {
+            try guidedBriefStore.delete(brief)
+            guidedBriefs.removeAll { $0.id == brief.id }
+            if selectedGuidedBriefId == brief.id {
+                selectedGuidedBriefId = guidedBriefs.first?.id
+            }
+            statusMessage = "Removed \(brief.document.title)."
+        } catch {
+            errorMessage = "Could not remove brief: \(error.localizedDescription)"
+        }
+    }
+
+    /// Sterling Bridge: breaks down a newly imported opinion PDF on the fly from page-indexed chunks,
+    /// deterministically verifies every cited quote, and flags dissents, footnotes, page mismatches,
+    /// and unverified spans for human review. Strictly blocked under `STRICT_NO_AI` (zero HTTP requests).
+    public func runSterlingBreakdown(for briefId: UUID) async {
+        guard let idx = guidedBriefs.firstIndex(where: { $0.id == briefId }) else { return }
+        let brief = guidedBriefs[idx]
+
+        let decision = sterlingBreakdownPolicyDecision(for: brief)
+        guard decision.isAllowed else {
+            sterlingBreakdownError = decision.blockedMessage
+            sterlingBreakdownStatus = "Blocked by Strict No AI policy."
+            return
+        }
+
+        let candidates: [(url: String, model: String, label: String)] = [
+            (config.primaryURL.trimmingCharacters(in: .whitespacesAndNewlines), config.primaryModel, "Sterling (MacBook Pro 30B)"),
+            (config.fallbackURL.trimmingCharacters(in: .whitespacesAndNewlines), config.fallbackModel, "Sterling (OMEN 8B)")
+        ].filter { !$0.url.isEmpty }
+
+        guard !candidates.isEmpty else {
+            sterlingBreakdownError = "Offline mode: connect your MacBook Pro or OMEN host in Settings to ask Sterling to break down this opinion."
+            sterlingBreakdownStatus = "No AI host connected."
+            return
+        }
+
+        let pdfURL = guidedBriefStore.pdfURL(for: brief)
+        let chunks = PDFChunkExtractor.extractChunks(from: pdfURL)
+        guard !chunks.isEmpty else {
+            sterlingBreakdownError = "No selectable text found in this PDF. Brief manually or run OCR before asking Sterling."
+            sterlingBreakdownStatus = "No selectable text."
+            return
+        }
+
+        isBreakingDownOpinion = true
+        sterlingBreakdownError = nil
+        sterlingBreakdownStatus = "Sterling is reading \(chunks.count) page-indexed chunks..."
+
+        let prompt = SterlingChunkVerifier.buildPrompt(
+            caseTitle: brief.document.title,
+            chunks: chunks
+        )
+
+        var lastError = "Could not reach any configured Sterling host."
+        for candidate in candidates {
+            do {
+                let raw = try await queryChatCompletions(
+                    baseURLString: candidate.url,
+                    model: candidate.model,
+                    token: config.bearerToken,
+                    systemPrompt: prompt.system,
+                    userPrompt: prompt.user,
+                    maxTokens: 2200
+                )
+                let verified = SterlingChunkVerifier.verify(
+                    rawResponse: raw,
+                    chunks: chunks,
+                    engineLabel: candidate.label,
+                    hasSelectableTextLayer: brief.document.hasSelectableTextLayer
+                )
+                if let currentIdx = guidedBriefs.firstIndex(where: { $0.id == briefId }) {
+                    guidedBriefs[currentIdx].sterlingBreakdown = verified
+                    guidedBriefs[currentIdx].updatedAt = Date()
+                    saveGuidedBrief(guidedBriefs[currentIdx])
+                }
+                isBreakingDownOpinion = false
+                sterlingBreakdownStatus = "Verified \(verified.verifiedChunkCount)/\(verified.citedChunks.count) quotes via \(candidate.label)."
+                return
+            } catch {
+                lastError = "\(candidate.label): \(error.localizedDescription)"
+            }
+        }
+
+        isBreakingDownOpinion = false
+        sterlingBreakdownError = lastError
+        sterlingBreakdownStatus = "Sterling breakdown failed."
+    }
+
+    // MARK: - Legacy Saved Sessions (Settings -> Advanced)
 
     public func loadLocalSessions() {
         let fm = FileManager.default
@@ -283,7 +503,7 @@ public final class CharlesProMobileStore: ObservableObject {
                 : "Imported \(importedCount) briefs for offline study."
             errorMessage = lastError
         } else if let lastError {
-            errorMessage = "Could not import session JSON: \(lastError)"
+            errorMessage = "Could not import legacy session: \(lastError)"
         }
     }
 
@@ -291,7 +511,7 @@ public final class CharlesProMobileStore: ObservableObject {
         guard let idx = records.firstIndex(where: { $0.recordId == recordId }) else { return }
         records[idx].studentNotes = notes
         persistRecord(records[idx])
-        statusMessage = "Interpretation saved."
+        statusMessage = "Notes saved."
     }
 
     public func archiveAllSessions() {
@@ -307,7 +527,7 @@ public final class CharlesProMobileStore: ObservableObject {
         }
         records = []
         selectedRecordId = nil
-        statusMessage = "Queue cleared (archived safely)."
+        statusMessage = "Saved sessions archived."
     }
 
     private func persistRecord(_ rec: DeferredLearningRecord) {
@@ -355,7 +575,7 @@ public final class CharlesProMobileStore: ObservableObject {
         statusMessage = "Copied clean brief for Pages."
     }
 
-    // MARK: - Interactive Socratic Challenge (Live Tailscale Critique + Offline Fallback + Fresh Hypos)
+    // MARK: - Interactive Socratic Challenge (Live Sterling Critique + Offline Fallback + Fresh Hypos)
 
     public func submitChallengeAnswer(for question: SocraticQuestionDTO) async {
         guard let recIdx = records.firstIndex(where: { $0.recordId == selectedRecordId }) else { return }
@@ -377,14 +597,14 @@ public final class CharlesProMobileStore: ObservableObject {
 
         busyQuestionId = question.questionId
         errorMessage = nil
-        statusMessage = "Evaluating your cold-call response..."
+        statusMessage = "Sterling is evaluating your cold-call response..."
 
         let iracBlock = ["facts", "issue", "rule", "application", "conclusion"]
             .compactMap { k in rec.analysis.irac[k].map { "\(k.uppercased()): \($0)" } }
             .joined(separator: "\n")
 
         let systemPrompt = """
-        You are Charles, a steady, rigorous, British-voiced law professor conducting a Socratic cold call. \
+        You are Sterling, a steady, rigorous, British-voiced law professor conducting a Socratic cold call inside Chambers. \
         Evaluate the student's response strictly against the supplied case brief. Never invent outside holdings. \
         Format your critique cleanly in three short labeled parts:
         **What You Nailed:** (1-2 sentences)
@@ -428,7 +648,6 @@ public final class CharlesProMobileStore: ObservableObject {
             }
         }
 
-        // Offline fallback so Challenge stays genuinely usable without Tailscale
         let lowered = answer.lowercased()
         let matched = question.expectedConcepts.filter { lowered.contains($0.lowercased()) }
         let missed = question.expectedConcepts.filter { !lowered.contains($0.lowercased()) }
@@ -441,7 +660,7 @@ public final class CharlesProMobileStore: ObservableObject {
             let hitLine = matched.isEmpty ? "none of the core keywords yet" : matched.joined(separator: ", ")
             let missLine = missed.isEmpty ? "all core hooks covered" : missed.prefix(4).joined(separator: ", ")
             critiqueText = """
-            *(Offline check — connect Tailscale for live 30B Socratic feedback)*
+            *(Offline check — connect your host in Settings for live Sterling feedback)*
             **Concepts Matched:** \(hitLine)
             **Check Next (p. \(question.anchorPage)):** \(missLine)
             **Guidance:** \(question.modelGuidance)
@@ -498,13 +717,13 @@ public final class CharlesProMobileStore: ObservableObject {
         ].filter { !$0.url.isEmpty }
 
         guard !candidates.isEmpty else {
-            errorMessage = "Connect your MacBook Pro or OMEN Tailscale host first to generate fresh hypotheticals."
+            errorMessage = "Connect your MacBook Pro or OMEN host in Settings first to generate fresh hypotheticals."
             return
         }
 
         isGeneratingHypo = true
         errorMessage = nil
-        statusMessage = "Crafting a fresh law-school hypothetical..."
+        statusMessage = "Sterling is crafting a fresh hypothetical..."
 
         let iracBlock = ["facts", "issue", "rule", "application", "conclusion"]
             .compactMap { k in rec.analysis.irac[k].map { "\(k.uppercased()): \($0)" } }
@@ -516,7 +735,7 @@ public final class CharlesProMobileStore: ObservableObject {
         let defaultSection = rec.teachingSession.socraticQuestions.first?.anchorSection ?? "OPINION"
 
         let systemPrompt = """
-        You are Charles, a rigorous law professor writing a brand-new, exam-grade cold-call hypothetical \
+        You are Sterling, a rigorous law professor writing a brand-new, exam-grade cold-call hypothetical \
         strictly testing the legal rule from the supplied case. Do NOT repeat any existing question. \
         Return ONLY valid JSON with keys:
         {"prompt": "...", "expected_concepts": ["...", "...", "..."], "anchor_page": \(defaultPage), "model_guidance": "..."}
@@ -529,7 +748,7 @@ public final class CharlesProMobileStore: ObservableObject {
         \(existingPrompts)
         """
 
-        var lastError = "Could not reach Tailscale host."
+        var lastError = "Could not reach configured host."
         for candidate in candidates {
             do {
                 let raw = try await queryChatCompletions(
@@ -597,7 +816,7 @@ public final class CharlesProMobileStore: ObservableObject {
         )
     }
 
-    // MARK: - Tailscale OpenAI-Compatible Ask Charles (Primary MacBook Pro -> Fallback OMEN)
+    // MARK: - Ask Sterling (Primary MacBook Pro 30B -> Fallback OMEN 8B)
 
     public func sendDirectAsk(_ customPrompt: String? = nil) async {
         let prompt = (customPrompt ?? directPrompt).trimmingCharacters(in: .whitespacesAndNewlines)
@@ -615,10 +834,10 @@ public final class CharlesProMobileStore: ObservableObject {
         directMessages.append(DirectDeskMessage(isUser: true, text: prompt))
         isBusy = true
         errorMessage = nil
-        statusMessage = "Asking Charles over Tailscale..."
+        statusMessage = "Asking Sterling..."
 
         var systemPrompt = """
-        You are Charles, a steady, rigorous, British-voiced academic legal study partner. \
+        You are Sterling, a steady, rigorous, British-voiced academic legal tutor inside Chambers. \
         Be concise, candid, and strictly grounded in supplied facts. Never invent case law or citations.
         """
         if includeActiveCaseContext, let rec = selectedRecord {
@@ -635,12 +854,12 @@ public final class CharlesProMobileStore: ObservableObject {
 
         guard !candidates.isEmpty else {
             isBusy = false
-            errorMessage = "Configure your MacBook Pro or OMEN Tailscale HTTPS URL in Queue → Connection Settings."
-            statusMessage = "No Tailscale host configured."
+            errorMessage = "Configure your MacBook Pro or OMEN HTTPS URL in Settings."
+            statusMessage = "No AI host configured."
             return
         }
 
-        var lastError = "Could not reach any configured Tailscale host."
+        var lastError = "Could not reach any configured host."
         for candidate in candidates {
             do {
                 let reply = try await queryChatCompletions(
@@ -685,7 +904,6 @@ public final class CharlesProMobileStore: ObservableObject {
             req.setValue("Bearer \(cleanToken)", forHTTPHeaderField: "Authorization")
         }
 
-        // Propagate transport errors (offline/timeout/refused) so failover to OMEN 8B happens in seconds.
         let (data, response) = try await requestLoader(req)
         guard let http = response as? HTTPURLResponse,
               (200...299).contains(http.statusCode) else {
@@ -699,13 +917,13 @@ public final class CharlesProMobileStore: ObservableObject {
         model: String,
         token: String,
         systemPrompt: String,
-        userPrompt: String
+        userPrompt: String,
+        maxTokens: Int = 1200
     ) async throws -> String {
         guard let url = Self.chatCompletionsEndpointURL(from: baseURLString) else {
             throw URLError(.badURL)
         }
 
-        // Auto-discover the exact model ID served by mlx_lm.server / OMEN so offline local paths never 404.
         let resolvedModel = try await fetchFirstServedModelID(baseURLString: baseURLString, token: token) ?? model
 
         var request = URLRequest(url: url)
@@ -720,7 +938,7 @@ public final class CharlesProMobileStore: ObservableObject {
         let body: [String: Any] = [
             "model": resolvedModel,
             "temperature": 0.2,
-            "max_tokens": 1200,
+            "max_tokens": maxTokens,
             "messages": [
                 ["role": "system", "content": systemPrompt],
                 ["role": "user", "content": "\(userPrompt)\n/no_think"]

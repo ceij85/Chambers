@@ -2,8 +2,8 @@ import SwiftUI
 
 #if os(watchOS)
 
-// MARK: - Apple Watch Companion: Socratic Cold-Call Flashcards + Quick Voice Ask Charles
-// Purpose-built for a wrist screen: concise retrieval cards + voice dictation to Tailscale host.
+// MARK: - Apple Watch Companion: Socratic Cold-Call Flashcards + Quick Voice Ask Sterling
+// Purpose-built for a wrist screen: concise retrieval cards + voice dictation to Sterling.
 
 public struct CharlesProWatchRootView: View {
     @ObservedObject var store: CharlesProMobileStore
@@ -20,7 +20,7 @@ public struct CharlesProWatchRootView: View {
                 quickVoiceAskTab
             }
             .tabViewStyle(.verticalPage)
-            .navigationTitle("Charles Pro")
+            .navigationTitle("Chambers")
         }
     }
 
@@ -60,7 +60,7 @@ public struct CharlesProWatchRootView: View {
                     ScholarCard(padding: 12) {
                         VStack(alignment: .leading, spacing: 6) {
                             ScholarEyebrow(text: "Socratic Deck")
-                            Text("Sync a case from Charles Pro on iPhone to drill cold-call questions here.")
+                            Text("Open a case in Chambers on iPhone to drill cold-call questions here.")
                                 .font(ScholarType.caption)
                                 .foregroundStyle(ScholarPalette.inkSecondary)
                         }
@@ -74,7 +74,7 @@ public struct CharlesProWatchRootView: View {
     private var quickVoiceAskTab: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                ScholarEyebrow(text: "Voice Ask Charles")
+                ScholarEyebrow(text: "Ask Sterling")
                 TextField("Dictate question...", text: $store.directPrompt)
                     .font(ScholarType.body)
                 Button(store.isBusy ? "Asking..." : "Send") {
