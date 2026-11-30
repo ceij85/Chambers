@@ -1244,18 +1244,12 @@ public struct CharlesProAppleRootView: View {
                         text: $store.config.omenURL,
                         isURL: true
                     )
-                    Text("Earl Grey routes chat, opinion breakdowns, and Socratic drills directly to your HP OMEN over Tailscale—no Mac MLX server required.")
-                        .font(ScholarType.caption)
-                        .foregroundStyle(ChambersEditorialTheme.inkSecondary)
                 } else {
                     styledHostField(
                         placeholder: "Custom Private HTTPS Host",
                         text: $store.config.primaryURL,
                         isURL: true
                     )
-                    Text("Routes inference exclusively to your custom private HTTPS host with no automatic fallback.")
-                        .font(ScholarType.caption)
-                        .foregroundStyle(ChambersEditorialTheme.inkSecondary)
                 }
 
                 SecureField("Access Token (optional)", text: $store.config.bearerToken)
