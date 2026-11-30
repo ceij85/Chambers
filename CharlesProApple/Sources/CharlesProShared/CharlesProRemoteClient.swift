@@ -57,6 +57,7 @@ public final class CharlesProMobileStore: ObservableObject {
     private static let backdropStyleKey = "chambers_backdrop_style_v1"
     private let requestLoader: RequestLoader
     private let customSessionsDirectory: URL?
+    private let userDefaults: UserDefaults
 
     public var selectedRecord: DeferredLearningRecord? {
         records.first(where: { $0.recordId == selectedRecordId })
@@ -67,8 +68,7 @@ public final class CharlesProMobileStore: ObservableObject {
     }
 
     public var hasConfiguredRemoteHost: Bool {
-        !config.primaryURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            || !config.fallbackURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        config.activeInferenceTarget != nil
     }
 
     /// Resolves which Case Desk opinion or saved analysis Ask Sterling is currently grounded in.
@@ -162,27 +162,29 @@ public final class CharlesProMobileStore: ObservableObject {
         initialConfig: CharlesProEndpointConfig? = nil,
         initialWorkspacePolicy: CoursePolicyMode? = nil,
         initialVoiceConfig: SterlingVoiceConfig? = nil,
-        voiceAudioHandler: SterlingVoiceClient.AudioPlaybackHandler? = nil
+        voiceAudioHandler: SterlingVoiceClient.AudioPlaybackHandler? = nil,
+        userDefaults: UserDefaults = .standard
     ) {
         self.requestLoader = requestLoader
         self.customSessionsDirectory = sessionsDirectory
+        self.userDefaults = userDefaults
         if let initialWorkspacePolicy {
             self.workspacePolicy = initialWorkspacePolicy
         } else if sessionsDirectory == nil,
-                  let raw = UserDefaults.standard.string(forKey: Self.workspacePolicyKey) {
+                  let raw = userDefaults.string(forKey: Self.workspacePolicyKey) {
             self.workspacePolicy = CoursePolicyMode.parse(raw, fallback: .studyOnly)
         } else {
             self.workspacePolicy = .studyOnly
         }
         if let initialConfig {
             self.config = initialConfig
-        } else if let data = UserDefaults.standard.data(forKey: Self.configKey),
+        } else if let data = userDefaults.data(forKey: Self.configKey),
                   let decoded = try? JSONDecoder().decode(CharlesProEndpointConfig.self, from: data) {
             self.config = decoded
         } else {
             self.config = CharlesProEndpointConfig()
         }
-        if let rawStyle = UserDefaults.standard.string(forKey: Self.backdropStyleKey),
+        if let rawStyle = userDefaults.string(forKey: Self.backdropStyleKey),
            let parsedStyle = ChambersBackdropStyle(rawValue: rawStyle) {
             self.backdropStyle = parsedStyle
         } else {
@@ -287,60 +289,57 @@ public final class CharlesProMobileStore: ObservableObject {
     }
 
     public func saveConfig() {
+        config.omenURL = config.omenURL.trimmingCharacters(in: .whitespacesAndNewlines)
         config.primaryURL = config.primaryURL.trimmingCharacters(in: .whitespacesAndNewlines)
         config.fallbackURL = config.fallbackURL.trimmingCharacters(in: .whitespacesAndNewlines)
         config.bearerToken = config.bearerToken.trimmingCharacters(in: .whitespacesAndNewlines)
         if let data = try? JSONEncoder().encode(config) {
-            UserDefaults.standard.set(data, forKey: Self.configKey)
-            statusMessage = "Saved connection settings."
-            connectionStatus = "Saved locally."
+            userDefaults.set(data, forKey: Self.configKey)
+            statusMessage = "Saved \(config.selectedBackend.label) settings."
+            connectionStatus = "Saved locally (\(config.selectedBackend.label))."
         }
     }
 
+    /// Verifies BOTH model discovery (GET /v1/models) and a live generation probe
+    /// (POST /v1/chat/completions) against ONLY the selected inference backend.
     public func testConnection() async {
         saveConfig()
-        let candidates: [(url: String, label: String)] = [
-            (config.primaryURL, "MacBook Pro (30B)"),
-            (config.fallbackURL, "OMEN (8B)")
-        ].filter { !$0.url.isEmpty }
-
-        guard !candidates.isEmpty else {
-            connectionStatus = "Enter a private HTTPS host URL first."
+        guard let target = config.activeInferenceTarget else {
+            connectionStatus = "Enter your \(config.selectedBackend.label) HTTPS URL first."
             return
         }
 
         isTestingConnection = true
         defer { isTestingConnection = false }
 
-        var results: [String] = []
-        for candidate in candidates {
-            guard let url = Self.modelsEndpointURL(from: candidate.url) else {
-                results.append("\(candidate.label): Invalid URL")
-                continue
-            }
-            var req = URLRequest(url: url)
-            req.httpMethod = "GET"
-            req.timeoutInterval = 8
-            if !config.bearerToken.isEmpty {
-                req.setValue("Bearer \(config.bearerToken)", forHTTPHeaderField: "Authorization")
-            }
-            do {
-                let (data, response) = try await requestLoader(req)
-                if let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) {
-                    if let discovered = Self.parseFirstModelID(from: data) {
-                        results.append("\(candidate.label): Connected (\(Self.shortModelLabel(discovered)))")
-                    } else {
-                        results.append("\(candidate.label): Connected")
-                    }
-                } else {
-                    let code = (response as? HTTPURLResponse)?.statusCode ?? -1
-                    results.append("\(candidate.label): HTTP \(code)")
-                }
-            } catch {
-                results.append("\(candidate.label): \(error.localizedDescription)")
-            }
+        let discoveredModel: String?
+        do {
+            discoveredModel = try await fetchFirstServedModelID(baseURLString: target.url, token: config.bearerToken)
+        } catch {
+            connectionStatus = "\(target.label): Unavailable — \(error.localizedDescription)"
+            return
         }
-        connectionStatus = results.joined(separator: " • ")
+
+        let modelToUse = discoveredModel ?? target.model
+        let shortModel = Self.shortModelLabel(modelToUse)
+        do {
+            let probeReply = try await sendChatCompletionsRequest(
+                baseURLString: target.url,
+                model: modelToUse,
+                token: config.bearerToken,
+                systemPrompt: "Respond concisely.",
+                userPrompt: "Reply with OK.",
+                maxTokens: 16,
+                timeoutInterval: 20
+            )
+            if probeReply.isEmpty {
+                connectionStatus = "\(target.label): Models reachable (\(shortModel)), but generation returned empty output."
+            } else {
+                connectionStatus = "\(target.label): Live generation verified (\(shortModel))"
+            }
+        } catch {
+            connectionStatus = "\(target.label): Models reachable (\(shortModel)), but generation failed — \(error.localizedDescription)"
+        }
     }
 
     // MARK: - Guided Case Briefs Vault & New Opinion PDF Flow (Build 4)
@@ -441,13 +440,8 @@ public final class CharlesProMobileStore: ObservableObject {
             return
         }
 
-        let candidates: [(url: String, model: String, label: String)] = [
-            (config.primaryURL.trimmingCharacters(in: .whitespacesAndNewlines), config.primaryModel, "Sterling (MacBook Pro 30B)"),
-            (config.fallbackURL.trimmingCharacters(in: .whitespacesAndNewlines), config.fallbackModel, "Sterling (OMEN 8B)")
-        ].filter { !$0.url.isEmpty }
-
-        guard !candidates.isEmpty else {
-            sterlingBreakdownError = "Offline mode: connect your MacBook Pro or OMEN host in Settings to ask Sterling to break down this opinion."
+        guard let target = config.activeInferenceTarget else {
+            sterlingBreakdownError = "Offline mode: configure your \(config.selectedBackend.label) HTTPS URL in Settings to ask Earl Grey to break down this opinion."
             sterlingBreakdownStatus = "No AI host connected."
             return
         }
@@ -455,53 +449,47 @@ public final class CharlesProMobileStore: ObservableObject {
         let pdfURL = guidedBriefStore.pdfURL(for: brief)
         let chunks = PDFChunkExtractor.extractChunks(from: pdfURL)
         guard !chunks.isEmpty else {
-            sterlingBreakdownError = "No selectable text found in this PDF. Brief manually or run OCR before asking Sterling."
+            sterlingBreakdownError = "No selectable text found in this PDF. Brief manually or run OCR before asking Earl Grey."
             sterlingBreakdownStatus = "No selectable text."
             return
         }
 
         isBreakingDownOpinion = true
         sterlingBreakdownError = nil
-        sterlingBreakdownStatus = "Sterling is reading \(chunks.count) page-indexed chunks..."
+        sterlingBreakdownStatus = "Earl Grey is reading \(chunks.count) page-indexed chunks via \(target.label)..."
 
         let prompt = SterlingChunkVerifier.buildPrompt(
             caseTitle: brief.document.title,
             chunks: chunks
         )
 
-        var lastError = "Could not reach any configured Sterling host."
-        for candidate in candidates {
-            do {
-                let raw = try await queryChatCompletions(
-                    baseURLString: candidate.url,
-                    model: candidate.model,
-                    token: config.bearerToken,
-                    systemPrompt: prompt.system,
-                    userPrompt: prompt.user,
-                    maxTokens: 2200
-                )
-                let verified = SterlingChunkVerifier.verify(
-                    rawResponse: raw,
-                    chunks: chunks,
-                    engineLabel: candidate.label,
-                    hasSelectableTextLayer: brief.document.hasSelectableTextLayer
-                )
-                if let currentIdx = guidedBriefs.firstIndex(where: { $0.id == briefId }) {
-                    guidedBriefs[currentIdx].sterlingBreakdown = verified
-                    guidedBriefs[currentIdx].updatedAt = Date()
-                    saveGuidedBrief(guidedBriefs[currentIdx])
-                }
-                isBreakingDownOpinion = false
-                sterlingBreakdownStatus = "Verified \(verified.verifiedChunkCount)/\(verified.citedChunks.count) quotes via \(candidate.label)."
-                return
-            } catch {
-                lastError = "\(candidate.label): \(error.localizedDescription)"
+        do {
+            let raw = try await queryChatCompletions(
+                baseURLString: target.url,
+                model: target.model,
+                token: config.bearerToken,
+                systemPrompt: prompt.system,
+                userPrompt: prompt.user,
+                maxTokens: 2200
+            )
+            let verified = SterlingChunkVerifier.verify(
+                rawResponse: raw,
+                chunks: chunks,
+                engineLabel: target.label,
+                hasSelectableTextLayer: brief.document.hasSelectableTextLayer
+            )
+            if let currentIdx = guidedBriefs.firstIndex(where: { $0.id == briefId }) {
+                guidedBriefs[currentIdx].sterlingBreakdown = verified
+                guidedBriefs[currentIdx].updatedAt = Date()
+                saveGuidedBrief(guidedBriefs[currentIdx])
             }
+            isBreakingDownOpinion = false
+            sterlingBreakdownStatus = "Verified \(verified.verifiedChunkCount)/\(verified.citedChunks.count) quotes via \(target.label)."
+        } catch {
+            isBreakingDownOpinion = false
+            sterlingBreakdownError = "\(target.label) unavailable: \(error.localizedDescription). Your PDF and saved notes remain intact offline."
+            sterlingBreakdownStatus = "Breakdown unavailable."
         }
-
-        isBreakingDownOpinion = false
-        sterlingBreakdownError = lastError
-        sterlingBreakdownStatus = "Sterling breakdown failed."
     }
 
     // MARK: - Legacy Saved Sessions (Settings -> Advanced)
@@ -682,25 +670,19 @@ public final class CharlesProMobileStore: ObservableObject {
         \(answer)
         """
 
-        let candidates: [(url: String, model: String, label: String)] = [
-            (config.primaryURL.trimmingCharacters(in: .whitespacesAndNewlines), config.primaryModel, "Charles Pro (Mac)"),
-            (config.fallbackURL.trimmingCharacters(in: .whitespacesAndNewlines), config.fallbackModel, "Charles Duo (OMEN)")
-        ].filter { !$0.url.isEmpty }
-
         var critiqueText: String?
         var verdict = "LIVE_EVALUATED"
 
-        for candidate in candidates {
+        if let target = config.activeInferenceTarget {
             if let reply = try? await queryChatCompletions(
-                baseURLString: candidate.url,
-                model: candidate.model,
+                baseURLString: target.url,
+                model: target.model,
                 token: config.bearerToken,
                 systemPrompt: systemPrompt,
                 userPrompt: userPrompt
             ) {
                 critiqueText = reply
-                statusMessage = "Evaluated via \(candidate.label)."
-                break
+                statusMessage = "Evaluated via \(target.label)."
             }
         }
 
@@ -767,19 +749,14 @@ public final class CharlesProMobileStore: ObservableObject {
             return
         }
 
-        let candidates: [(url: String, model: String, label: String)] = [
-            (config.primaryURL.trimmingCharacters(in: .whitespacesAndNewlines), config.primaryModel, "Charles Pro (Mac)"),
-            (config.fallbackURL.trimmingCharacters(in: .whitespacesAndNewlines), config.fallbackModel, "Charles Duo (OMEN)")
-        ].filter { !$0.url.isEmpty }
-
-        guard !candidates.isEmpty else {
-            errorMessage = "Connect your MacBook Pro or OMEN host in Settings first to generate fresh hypotheticals."
+        guard let target = config.activeInferenceTarget else {
+            errorMessage = "Configure your \(config.selectedBackend.label) HTTPS URL in Settings first to generate fresh hypotheticals."
             return
         }
 
         isGeneratingHypo = true
         errorMessage = nil
-        statusMessage = "Sterling is crafting a fresh hypothetical..."
+        statusMessage = "Earl Grey is crafting a fresh hypothetical..."
 
         let iracBlock = ["facts", "issue", "rule", "application", "conclusion"]
             .compactMap { k in rec.analysis.irac[k].map { "\(k.uppercased()): \($0)" } }
@@ -791,7 +768,7 @@ public final class CharlesProMobileStore: ObservableObject {
         let defaultSection = rec.teachingSession.socraticQuestions.first?.anchorSection ?? "OPINION"
 
         let systemPrompt = """
-        You are Sterling, a rigorous law professor writing a brand-new, exam-grade cold-call hypothetical \
+        You are Earl Grey, a rigorous law professor writing a brand-new, exam-grade cold-call hypothetical \
         strictly testing the legal rule from the supplied case. Do NOT repeat any existing question. \
         Return ONLY valid JSON with keys:
         {"prompt": "...", "expected_concepts": ["...", "...", "..."], "anchor_page": \(defaultPage), "model_guidance": "..."}
@@ -804,34 +781,28 @@ public final class CharlesProMobileStore: ObservableObject {
         \(existingPrompts)
         """
 
-        var lastError = "Could not reach configured host."
-        for candidate in candidates {
-            do {
-                let raw = try await queryChatCompletions(
-                    baseURLString: candidate.url,
-                    model: candidate.model,
-                    token: config.bearerToken,
-                    systemPrompt: systemPrompt,
-                    userPrompt: userPrompt
-                )
-                let parsed = parseGeneratedHypothetical(
-                    raw: raw,
-                    defaultPage: defaultPage,
-                    defaultSection: defaultSection
-                )
-                records[recIdx].teachingSession.socraticQuestions.append(parsed)
-                persistRecord(records[recIdx])
-                isGeneratingHypo = false
-                statusMessage = "Added a new hypothetical via \(candidate.label)."
-                return
-            } catch {
-                lastError = "\(candidate.label): \(error.localizedDescription)"
-            }
+        do {
+            let raw = try await queryChatCompletions(
+                baseURLString: target.url,
+                model: target.model,
+                token: config.bearerToken,
+                systemPrompt: systemPrompt,
+                userPrompt: userPrompt
+            )
+            let parsed = parseGeneratedHypothetical(
+                raw: raw,
+                defaultPage: defaultPage,
+                defaultSection: defaultSection
+            )
+            records[recIdx].teachingSession.socraticQuestions.append(parsed)
+            persistRecord(records[recIdx])
+            isGeneratingHypo = false
+            statusMessage = "Added a new hypothetical via \(target.label)."
+        } catch {
+            isGeneratingHypo = false
+            errorMessage = "\(target.label) unavailable: \(error.localizedDescription)"
+            statusMessage = "Could not generate hypothetical."
         }
-
-        isGeneratingHypo = false
-        errorMessage = lastError
-        statusMessage = "Could not generate hypothetical."
     }
 
     private func parseGeneratedHypothetical(
@@ -942,40 +913,29 @@ public final class CharlesProMobileStore: ObservableObject {
             systemPrompt += "\n\nACTIVE CASE CONTEXT (\(rec.sourceTitle)):\n\(iracBlock)"
         }
 
-        let candidates: [(url: String, model: String, label: String)] = [
-            (config.primaryURL.trimmingCharacters(in: .whitespacesAndNewlines), config.primaryModel, "Charles Pro (Mac)"),
-            (config.fallbackURL.trimmingCharacters(in: .whitespacesAndNewlines), config.fallbackModel, "Charles Duo (OMEN)")
-        ].filter { !$0.url.isEmpty }
-
-        guard !candidates.isEmpty else {
+        guard let target = config.activeInferenceTarget else {
             isBusy = false
-            errorMessage = "Configure your MacBook Pro or OMEN HTTPS URL in Settings."
+            errorMessage = "Configure your \(config.selectedBackend.label) HTTPS URL in Settings."
             statusMessage = "No AI host configured."
             return
         }
 
-        var lastError = "Could not reach any configured host."
-        for candidate in candidates {
-            do {
-                let reply = try await queryChatCompletions(
-                    baseURLString: candidate.url,
-                    model: candidate.model,
-                    token: config.bearerToken,
-                    systemPrompt: systemPrompt,
-                    userPrompt: prompt
-                )
-                directMessages.append(DirectDeskMessage(isUser: false, text: reply, engineLabel: candidate.label))
-                isBusy = false
-                statusMessage = "Responded via \(candidate.label)."
-                return
-            } catch {
-                lastError = "\(candidate.label): \(error.localizedDescription)"
-            }
+        do {
+            let reply = try await queryChatCompletions(
+                baseURLString: target.url,
+                model: target.model,
+                token: config.bearerToken,
+                systemPrompt: systemPrompt,
+                userPrompt: prompt
+            )
+            directMessages.append(DirectDeskMessage(isUser: false, text: reply, engineLabel: target.label))
+            isBusy = false
+            statusMessage = "Responded via \(target.label)."
+        } catch {
+            isBusy = false
+            errorMessage = "\(target.label) unavailable: \(error.localizedDescription). Your saved readings and notes remain available offline."
+            statusMessage = "Connection failed."
         }
-
-        isBusy = false
-        errorMessage = lastError
-        statusMessage = "Connection failed."
     }
 
     private static func parseFirstModelID(from data: Data) -> String? {
@@ -989,20 +949,26 @@ public final class CharlesProMobileStore: ObservableObject {
     }
 
     private func fetchFirstServedModelID(baseURLString: String, token: String) async throws -> String? {
-        guard let url = Self.modelsEndpointURL(from: baseURLString) else { return nil }
+        guard let url = Self.modelsEndpointURL(from: baseURLString) else {
+            throw URLError(.badURL)
+        }
 
         var req = URLRequest(url: url)
         req.httpMethod = "GET"
-        req.timeoutInterval = 6
+        req.timeoutInterval = 8
         let cleanToken = token.trimmingCharacters(in: .whitespacesAndNewlines)
         if !cleanToken.isEmpty {
             req.setValue("Bearer \(cleanToken)", forHTTPHeaderField: "Authorization")
         }
 
         let (data, response) = try await requestLoader(req)
-        guard let http = response as? HTTPURLResponse,
-              (200...299).contains(http.statusCode) else {
-            return nil
+        guard let http = response as? HTTPURLResponse else {
+            throw NSError(domain: "CharlesPro", code: -1, userInfo: [NSLocalizedDescriptionKey: "Invalid server response from /v1/models."])
+        }
+        guard (200...299).contains(http.statusCode) else {
+            let snippet = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines).prefix(140) ?? ""
+            let detail = snippet.isEmpty ? "HTTP \(http.statusCode)" : "HTTP \(http.statusCode) (\(snippet))"
+            throw NSError(domain: "CharlesPro", code: http.statusCode, userInfo: [NSLocalizedDescriptionKey: detail])
         }
         return Self.parseFirstModelID(from: data)
     }
@@ -1015,15 +981,34 @@ public final class CharlesProMobileStore: ObservableObject {
         userPrompt: String,
         maxTokens: Int = 1200
     ) async throws -> String {
+        let resolvedModel = try await fetchFirstServedModelID(baseURLString: baseURLString, token: token) ?? model
+        return try await sendChatCompletionsRequest(
+            baseURLString: baseURLString,
+            model: resolvedModel,
+            token: token,
+            systemPrompt: systemPrompt,
+            userPrompt: userPrompt,
+            maxTokens: maxTokens,
+            timeoutInterval: 90
+        )
+    }
+
+    private func sendChatCompletionsRequest(
+        baseURLString: String,
+        model: String,
+        token: String,
+        systemPrompt: String,
+        userPrompt: String,
+        maxTokens: Int,
+        timeoutInterval: TimeInterval
+    ) async throws -> String {
         guard let url = Self.chatCompletionsEndpointURL(from: baseURLString) else {
             throw URLError(.badURL)
         }
 
-        let resolvedModel = try await fetchFirstServedModelID(baseURLString: baseURLString, token: token) ?? model
-
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
-        request.timeoutInterval = 90
+        request.timeoutInterval = timeoutInterval
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         let cleanToken = token.trimmingCharacters(in: .whitespacesAndNewlines)
         if !cleanToken.isEmpty {
@@ -1031,7 +1016,7 @@ public final class CharlesProMobileStore: ObservableObject {
         }
 
         let body: [String: Any] = [
-            "model": resolvedModel,
+            "model": model,
             "temperature": 0.2,
             "max_tokens": maxTokens,
             "messages": [

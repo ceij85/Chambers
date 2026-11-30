@@ -20,6 +20,7 @@ public struct CharlesProAppleRootView: View {
     @ObservedObject var store: CharlesProMobileStore
     @ObservedObject var voice: SterlingVoiceClient
     @StateObject private var uiState = ChambersRootUIState()
+    @StateObject private var voiceService = EarlGreyVoiceService()
 
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -42,6 +43,7 @@ public struct CharlesProAppleRootView: View {
             iPadSplitLayout
             #endif
         }
+        .environmentObject(voiceService)
         .preferredColorScheme(store.backdropStyle.prefersLightAppearance ? .light : .dark)
         .fileImporter(
             isPresented: $store.showPDFImporter,
@@ -1218,17 +1220,44 @@ public struct CharlesProAppleRootView: View {
 
         ScholarCard {
             VStack(alignment: .leading, spacing: 10) {
-                ScholarEyebrow(text: "Optional AI Service (Sterling)")
-                styledHostField(
-                    placeholder: "Primary HTTPS Host (MacBook Pro 30B)",
-                    text: $store.config.primaryURL,
-                    isURL: true
-                )
-                styledHostField(
-                    placeholder: "Backup HTTPS Host (OMEN 8B, optional)",
-                    text: $store.config.fallbackURL,
-                    isURL: true
-                )
+                ScholarEyebrow(text: "AI Inference Backend (Earl Grey)")
+                Picker(
+                    "Inference Backend",
+                    selection: Binding(
+                        get: { store.config.selectedBackend },
+                        set: { newBackend in
+                            store.config.selectedBackend = newBackend
+                            store.saveConfig()
+                        }
+                    )
+                ) {
+                    ForEach(InferenceHostBackend.allCases) { backend in
+                        Text(backend.label).tag(backend)
+                    }
+                }
+                .pickerStyle(.menu)
+                .tint(ChambersEditorialTheme.accent)
+
+                if store.config.selectedBackend == .omen {
+                    styledHostField(
+                        placeholder: "HP OMEN HTTPS Host (Tailscale)",
+                        text: $store.config.omenURL,
+                        isURL: true
+                    )
+                    Text("Earl Grey routes chat, opinion breakdowns, and Socratic drills directly to your HP OMEN over Tailscale—no Mac MLX server required.")
+                        .font(ScholarType.caption)
+                        .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                } else {
+                    styledHostField(
+                        placeholder: "Custom Private HTTPS Host",
+                        text: $store.config.primaryURL,
+                        isURL: true
+                    )
+                    Text("Routes inference exclusively to your custom private HTTPS host with no automatic fallback.")
+                        .font(ScholarType.caption)
+                        .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                }
+
                 SecureField("Access Token (optional)", text: $store.config.bearerToken)
                     .font(ScholarType.mono)
                     .foregroundStyle(ChambersEditorialTheme.inkPrimary)
@@ -1254,7 +1283,7 @@ public struct CharlesProAppleRootView: View {
                     .font(ScholarType.subhead)
                     .foregroundStyle(ChambersEditorialTheme.accent)
 
-                    Button(store.isTestingConnection ? "Testing..." : "Test Connection") {
+                    Button(store.isTestingConnection ? "Testing..." : "Test Live Generation") {
                         Task { await store.testConnection() }
                     }
                     .font(ScholarType.subhead)
@@ -1266,7 +1295,7 @@ public struct CharlesProAppleRootView: View {
                 if let conn = store.connectionStatus {
                     Text(conn)
                         .font(ScholarType.caption)
-                        .foregroundStyle(conn.contains("Connected") ? ChambersEditorialTheme.verified : ChambersEditorialTheme.caution)
+                        .foregroundStyle(conn.contains("Live generation verified") ? ChambersEditorialTheme.verified : ChambersEditorialTheme.caution)
                 }
             }
         }

@@ -21,7 +21,7 @@ final class CharlesProStore: ObservableObject {
     @Published var selectedSourceURL: URL?
     @Published var courseName: String = ""
     @Published var policyMode: CoursePolicyMode = .studyOnly
-    @Published var engineOption: LocalEngineOption = .mlx8b
+    @Published var engineOption: LocalEngineOption = .offline
     @Published var startPageText: String = ""
     @Published var endPageText: String = ""
 

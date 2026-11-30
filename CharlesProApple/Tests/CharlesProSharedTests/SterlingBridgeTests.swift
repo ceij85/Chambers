@@ -180,7 +180,7 @@ struct SterlingBridgeTests {
         let store = CharlesProMobileStore(
             requestLoader: loader,
             sessionsDirectory: tempDir,
-            initialConfig: CharlesProEndpointConfig(primaryURL: "https://primary.local"),
+            initialConfig: CharlesProEndpointConfig(omenURL: "https://omen.local"),
             initialWorkspacePolicy: .strictNoAI
         )
 
@@ -218,7 +218,7 @@ struct SterlingBridgeTests {
         let store = CharlesProMobileStore(
             requestLoader: loader,
             sessionsDirectory: tempDir,
-            initialConfig: CharlesProEndpointConfig(primaryURL: "https://primary.local"),
+            initialConfig: CharlesProEndpointConfig(omenURL: "https://omen.local"),
             initialWorkspacePolicy: .studyOnly
         )
 

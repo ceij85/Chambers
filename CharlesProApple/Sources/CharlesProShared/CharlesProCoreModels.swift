@@ -1,10 +1,27 @@
 import Foundation
 
 // MARK: - Tailscale Multi-Device Endpoint Configuration
-// Connects iPhone, iPad, and Apple Watch securely over your private Tailscale tailnet
-// to your MacBook Pro (30B-A3B Pro) with automatic fallback to your OMEN (8B Duo).
+// Routes Chambers clients (iPhone, iPad, Mac, Apple Watch) over private Tailscale HTTPS
+// directly to the user's selected inference backend (HP OMEN primary by default; zero automatic Mac fallback).
 
-public struct CharlesProEndpointConfig: Codable, Equatable {
+public enum InferenceHostBackend: String, CaseIterable, Codable, Identifiable, Sendable {
+    case omen = "omen"
+    case custom = "custom"
+
+    public var id: String { rawValue }
+
+    public var label: String {
+        switch self {
+        case .omen: return "HP OMEN (Primary)"
+        case .custom: return "Custom Private Host"
+        }
+    }
+}
+
+public struct CharlesProEndpointConfig: Codable, Equatable, Sendable {
+    public var selectedBackend: InferenceHostBackend
+    public var omenURL: String
+    public var omenModel: String
     public var primaryURL: String
     public var primaryModel: String
     public var fallbackURL: String
@@ -12,17 +29,75 @@ public struct CharlesProEndpointConfig: Codable, Equatable {
     public var bearerToken: String
 
     public init(
+        selectedBackend: InferenceHostBackend = .omen,
+        omenURL: String = "",
+        omenModel: String = "Qwen3-8B-4bit",
         primaryURL: String = "",
         primaryModel: String = "Qwen3-30B-A3B-MLX-4bit",
         fallbackURL: String = "",
         fallbackModel: String = "Qwen3-8B-4bit",
         bearerToken: String = ""
     ) {
+        self.selectedBackend = selectedBackend
+        let trimmedOMEN = omenURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedFallback = fallbackURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.omenURL = trimmedOMEN.isEmpty ? trimmedFallback : trimmedOMEN
+        self.omenModel = omenModel
         self.primaryURL = primaryURL
         self.primaryModel = primaryModel
         self.fallbackURL = fallbackURL
         self.fallbackModel = fallbackModel
         self.bearerToken = bearerToken
+    }
+
+    public enum CodingKeys: String, CodingKey {
+        case selectedBackend
+        case omenURL
+        case omenModel
+        case primaryURL
+        case primaryModel
+        case fallbackURL
+        case fallbackModel
+        case bearerToken
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let decodedFallbackURL = try c.decodeIfPresent(String.self, forKey: .fallbackURL) ?? ""
+        let decodedFallbackModel = try c.decodeIfPresent(String.self, forKey: .fallbackModel) ?? "Qwen3-8B-4bit"
+        let decodedOMENURL = try c.decodeIfPresent(String.self, forKey: .omenURL) ?? ""
+        let decodedOMENModel = try c.decodeIfPresent(String.self, forKey: .omenModel) ?? decodedFallbackModel
+
+        self.selectedBackend = try c.decodeIfPresent(InferenceHostBackend.self, forKey: .selectedBackend) ?? .omen
+        self.omenURL = decodedOMENURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? decodedFallbackURL.trimmingCharacters(in: .whitespacesAndNewlines)
+            : decodedOMENURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.omenModel = decodedOMENModel
+        self.primaryURL = try c.decodeIfPresent(String.self, forKey: .primaryURL) ?? ""
+        self.primaryModel = try c.decodeIfPresent(String.self, forKey: .primaryModel) ?? "Qwen3-30B-A3B-MLX-4bit"
+        self.fallbackURL = decodedFallbackURL
+        self.fallbackModel = decodedFallbackModel
+        self.bearerToken = try c.decodeIfPresent(String.self, forKey: .bearerToken) ?? ""
+    }
+
+    /// Returns the single active inference endpoint for the selected backend.
+    /// When `.omen` is selected, never falls back to `primaryURL` (Mac).
+    public var activeInferenceTarget: (url: String, model: String, label: String)? {
+        switch selectedBackend {
+        case .omen:
+            let direct = omenURL.trimmingCharacters(in: .whitespacesAndNewlines)
+            let legacy = fallbackURL.trimmingCharacters(in: .whitespacesAndNewlines)
+            let resolvedURL = direct.isEmpty ? legacy : direct
+            guard !resolvedURL.isEmpty else { return nil }
+            let resolvedModel = omenModel.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                ? fallbackModel
+                : omenModel
+            return (resolvedURL, resolvedModel, "Earl Grey (HP OMEN)")
+        case .custom:
+            let resolvedURL = primaryURL.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !resolvedURL.isEmpty else { return nil }
+            return (resolvedURL, primaryModel, "Earl Grey (Custom Host)")
+        }
     }
 }
 
