@@ -226,9 +226,8 @@ public final class CharlesProMobileStore: ObservableObject {
             }
             self.config = fresh
         }
-        if let rawStyle = userDefaults.string(forKey: Self.backdropStyleKey),
-           let parsedStyle = ChambersBackdropStyle(rawValue: rawStyle) {
-            self.backdropStyle = parsedStyle
+        if let rawStyle = userDefaults.string(forKey: Self.backdropStyleKey) {
+            self.backdropStyle = ChambersBackdropStyle.fromStored(rawStyle)
         } else {
             self.backdropStyle = .cobaltSkyline
         }

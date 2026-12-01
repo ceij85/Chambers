@@ -23,6 +23,7 @@ private final class GuidedWorkspaceUIState: ObservableObject {
     @Published var popOutTarget: PopOutNotepadTarget = .activeStep
     @Published var compactPane: GuidedBriefWorkspaceView.CompactPane = .notes
     @Published var peekHoldingInTeach: Bool = false
+    @Published var isToolPickerVisible: Bool = true
 }
 
 enum PopOutNotepadMode: String, CaseIterable {
@@ -119,6 +120,17 @@ public struct GuidedBriefWorkspaceView: View {
         }
         .background(Color.clear)
         .tint(ChambersEditorialTheme.accent)
+        .chambersKeyboardDismissToolbar()
+        .onChange(of: ui.showPopOutNotepad) { _, isPresented in
+            if isPresented {
+                ui.isToolPickerVisible = (ui.popOutMode == .pencil)
+            } else {
+                ui.isToolPickerVisible = ui.showScratchpad || ui.compactPane == .pad
+            }
+        }
+        .onChange(of: ui.compactPane) { _, newPane in
+            ui.isToolPickerVisible = (newPane == .pad)
+        }
         #if os(iOS)
         .fullScreenCover(isPresented: $ui.showPopOutNotepad) {
             popOutNotepadView
@@ -199,9 +211,24 @@ public struct GuidedBriefWorkspaceView: View {
                         .font(ChambersEditorialTheme.stepHeadingFont)
                         .foregroundStyle(ChambersEditorialTheme.inkPrimary)
                     Spacer()
+                    #if canImport(PencilKit) && os(iOS)
+                    Button {
+                        ui.isToolPickerVisible.toggle()
+                    } label: {
+                        Label(
+                            ui.isToolPickerVisible ? "Hide Pen Tools" : "Pen Tools",
+                            systemImage: ui.isToolPickerVisible ? "pencil.slash" : "pencil.tip.crop.circle"
+                        )
+                        .font(ChambersEditorialTheme.captionFont)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                    }
+                    .buttonStyle(.bordered)
+                    #endif
                     Button {
                         ui.popOutTarget = .activeStep
                         ui.popOutMode = .pencil
+                        ui.isToolPickerVisible = true
                         ui.showPopOutNotepad = true
                     } label: {
                         Label("Full Screen", systemImage: "arrow.up.left.and.arrow.down.right")
@@ -219,7 +246,8 @@ public struct GuidedBriefWorkspaceView: View {
                             brief.setPencilDrawingData($0, for: brief.activeStep)
                             onPersist(brief)
                         }
-                    )
+                    ),
+                    isToolPickerVisible: $ui.isToolPickerVisible
                 )
                 .frame(minHeight: 380)
                 .background(ChambersEditorialTheme.notesCanvasFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -237,6 +265,7 @@ public struct GuidedBriefWorkspaceView: View {
             .padding(.top, 16)
             .padding(.bottom, 24)
         }
+        .chambersInteractiveScroll()
         .background(ChambersEditorialTheme.workspaceScrim)
     }
 
@@ -426,12 +455,13 @@ public struct GuidedBriefWorkspaceView: View {
                     challengeRoomView
                 }
             }
-            .frame(maxWidth: ChambersEditorialTheme.readableMaxWidth, alignment: .leading)
+            .frame(maxWidth: 920, alignment: .leading)
             .padding(.horizontal, 20)
             .padding(.top, 16)
             .padding(.bottom, 28)
             .frame(maxWidth: .infinity, alignment: .center)
         }
+        .chambersInteractiveScroll()
         .background(ChambersEditorialTheme.workspaceScrim)
     }
 
@@ -856,6 +886,20 @@ public struct GuidedBriefWorkspaceView: View {
             if horizontalSizeClass != .compact {
                 DisclosureGroup("Inline Pencil Scratchpad", isExpanded: $ui.showScratchpad) {
                     VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Spacer()
+                            Button {
+                                ui.isToolPickerVisible.toggle()
+                            } label: {
+                                Label(
+                                    ui.isToolPickerVisible ? "Hide Pen Tools" : "Show Pen Tools",
+                                    systemImage: ui.isToolPickerVisible ? "pencil.slash" : "pencil.tip.crop.circle"
+                                )
+                                .font(ChambersEditorialTheme.captionFont)
+                            }
+                            .buttonStyle(.bordered)
+                        }
+
                         PencilScratchpadCanvas(
                             drawingData: Binding(
                                 get: { brief.entries[brief.activeStep]?.pencilDrawingData },
@@ -863,7 +907,8 @@ public struct GuidedBriefWorkspaceView: View {
                                     brief.setPencilDrawingData($0, for: brief.activeStep)
                                     onPersist(brief)
                                 }
-                            )
+                            ),
+                            isToolPickerVisible: $ui.isToolPickerVisible
                         )
                         .frame(height: 240)
                         .background(ChambersEditorialTheme.notesCanvasFill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
@@ -877,6 +922,9 @@ public struct GuidedBriefWorkspaceView: View {
                             .foregroundStyle(ChambersEditorialTheme.inkTertiary)
                     }
                     .padding(.top, 8)
+                }
+                .onChange(of: ui.showScratchpad) { _, expanded in
+                    ui.isToolPickerVisible = expanded
                 }
                 .font(ChambersEditorialTheme.promptFont)
                 .foregroundStyle(ChambersEditorialTheme.inkSecondary)
@@ -1274,7 +1322,8 @@ public struct GuidedBriefWorkspaceView: View {
                                 brief.setPencilDrawingData($0, for: brief.activeStep)
                                 onPersist(brief)
                             }
-                        )
+                        ),
+                        isToolPickerVisible: $ui.isToolPickerVisible
                     )
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(ChambersEditorialTheme.notesCanvasFill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -1292,9 +1341,30 @@ public struct GuidedBriefWorkspaceView: View {
                 #endif
             }
             .background(ChambersEditorialTheme.paperCanvas.ignoresSafeArea())
+            .chambersKeyboardDismissToolbar()
+            .onChange(of: ui.popOutMode) { _, newMode in
+                ui.isToolPickerVisible = (newMode == .pencil)
+            }
             .toolbar {
+                #if canImport(PencilKit) && os(iOS)
+                if ui.popOutTarget == .activeStep && ui.popOutMode == .pencil {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button {
+                            ui.isToolPickerVisible.toggle()
+                        } label: {
+                            Label(
+                                ui.isToolPickerVisible ? "Hide Pen Tools" : "Show Pen Tools",
+                                systemImage: ui.isToolPickerVisible ? "pencil.slash" : "pencil.tip.crop.circle"
+                            )
+                        }
+                        .foregroundStyle(ChambersEditorialTheme.accent)
+                    }
+                }
+                #endif
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
+                        ui.isToolPickerVisible = false
+                        chambersDismissKeyboard()
                         ui.showPopOutNotepad = false
                     }
                     .font(ChambersEditorialTheme.proseMediumFont)
@@ -1339,6 +1409,7 @@ public struct GuidedBriefWorkspaceView: View {
 #if canImport(PencilKit) && os(iOS)
 private struct PencilScratchpadCanvas: UIViewRepresentable {
     @Binding var drawingData: Data?
+    @Binding var isToolPickerVisible: Bool
 
     func makeCoordinator() -> Coordinator { Coordinator(parent: self) }
 
@@ -1353,11 +1424,12 @@ private struct PencilScratchpadCanvas: UIViewRepresentable {
         if let data = drawingData, let drawing = try? PKDrawing(data: data) {
             canvas.drawing = drawing
         }
-        context.coordinator.attachToolPicker(to: canvas)
+        context.coordinator.syncToolPicker(to: canvas, visible: isToolPickerVisible)
         return canvas
     }
 
     func updateUIView(_ uiView: PKCanvasView, context: Context) {
+        context.coordinator.parent = self
         if let data = drawingData,
            let incoming = try? PKDrawing(data: data),
            incoming.dataRepresentation() != uiView.drawing.dataRepresentation() {
@@ -1365,24 +1437,82 @@ private struct PencilScratchpadCanvas: UIViewRepresentable {
         } else if drawingData == nil && !uiView.drawing.strokes.isEmpty {
             uiView.drawing = PKDrawing()
         }
-        context.coordinator.attachToolPicker(to: uiView)
+        context.coordinator.syncToolPicker(to: uiView, visible: isToolPickerVisible)
     }
 
-    final class Coordinator: NSObject, PKCanvasViewDelegate {
-        let parent: PencilScratchpadCanvas
-        let toolPicker = PKToolPicker()
-        private var hasAttachedPicker = false
+    static func dismantleUIView(_ uiView: PKCanvasView, coordinator: Coordinator) {
+        coordinator.detachToolPicker(from: uiView)
+    }
+
+    final class Coordinator: NSObject, PKCanvasViewDelegate, PKToolPickerObserver {
+        var parent: PencilScratchpadCanvas
+        private weak var observedCanvas: PKCanvasView?
+        private var currentPicker: PKToolPicker?
+        private var lastSyncedVisibility: Bool?
 
         init(parent: PencilScratchpadCanvas) { self.parent = parent }
 
-        func attachToolPicker(to canvas: PKCanvasView) {
-            guard !hasAttachedPicker else { return }
-            hasAttachedPicker = true
-            toolPicker.addObserver(canvas)
-            DispatchQueue.main.async {
-                self.toolPicker.setVisible(true, forFirstResponder: canvas)
-                if canvas.window != nil {
-                    canvas.becomeFirstResponder()
+        private func resolveToolPicker(for canvas: PKCanvasView) -> PKToolPicker {
+            if let existing = currentPicker { return existing }
+            if let window = canvas.window, let shared = PKToolPicker.shared(for: window) {
+                currentPicker = shared
+                return shared
+            }
+            let created = PKToolPicker()
+            currentPicker = created
+            return created
+        }
+
+        func syncToolPicker(to canvas: PKCanvasView, visible: Bool) {
+            DispatchQueue.main.async { [weak self, weak canvas] in
+                guard let self, let canvas else { return }
+                let picker = self.resolveToolPicker(for: canvas)
+                if self.observedCanvas !== canvas {
+                    picker.addObserver(canvas)
+                    picker.addObserver(self)
+                    self.observedCanvas = canvas
+                }
+                if self.lastSyncedVisibility != visible {
+                    self.lastSyncedVisibility = visible
+                    if visible {
+                        picker.setVisible(true, forFirstResponder: canvas)
+                        if canvas.window != nil && !canvas.isFirstResponder {
+                            canvas.becomeFirstResponder()
+                        }
+                    } else {
+                        picker.setVisible(false, forFirstResponder: canvas)
+                        if canvas.isFirstResponder {
+                            canvas.resignFirstResponder()
+                        }
+                    }
+                }
+            }
+        }
+
+        func detachToolPicker(from canvas: PKCanvasView) {
+            if let picker = currentPicker {
+                picker.setVisible(false, forFirstResponder: canvas)
+                picker.removeObserver(canvas)
+                picker.removeObserver(self)
+            } else if let window = canvas.window, let shared = PKToolPicker.shared(for: window) {
+                shared.setVisible(false, forFirstResponder: canvas)
+                shared.removeObserver(canvas)
+                shared.removeObserver(self)
+            }
+            if canvas.isFirstResponder {
+                canvas.resignFirstResponder()
+            }
+            observedCanvas = nil
+            lastSyncedVisibility = nil
+        }
+
+        func toolPickerVisibilityDidChange(_ toolPicker: PKToolPicker) {
+            let nowVisible = toolPicker.isVisible
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                if self.parent.isToolPickerVisible != nowVisible {
+                    self.lastSyncedVisibility = nowVisible
+                    self.parent.isToolPickerVisible = nowVisible
                 }
             }
         }

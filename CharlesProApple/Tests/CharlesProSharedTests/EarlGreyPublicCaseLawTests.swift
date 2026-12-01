@@ -374,5 +374,9 @@ struct EarlGreyPublicCaseLawTests {
         #expect(loaded.count == 1)
         #expect(loaded.first?.nextMicroStep == "Read Andrews dissent p. 5 and pin 1 quote")
         #expect(InferenceHostBackend.omen.label == "Primary AI Server")
+        #expect(ChambersBackdropStyle.darkArchivalPaper.isPaperSurface == true)
+        #expect(ChambersBackdropStyle.darkArchivalPaper.prefersLightAppearance == false)
+        #expect(ChambersBackdropStyle.fromStored("Twilight Dusk") == .darkArchivalPaper)
+        #expect(ChambersBackdropStyle.fromStored("Cobalt Skyline") == .cobaltSkyline)
     }
 }

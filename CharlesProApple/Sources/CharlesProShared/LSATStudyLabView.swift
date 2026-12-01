@@ -353,6 +353,7 @@ private final class LSATStudyLabState: ObservableObject {
 
 #if os(iOS) || os(macOS)
 public struct LSATStudyLabView: View {
+    @Environment(\.chambersBackdropStyle) private var backdropStyle
     private let store: CharlesProMobileStore?
     @StateObject private var lab = LSATStudyLabState()
     private let letters = ["A", "B", "C", "D", "E"]
@@ -364,6 +365,8 @@ public struct LSATStudyLabView: View {
     public init(store: CharlesProMobileStore? = nil) {
         self.store = store
     }
+
+    private var themeAccent: Color { backdropStyle.themeAccent }
 
     public var body: some View {
         ScrollView {
@@ -392,10 +395,13 @@ public struct LSATStudyLabView: View {
                     }
                 }
             }
-            .frame(maxWidth: 820, alignment: .leading)
-            .padding(18)
+            .frame(maxWidth: 1020, alignment: .leading)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 18)
             .frame(maxWidth: .infinity, alignment: .center)
         }
+        .chambersInteractiveScroll()
+        .chambersKeyboardDismissToolbar()
     }
 
     private var headerCard: some View {
@@ -416,7 +422,7 @@ public struct LSATStudyLabView: View {
                 // Mastery Progression Bar
                 let totalBank = max(1, lab.allQuestions.count)
                 ProgressView(value: Double(lab.answeredCount), total: Double(totalBank))
-                    .tint(ChambersEditorialTheme.verified)
+                    .tint(themeAccent)
 
                 HStack {
                     Text("\(lab.answeredCount)/\(totalBank) drilled · Focus area: \(lab.weakestQuestionType)")
@@ -431,7 +437,10 @@ public struct LSATStudyLabView: View {
                             systemImage: lab.timedDrillActive ? "timer" : "stopwatch"
                         )
                         .font(ScholarType.caption.weight(.semibold))
-                        .foregroundStyle(lab.timedDrillActive ? ChambersEditorialTheme.caution : ChambersEditorialTheme.accent)
+                        .foregroundStyle(lab.timedDrillActive ? ChambersEditorialTheme.caution : themeAccent)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .chambersGlassAction(tint: lab.timedDrillActive ? ChambersEditorialTheme.caution : themeAccent)
                     }
                     .buttonStyle(.plain)
                 }
@@ -472,10 +481,11 @@ public struct LSATStudyLabView: View {
                             }
                             .font(ScholarType.caption.weight(.semibold))
                             .foregroundStyle(Color.white)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
-                            .background(Capsule().fill(ChambersEditorialTheme.accent))
+                            .padding(.horizontal, 13)
+                            .padding(.vertical, 7)
+                            .chambersGlassAction(prominent: true, tint: themeAccent)
                         }
+                        .buttonStyle(.plain)
                         .disabled(lab.isGeneratingQuestion || !store.hasConfiguredRemoteHost)
                     }
                 } else if lab.timedDrillActive {
@@ -648,32 +658,51 @@ public struct LSATStudyLabView: View {
                     }
                 }
 
-                HStack {
-                    Button {
-                        if lab.currentIndex > 0 { lab.currentIndex -= 1 }
-                    } label: {
-                        Label("Previous", systemImage: "chevron.left")
-                    }
-                    .buttonStyle(.bordered)
-                    .disabled(lab.currentIndex == 0)
-
-                    Spacer()
-
-                    if !isRevealed && !lab.timedDrillActive {
-                        Button("Check Answer") {
-                            lab.revealAnswer(for: q.id)
+                ChambersGlassContainer(spacing: 10) {
+                    HStack {
+                        Button {
+                            if lab.currentIndex > 0 { lab.currentIndex -= 1 }
+                        } label: {
+                            Label("Previous", systemImage: "chevron.left")
+                                .font(ScholarType.subhead)
+                                .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 8)
+                                .chambersGlassAction()
                         }
-                        .buttonStyle(.borderedProminent)
-                        .disabled(picked == nil)
-                    }
+                        .buttonStyle(.plain)
+                        .disabled(lab.currentIndex == 0)
 
-                    Button {
-                        if lab.currentIndex + 1 < total { lab.currentIndex += 1 }
-                    } label: {
-                        Label("Next", systemImage: "chevron.right")
+                        Spacer()
+
+                        if !isRevealed && !lab.timedDrillActive {
+                            Button {
+                                lab.revealAnswer(for: q.id)
+                            } label: {
+                                Text("Check Answer")
+                                    .font(ScholarType.subhead.weight(.semibold))
+                                    .foregroundStyle(Color.white)
+                                    .padding(.horizontal, 16)
+                                    .padding(.vertical, 8)
+                                    .chambersGlassAction(prominent: true, tint: themeAccent)
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(picked == nil)
+                        }
+
+                        Button {
+                            if lab.currentIndex + 1 < total { lab.currentIndex += 1 }
+                        } label: {
+                            Label("Next", systemImage: "chevron.right")
+                                .font(ScholarType.subhead)
+                                .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 8)
+                                .chambersGlassAction()
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(lab.currentIndex + 1 >= total)
                     }
-                    .buttonStyle(.bordered)
-                    .disabled(lab.currentIndex + 1 >= total)
                 }
                 .padding(.top, 4)
             }

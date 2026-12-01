@@ -5,75 +5,78 @@ import UIKit
 import AppKit
 #endif
 
-// MARK: - Chambers Oxford Editorial Theme (Adaptive Light & Dark Mode)
-// Baskerville (legible non-cursive legal headings & quotes) + Avenir Next (crisp UI & body prose).
-// Translucent workspace surfaces let the user's chosen Liquid Glass backdrop shine through cleanly.
+// MARK: - Chambers Editorial & Optical Paper Theme (Adaptive Light & Dark Mode)
+// Baskerville (legible editorial legal headings & quotes) + Avenir Next (crisp UI & prose).
+// Restraint-first palette inspired by classic legal typography & Apple native Liquid Glass:
+// Crisp ink hierarchy, precision hairline rules, and coherent sapphire-cobalt accents.
 
 public enum ChambersEditorialTheme {
 
-    // MARK: Adaptive Color Tokens (High-Contrast Ink + Translucent Surfaces)
+    // MARK: Adaptive Color Tokens (High-Contrast Ink + Optical Paper & Glass Surfaces)
 
-    /// Subtle translucent scrim over the active ScholarBackdrop (never buries the theme color).
+    /// Ultra-light scrim so backdrop depth and paper texture breathe cleanly through detail panes.
     public static let workspaceScrim = Color.adaptive(
-        light: (0.985, 0.978, 0.962, 0.64),
-        dark:  (0.050, 0.080, 0.160, 0.36)
+        light: (0.976, 0.969, 0.949, 0.48),
+        dark:  (0.055, 0.067, 0.090, 0.24)
     )
 
     public static let paperCanvas = Color.adaptive(
-        light: (0.976, 0.965, 0.941),
-        dark:  (0.067, 0.082, 0.118)
+        light: (0.973, 0.961, 0.933),
+        dark:  (0.067, 0.075, 0.090)
     )
 
     public static let paperElevated = Color.adaptive(
-        light: (1.000, 1.000, 1.000, 0.88),
-        dark:  (0.075, 0.110, 0.200, 0.58)
+        light: (1.000, 0.996, 0.988, 0.84),
+        dark:  (0.115, 0.129, 0.160, 0.62)
     )
 
     public static let paperSubtle = Color.adaptive(
-        light: (0.941, 0.922, 0.886, 0.85),
-        dark:  (1.000, 1.000, 1.000, 0.12)
+        light: (0.933, 0.918, 0.882, 0.72),
+        dark:  (1.000, 1.000, 1.000, 0.09)
     )
 
-    /// Clean translucent editorial canvas for notes & step editors (never a solid black box).
+    /// Crisp tactile canvas for notes, step editors, and input wells.
     public static let notesCanvasFill = Color.adaptive(
-        light: (1.000, 1.000, 1.000, 0.86),
-        dark:  (1.000, 1.000, 1.000, 0.10)
+        light: (1.000, 0.996, 0.988, 0.78),
+        dark:  (1.000, 1.000, 1.000, 0.075)
     )
 
     public static let notesCanvasBorder = Color.adaptive(
-        light: (0.110, 0.106, 0.098, 0.16),
-        dark:  (1.000, 1.000, 1.000, 0.24)
+        light: (0.090, 0.095, 0.110, 0.15),
+        dark:  (1.000, 1.000, 1.000, 0.20)
     )
 
-    /// Sharper ink tokens for razor-clear legibility over luminous Liquid Glass backdrops.
+    /// High-acuity matte-friendly ink tokens for sharp contrast on matte and OLED displays.
     public static let inkPrimary = Color.adaptive(
-        light: (0.075, 0.075, 0.078),
-        dark:  (0.988, 0.982, 0.965)
+        light: (0.078, 0.082, 0.098),
+        dark:  (0.965, 0.962, 0.948)
     )
 
     public static let inkSecondary = Color.adaptive(
-        light: (0.247, 0.239, 0.227),
-        dark:  (0.865, 0.890, 0.940)
+        light: (0.255, 0.267, 0.298),
+        dark:  (0.815, 0.842, 0.892)
     )
 
     public static let inkTertiary = Color.adaptive(
-        light: (0.420, 0.404, 0.384),
-        dark:  (0.700, 0.745, 0.825)
+        light: (0.430, 0.440, 0.470),
+        dark:  (0.630, 0.665, 0.730)
     )
 
+    /// Signature Oxford Cobalt accent (clean, intellectual, and cohesive with Cobalt Skyline & Paper themes).
     public static let accent = Color.adaptive(
-        light: (0.451, 0.294, 0.133),
-        dark:  (0.925, 0.775, 0.485)
+        light: (0.114, 0.306, 0.569),
+        dark:  (0.459, 0.725, 1.000)
     )
 
+    /// Restrained verification sage used strictly for citation-verification & completion confirmation.
     public static let verified = Color.adaptive(
-        light: (0.110, 0.384, 0.247),
-        dark:  (0.380, 0.850, 0.610)
+        light: (0.110, 0.431, 0.302),
+        dark:  (0.400, 0.812, 0.635)
     )
 
     public static let caution = Color.adaptive(
-        light: (0.620, 0.329, 0.075),
-        dark:  (0.965, 0.750, 0.365)
+        light: (0.640, 0.360, 0.080),
+        dark:  (0.945, 0.715, 0.355)
     )
 
     public static let danger = Color.adaptive(
@@ -82,11 +85,11 @@ public enum ChambersEditorialTheme {
     )
 
     public static let hairline = Color.adaptive(
-        light: (0.075, 0.075, 0.078, 0.14),
-        dark:  (1.000, 1.000, 1.000, 0.20)
+        light: (0.078, 0.082, 0.098, 0.13),
+        dark:  (1.000, 1.000, 1.000, 0.17)
     )
 
-    // MARK: Oxford Editorial Typography (Legible Baskerville + Avenir Next, Zero Hard-to-Read Cursive)
+    // MARK: Oxford Editorial Typography (Legible Baskerville + Avenir Next)
 
     public static let caseTitleFont = Font.custom("Baskerville-SemiBold", size: 24, relativeTo: .title2)
     public static let stepHeadingFont = Font.custom("Baskerville-SemiBold", size: 20, relativeTo: .title3)
@@ -97,7 +100,7 @@ public enum ChambersEditorialTheme {
     public static let captionFont = Font.custom("AvenirNext-Medium", size: 12.5, relativeTo: .caption)
     public static let pinMonoFont = Font.system(.caption, design: .monospaced).weight(.semibold)
 
-    public static let readableMaxWidth: CGFloat = 720
+    public static let readableMaxWidth: CGFloat = 780
 }
 
 private extension Color {

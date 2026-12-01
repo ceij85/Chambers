@@ -1,9 +1,9 @@
 import Combine
 import SwiftUI
 
-// MARK: - Zen Studio (Proven Guided Breathing Protocols + Distraction-Free Focus Timer)
-// Uses pure SwiftUI + Combine timers over Chambers' luminous Liquid Glass themes.
-// Note: Uses @StateObject (zero @State macros) for full SwiftPM + Xcode compatibility.
+// MARK: - Zen Studio (Guided Breathing Protocols + Inviting Focus Studio)
+// Pure SwiftUI + Combine timers over Chambers' optical Liquid Glass & Paper themes.
+// Designed so explanations, natural invitations, and live actions sit immediately in view.
 
 public enum ZenStudioMode: String, CaseIterable, Identifiable {
     case breathing = "Breathing"
@@ -97,13 +97,13 @@ public enum ZenBreathingStrategy: String, CaseIterable, Identifiable, Sendable {
     public var rationale: String {
         switch self {
         case .calming:
-            return "Extended 8-second exhale activates the parasympathetic brake to quiet exam or cold-call anxiety."
+            return "Extended 8-second exhale activates your parasympathetic brake to quiet exam or cold-call nerves."
         case .resetting:
-            return "Double inhale + long sigh offloads CO₂ quickly—the fastest autonomic reset between cases or LSAT sections."
+            return "A double inhale followed by a long sigh offloads CO₂ quickly for a fast reset between readings."
         case .grounding:
-            return "Smooth, no-hold 5.5 breaths/min cadence steadies heart-rate variability and anchors you in the present."
+            return "Smooth, no-hold 5.5 breaths/min cadence steadies heart rate and anchors attention in the room."
         case .focusing:
-            return "Equal four-part rhythm sharpens executive attention before timed drills, briefing, or oral argument."
+            return "Equal four-part rhythm clears mental clutter before timed LSAT drills, briefing, or oral argument."
         }
     }
 
@@ -162,6 +162,16 @@ public enum ZenFocusPreset: String, CaseIterable, Identifiable {
         case .pomodoro: return 25 * 60
         case .deepBrief: return 50 * 60
         case .resetBreak: return 5 * 60
+        }
+    }
+
+    public var friendlyNote: String {
+        switch self {
+        case .microStart: return "Low-friction 3-minute launch just to get ink moving on paper."
+        case .socraticSprint: return "Short focused sprint for one case brief step or 5 LSAT questions."
+        case .pomodoro: return "Classic 25-minute reading or outlining block with clear closure."
+        case .deepBrief: return "Sustained deep work for synthesizing an opinion or full section."
+        case .resetBreak: return "Intentional 5-minute step away so you return crisp, not drained."
         }
     }
 }
@@ -242,7 +252,7 @@ private final class ZenBreathingModel: ObservableObject {
     }
 
     var orbScale: CGFloat {
-        isRunning ? currentPhase.kind.targetOrbScale : 0.62
+        isRunning ? currentPhase.kind.targetOrbScale : 0.64
     }
 
     var overallProgress: Double {
@@ -323,11 +333,11 @@ private final class ZenBreathingModel: ObservableObject {
 @MainActor
 private final class ZenStudioTimerModel: ObservableObject {
     @Published var mode: ZenStudioMode = .breathing
-    @Published var preset: ZenFocusPreset = .pomodoro
-    @Published var remainingSeconds: Int = ZenFocusPreset.pomodoro.seconds
+    @Published var preset: ZenFocusPreset = .microStart
+    @Published var remainingSeconds: Int = ZenFocusPreset.microStart.seconds
     @Published var isRunning: Bool = false
     @Published var sessionIntention: String = ""
-    @Published var driftPlan: String = "Take 1 Physiological Sigh, then return to this step"
+    @Published var driftPlan: String = "Take one calm breath, look back at my small first step, and begin again."
     @Published var refocusCount: Int = 0
     @Published var completedSessions: Int = 0
     @Published var showLoopClosureCard: Bool = false
@@ -438,30 +448,22 @@ private final class ZenStudioTimerModel: ObservableObject {
 
 #if os(iOS) || os(macOS)
 public struct ZenStudioView: View {
+    @Environment(\.chambersBackdropStyle) private var backdropStyle
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    #endif
+
     @StateObject private var timer = ZenStudioTimerModel()
     @StateObject private var breath = ZenBreathingModel()
 
     public init() {}
 
+    private var themeAccent: Color { backdropStyle.themeAccent }
+
     public var body: some View {
         ScrollView {
             VStack(spacing: 20) {
-                VStack(spacing: 12) {
-                    VStack(spacing: 4) {
-                        ScholarEyebrow(text: "Calm Focus Sanctuary")
-                        Text("Zen Studio")
-                            .font(ScholarType.displayTitle)
-                            .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                    }
-
-                    Picker("Zen Studio Mode", selection: $timer.mode) {
-                        ForEach(ZenStudioMode.allCases) { mode in
-                            Text(mode.rawValue).tag(mode)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .frame(maxWidth: 340)
-                }
+                invitingHeader
 
                 switch timer.mode {
                 case .breathing:
@@ -470,138 +472,149 @@ public struct ZenStudioView: View {
                     focusTimerSection
                 }
             }
-            .frame(maxWidth: 740)
-            .padding(20)
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: 1080)
+            .padding(.horizontal, 24)
+            .padding(.vertical, 18)
+            .frame(maxWidth: .infinity, alignment: .center)
+        }
+        .chambersInteractiveScroll()
+        .chambersKeyboardDismissToolbar()
+    }
+
+    // MARK: - Natural-Language Opening & Studio Mode Switcher
+
+    private var invitingHeader: some View {
+        VStack(spacing: 12) {
+            VStack(spacing: 6) {
+                ScholarEyebrow(text: "Quiet Study Sanctuary")
+                Text("Zen Studio")
+                    .font(ScholarType.displayTitle)
+                    .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+
+                Text(
+                    timer.mode == .breathing
+                        ? "This space helps quiet mental noise before reading cases or taking timed drills. Pick a breathing pace on the right and follow the glass sphere as it expands and softens."
+                        : "Start without overwhelm by naming one tiny concrete step—not the entire assignment. Begin a short block, let the ring hold the time for you, and close the loop when you stop so nothing lingers."
+                )
+                .font(ScholarType.subhead)
+                .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                .multilineTextAlignment(.center)
+                .lineSpacing(3)
+                .frame(maxWidth: 680)
+            }
+
+            Picker("Zen Studio Mode", selection: $timer.mode) {
+                ForEach(ZenStudioMode.allCases) { mode in
+                    Text(mode.rawValue).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+            .frame(maxWidth: 340)
         }
     }
 
-    // MARK: - Guided Breathing Strategies (Calming, Resetting, Grounding, Focusing)
+    // MARK: - Guided Breathing Studio (Orb + Controls Left, Rhythm Guide Right — Above the Fold)
 
     private var breathingStudioSection: some View {
-        VStack(spacing: 18) {
-            LazyVGrid(
-                columns: [GridItem(.adaptive(minimum: 220, maximum: 360), spacing: 12)],
-                spacing: 12
-            ) {
-                ForEach(ZenBreathingStrategy.allCases) { strategy in
-                    let isSelected = breath.strategy == strategy
-                    Button {
-                        breath.selectStrategy(strategy)
-                    } label: {
-                        ScholarCard(
-                            accentBorder: isSelected ? ChambersEditorialTheme.accent : nil,
-                            padding: 14
-                        ) {
-                            VStack(alignment: .leading, spacing: 6) {
-                                HStack {
-                                    ScholarPill(
-                                        text: strategy.goalTag.uppercased(),
-                                        tint: isSelected ? ChambersEditorialTheme.accent : ChambersEditorialTheme.verified,
-                                        monospaced: true
-                                    )
-                                    Spacer()
-                                    Text(strategy.cadenceBadge)
-                                        .font(ScholarType.monoBold)
-                                        .foregroundStyle(ChambersEditorialTheme.inkSecondary)
-                                }
+        let isWide: Bool = {
+            #if os(iOS)
+            return sizeClass == .regular
+            #else
+            return true
+            #endif
+        }()
 
-                                HStack(spacing: 6) {
-                                    Image(systemName: strategy.systemImage)
-                                        .font(.subheadline)
-                                        .foregroundStyle(ChambersEditorialTheme.accent)
-                                    Text(strategy.rawValue)
-                                        .font(ScholarType.cardHeading)
-                                        .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                                }
-
-                                Text(strategy.rationale)
-                                    .font(ScholarType.caption)
-                                    .foregroundStyle(ChambersEditorialTheme.inkSecondary)
-                                    .lineSpacing(2)
-                                    .multilineTextAlignment(.leading)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                    }
-                    .buttonStyle(.plain)
+        return Group {
+            if isWide {
+                HStack(alignment: .top, spacing: 18) {
+                    breathingHeroCard
+                        .frame(maxWidth: .infinity)
+                    breathingProtocolListCard
+                        .frame(width: 360)
+                }
+            } else {
+                VStack(spacing: 16) {
+                    breathingHeroCard
+                    breathingProtocolListCard
                 }
             }
+        }
+    }
 
-            ScholarCard(accentBorder: ChambersEditorialTheme.accent.opacity(0.45)) {
-                VStack(spacing: 18) {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            ScholarEyebrow(text: breath.strategy.goalTag)
-                            Text(breath.strategy.rawValue)
-                                .font(ScholarType.sectionTitle)
-                                .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                        }
-                        Spacer()
-                        ScholarPill(
-                            text: breath.sessionFinished
-                                ? "COMPLETE"
-                                : "ROUND \(breath.currentRound)/\(breath.totalRounds)",
-                            tint: breath.sessionFinished ? ChambersEditorialTheme.verified : ChambersEditorialTheme.accent,
-                            monospaced: true
+    private var breathingHeroCard: some View {
+        ScholarCard(accentBorder: themeAccent.opacity(0.38), padding: 20) {
+            VStack(spacing: 16) {
+                HStack {
+                    VStack(alignment: .leading, spacing: 2) {
+                        ScholarEyebrow(text: breath.strategy.goalTag)
+                        Text(breath.strategy.rawValue)
+                            .font(ScholarType.sectionTitle)
+                            .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                    }
+                    Spacer()
+                    ScholarPill(
+                        text: breath.sessionFinished
+                            ? "COMPLETE"
+                            : "ROUND \(breath.currentRound)/\(breath.totalRounds)",
+                        tint: breath.sessionFinished ? ChambersEditorialTheme.verified : themeAccent,
+                        monospaced: true
+                    )
+                }
+
+                // Optical Breathing Sphere
+                ZStack {
+                    Circle()
+                        .stroke(ChambersEditorialTheme.hairline, lineWidth: 7)
+
+                    Circle()
+                        .trim(from: 0, to: CGFloat(breath.overallProgress))
+                        .stroke(
+                            breath.sessionFinished ? ChambersEditorialTheme.verified : themeAccent,
+                            style: StrokeStyle(lineWidth: 7, lineCap: .round)
                         )
+                        .rotationEffect(.degrees(-90))
+                        .animation(.linear(duration: 0.4), value: breath.overallProgress)
+
+                    Circle()
+                        .fill(
+                            RadialGradient(
+                                colors: [
+                                    themeAccent.opacity(0.42),
+                                    themeAccent.opacity(0.14),
+                                    Color.clear
+                                ],
+                                center: .center,
+                                startRadius: 8,
+                                endRadius: 96
+                            )
+                        )
+                        .scaleEffect(breath.orbScale)
+                        .animation(
+                            .easeInOut(duration: Double(max(1, breath.currentPhase.durationSeconds))),
+                            value: breath.orbScale
+                        )
+
+                    VStack(spacing: 5) {
+                        Text(breath.sessionFinished ? "Reset Complete" : (breath.isRunning ? breath.currentPhase.kind.label : "Ready to Begin"))
+                            .font(ScholarType.cardHeading)
+                            .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+
+                        Text(breath.sessionFinished ? "✓" : "\(breath.phaseSecondsRemaining)s")
+                            .font(.system(size: 38, weight: .light, design: .monospaced))
+                            .foregroundStyle(themeAccent)
                     }
+                }
+                .frame(width: 210, height: 210)
 
-                    // Animated Breathing Orb + Overall Progress Ring
-                    ZStack {
-                        Circle()
-                            .stroke(ChambersEditorialTheme.hairline, lineWidth: 8)
+                Text(breath.sessionFinished
+                     ? "Take a quiet beat before returning to your reading or drill."
+                     : breath.currentPhase.kind.cue)
+                    .font(ScholarType.subhead)
+                    .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 400)
 
-                        Circle()
-                            .trim(from: 0, to: CGFloat(breath.overallProgress))
-                            .stroke(
-                                ChambersEditorialTheme.verified,
-                                style: StrokeStyle(lineWidth: 8, lineCap: .round)
-                            )
-                            .rotationEffect(.degrees(-90))
-                            .animation(.linear(duration: 0.4), value: breath.overallProgress)
-
-                        Circle()
-                            .fill(
-                                RadialGradient(
-                                    colors: [
-                                        ChambersEditorialTheme.accent.opacity(0.50),
-                                        ChambersEditorialTheme.verified.opacity(0.24),
-                                        Color.clear
-                                    ],
-                                    center: .center,
-                                    startRadius: 8,
-                                    endRadius: 96
-                                )
-                            )
-                            .scaleEffect(breath.orbScale)
-                            .animation(
-                                .easeInOut(duration: Double(max(1, breath.currentPhase.durationSeconds))),
-                                value: breath.orbScale
-                            )
-
-                        VStack(spacing: 6) {
-                            Text(breath.sessionFinished ? "Reset Complete" : (breath.isRunning ? breath.currentPhase.kind.label : "Ready"))
-                                .font(ScholarType.cardHeading)
-                                .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-
-                            Text(breath.sessionFinished ? "✓" : "\(breath.phaseSecondsRemaining)s")
-                                .font(.system(size: 40, weight: .light, design: .monospaced))
-                                .foregroundStyle(ChambersEditorialTheme.accent)
-                        }
-                    }
-                    .frame(width: 224, height: 224)
-                    .padding(.vertical, 4)
-
-                    Text(breath.sessionFinished
-                         ? "Take a quiet moment before returning to your brief or LSAT set."
-                         : breath.currentPhase.kind.cue)
-                        .font(ScholarType.subhead)
-                        .foregroundStyle(ChambersEditorialTheme.inkSecondary)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: 420)
-
-                    // Phase Cadence Strip
+                ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(Array(breath.strategy.phases.enumerated()), id: \.offset) { idx, phase in
                             let isActive = breath.isRunning && idx == breath.phaseIndex
@@ -613,13 +626,14 @@ public struct ZenStudioView: View {
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 5)
                                 .background(
-                                    Capsule().fill(isActive ? ChambersEditorialTheme.accent : ChambersEditorialTheme.paperSubtle)
+                                    Capsule().fill(isActive ? themeAccent : ChambersEditorialTheme.paperSubtle)
                                 )
                         }
                     }
+                }
 
-                    // Controls + Rounds Stepper
-                    HStack(spacing: 14) {
+                ChambersGlassContainer(spacing: 12) {
+                    HStack(spacing: 12) {
                         Button {
                             breath.toggleStartPause()
                         } label: {
@@ -631,7 +645,7 @@ public struct ZenStudioView: View {
                             .foregroundStyle(Color.white)
                             .padding(.horizontal, 22)
                             .padding(.vertical, 10)
-                            .background(Capsule().fill(ChambersEditorialTheme.accent))
+                            .chambersGlassAction(prominent: true, tint: themeAccent)
                         }
                         .buttonStyle(.plain)
 
@@ -643,109 +657,189 @@ public struct ZenStudioView: View {
                                 .foregroundStyle(ChambersEditorialTheme.inkPrimary)
                                 .padding(.horizontal, 16)
                                 .padding(.vertical, 10)
-                                .background(Capsule().fill(ChambersEditorialTheme.paperSubtle))
+                                .chambersGlassAction()
                         }
                         .buttonStyle(.plain)
                     }
+                }
 
-                    Stepper(value: $breath.totalRounds, in: 3...10) {
-                        Text("Session Length: \(breath.totalRounds) rounds")
-                            .font(ScholarType.caption)
-                            .foregroundStyle(ChambersEditorialTheme.inkSecondary)
-                    }
-                    .frame(maxWidth: 280)
-                    .disabled(breath.isRunning)
+                Stepper(value: $breath.totalRounds, in: 3...10) {
+                    Text("Length: \(breath.totalRounds) rounds")
+                        .font(ScholarType.caption)
+                        .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                }
+                .frame(maxWidth: 260)
+                .disabled(breath.isRunning)
 
-                    if breath.completedCyclesCount > 0 {
-                        ScholarPill(
-                            text: "\(breath.completedCyclesCount) breathing session\(breath.completedCyclesCount == 1 ? "" : "s") completed",
-                            tint: ChambersEditorialTheme.verified,
-                            monospaced: true
+                if breath.completedCyclesCount > 0 {
+                    ScholarPill(
+                        text: "\(breath.completedCyclesCount) session\(breath.completedCyclesCount == 1 ? "" : "s") completed",
+                        tint: ChambersEditorialTheme.verified,
+                        monospaced: true
+                    )
+                }
+            }
+            .frame(maxWidth: .infinity)
+        }
+    }
+
+    private var breathingProtocolListCard: some View {
+        ScholarCard(padding: 16) {
+            VStack(alignment: .leading, spacing: 12) {
+                ScholarEyebrow(text: "Choose a Rhythm")
+                Text("Select what fits this moment:")
+                    .font(ScholarType.caption)
+                    .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+
+                ForEach(ZenBreathingStrategy.allCases) { strategy in
+                    let isSelected = breath.strategy == strategy
+                    Button {
+                        breath.selectStrategy(strategy)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 5) {
+                            HStack(spacing: 8) {
+                                Image(systemName: strategy.systemImage)
+                                    .font(.subheadline)
+                                    .foregroundStyle(isSelected ? themeAccent : ChambersEditorialTheme.inkSecondary)
+                                Text(strategy.rawValue)
+                                    .font(ScholarType.cardHeading)
+                                    .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                                Spacer()
+                                Text(strategy.cadenceBadge)
+                                    .font(ScholarType.monoBold)
+                                    .foregroundStyle(isSelected ? themeAccent : ChambersEditorialTheme.inkTertiary)
+                            }
+                            Text(strategy.rationale)
+                                .font(ScholarType.caption)
+                                .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                                .multilineTextAlignment(.leading)
+                                .lineSpacing(2)
+                        }
+                        .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .fill(isSelected ? themeAccent.opacity(0.14) : ChambersEditorialTheme.notesCanvasFill)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                        .strokeBorder(
+                                            isSelected ? themeAccent.opacity(0.55) : ChambersEditorialTheme.notesCanvasBorder,
+                                            lineWidth: isSelected ? 1.1 : 0.75
+                                        )
+                                )
                         )
                     }
+                    .buttonStyle(.plain)
                 }
-                .frame(maxWidth: .infinity)
             }
         }
     }
 
-    // MARK: - Distraction-Free Focus Timer
+    // MARK: - Inviting Focus Studio (Timer Ring Left + Instructions & Micro-Step Right — Zero Hidden Steps)
 
     private var focusTimerSection: some View {
-        VStack(spacing: 18) {
-            ScholarCard {
-                VStack(spacing: 20) {
-                    // Preset selector
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            ForEach(ZenFocusPreset.allCases) { preset in
-                                let isSelected = timer.preset == preset
-                                Button {
-                                    timer.selectPreset(preset)
-                                } label: {
-                                    Text(preset.rawValue)
-                                        .font(ScholarType.caption)
-                                        .foregroundStyle(isSelected ? Color.white : ChambersEditorialTheme.inkPrimary)
-                                        .lineLimit(1)
-                                        .fixedSize(horizontal: true, vertical: false)
-                                        .padding(.horizontal, 12)
-                                        .padding(.vertical, 7)
-                                        .background(
-                                            Capsule().fill(isSelected ? ChambersEditorialTheme.accent : ChambersEditorialTheme.paperSubtle)
-                                        )
-                                }
-                                .buttonStyle(.plain)
+        let isWide: Bool = {
+            #if os(iOS)
+            return sizeClass == .regular
+            #else
+            return true
+            #endif
+        }()
+
+        return Group {
+            if isWide {
+                HStack(alignment: .top, spacing: 18) {
+                    focusTimerHeroCard
+                        .frame(maxWidth: .infinity)
+                    focusInvitationGuideColumn
+                        .frame(width: 400)
+                }
+            } else {
+                VStack(spacing: 16) {
+                    focusInvitationGuideColumn
+                    focusTimerHeroCard
+                }
+            }
+        }
+    }
+
+    private var focusTimerHeroCard: some View {
+        ScholarCard(accentBorder: themeAccent.opacity(0.35), padding: 20) {
+            VStack(spacing: 18) {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(ZenFocusPreset.allCases) { preset in
+                            let isSelected = timer.preset == preset
+                            Button {
+                                timer.selectPreset(preset)
+                            } label: {
+                                Text(preset.rawValue)
+                                    .font(ScholarType.caption)
+                                    .foregroundStyle(isSelected ? Color.white : ChambersEditorialTheme.inkPrimary)
+                                    .lineLimit(1)
+                                    .fixedSize(horizontal: true, vertical: false)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 7)
+                                    .background(
+                                        Capsule().fill(isSelected ? themeAccent : ChambersEditorialTheme.paperSubtle)
+                                    )
                             }
+                            .buttonStyle(.plain)
                         }
                     }
+                }
 
-                    // Luminous Focus Ring
-                    ZStack {
-                        Circle()
-                            .stroke(ChambersEditorialTheme.hairline, lineWidth: 10)
-                        Circle()
-                            .trim(from: 0, to: CGFloat(max(0.0, min(1.0, timer.progress))))
-                            .stroke(
-                                ChambersEditorialTheme.accent,
-                                style: StrokeStyle(lineWidth: 10, lineCap: .round)
-                            )
-                            .rotationEffect(.degrees(-90))
-                            .animation(.linear(duration: 0.4), value: timer.progress)
+                Text(timer.preset.friendlyNote)
+                    .font(ScholarType.caption)
+                    .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                    .multilineTextAlignment(.center)
 
-                        VStack(spacing: 6) {
-                            Text(timer.formattedTime)
-                                .font(.system(size: 46, weight: .light, design: .monospaced))
-                                .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                            Text(timer.isRunning ? "In Focus" : "Ready")
-                                .font(ScholarType.caption)
-                                .foregroundStyle(ChambersEditorialTheme.accent)
-                        }
-                    }
-                    .frame(width: 220, height: 220)
-                    .padding(.vertical, 6)
+                // Luminous Focus Ring
+                ZStack {
+                    Circle()
+                        .stroke(ChambersEditorialTheme.hairline, lineWidth: 9)
+                    Circle()
+                        .trim(from: 0, to: CGFloat(max(0.0, min(1.0, timer.progress))))
+                        .stroke(
+                            themeAccent,
+                            style: StrokeStyle(lineWidth: 9, lineCap: .round)
+                        )
+                        .rotationEffect(.degrees(-90))
+                        .animation(.linear(duration: 0.4), value: timer.progress)
 
-                    if !timer.sessionIntention.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        Text("Anchor: \(timer.sessionIntention)")
-                            .font(ScholarType.subhead)
+                    VStack(spacing: 6) {
+                        Text(timer.formattedTime)
+                            .font(.system(size: 46, weight: .light, design: .monospaced))
                             .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                            .multilineTextAlignment(.center)
-                            .padding(.horizontal, 12)
+                        Text(timer.isRunning ? "Holding Time for You" : "Ready When You Are")
+                            .font(ScholarType.caption)
+                            .foregroundStyle(themeAccent)
                     }
+                }
+                .frame(width: 214, height: 214)
 
-                    // Controls
+                if !timer.sessionIntention.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Text("Right now: \(timer.sessionIntention)")
+                        .font(ScholarType.subhead)
+                        .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 12)
+                }
+
+                ChambersGlassContainer(spacing: 12) {
                     HStack(spacing: 12) {
                         Button {
                             timer.toggleStartPause()
                         } label: {
                             Label(
-                                timer.isRunning ? "Pause" : "Start Focus",
+                                timer.isRunning ? "Pause" : "Begin Block",
                                 systemImage: timer.isRunning ? "pause.fill" : "play.fill"
                             )
                             .font(ScholarType.bodyMedium)
                             .foregroundStyle(Color.white)
-                            .padding(.horizontal, 20)
+                            .padding(.horizontal, 22)
                             .padding(.vertical, 10)
-                            .background(Capsule().fill(ChambersEditorialTheme.accent))
+                            .chambersGlassAction(prominent: true, tint: themeAccent)
                         }
                         .buttonStyle(.plain)
 
@@ -755,10 +849,10 @@ public struct ZenStudioView: View {
                             } label: {
                                 Label("Refocus Gently", systemImage: "arrow.uturn.left")
                                     .font(ScholarType.caption.weight(.semibold))
-                                    .foregroundStyle(ChambersEditorialTheme.verified)
+                                    .foregroundStyle(ChambersEditorialTheme.inkPrimary)
                                     .padding(.horizontal, 14)
                                     .padding(.vertical, 10)
-                                    .background(Capsule().fill(ChambersEditorialTheme.paperSubtle))
+                                    .chambersGlassAction()
                             }
                             .buttonStyle(.plain)
                         } else {
@@ -766,12 +860,12 @@ public struct ZenStudioView: View {
                                 timer.stoppedAtDraft = timer.sessionIntention
                                 timer.showLoopClosureCard = true
                             } label: {
-                                Label("Close Loop", systemImage: "checkmark.circle")
+                                Label("Close the Loop", systemImage: "checkmark.circle")
                                     .font(ScholarType.caption.weight(.semibold))
-                                    .foregroundStyle(ChambersEditorialTheme.verified)
+                                    .foregroundStyle(ChambersEditorialTheme.inkPrimary)
                                     .padding(.horizontal, 14)
                                     .padding(.vertical, 10)
-                                    .background(Capsule().fill(ChambersEditorialTheme.paperSubtle))
+                                    .chambersGlassAction()
                             }
                             .buttonStyle(.plain)
                         }
@@ -783,61 +877,106 @@ public struct ZenStudioView: View {
                                 .font(ScholarType.bodyMedium)
                                 .foregroundStyle(ChambersEditorialTheme.inkPrimary)
                                 .padding(10)
-                                .background(Circle().fill(ChambersEditorialTheme.paperSubtle))
+                                .chambersGlassAction()
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Reset Timer")
                     }
+                }
 
-                    if timer.completedSessions > 0 || timer.refocusCount > 0 {
-                        HStack(spacing: 8) {
-                            if timer.completedSessions > 0 {
-                                ScholarPill(
-                                    text: "\(timer.completedSessions) block\(timer.completedSessions == 1 ? "" : "s") completed",
-                                    tint: ChambersEditorialTheme.verified,
-                                    monospaced: true
-                                )
-                            }
-                            if timer.refocusCount > 0 {
-                                ScholarPill(
-                                    text: "\(timer.refocusCount) gentle refocus",
-                                    tint: ChambersEditorialTheme.accent,
-                                    monospaced: true
-                                )
-                            }
+                if timer.completedSessions > 0 || timer.refocusCount > 0 {
+                    HStack(spacing: 8) {
+                        if timer.completedSessions > 0 {
+                            ScholarPill(
+                                text: "\(timer.completedSessions) block\(timer.completedSessions == 1 ? "" : "s") completed",
+                                tint: ChambersEditorialTheme.verified,
+                                monospaced: true
+                            )
+                        }
+                        if timer.refocusCount > 0 {
+                            ScholarPill(
+                                text: "\(timer.refocusCount) gentle refocus",
+                                tint: themeAccent,
+                                monospaced: true
+                            )
                         }
                     }
                 }
-                .frame(maxWidth: .infinity)
             }
+            .frame(maxWidth: .infinity)
+        }
+    }
 
+    private var focusInvitationGuideColumn: some View {
+        VStack(spacing: 14) {
             if let carryOver = timer.latestNextStep, timer.sessionIntention.isEmpty {
-                ScholarCard(accentBorder: ChambersEditorialTheme.verified.opacity(0.5), padding: 14) {
+                ScholarCard(accentBorder: themeAccent.opacity(0.45), padding: 14) {
                     HStack(alignment: .center, spacing: 10) {
                         VStack(alignment: .leading, spacing: 3) {
-                            ScholarEyebrow(text: "Next Micro-Step Ready")
+                            ScholarEyebrow(text: "Pick Up Where You Left Off")
                             Text(carryOver)
                                 .font(ScholarType.subhead)
                                 .foregroundStyle(ChambersEditorialTheme.inkPrimary)
                         }
                         Spacer()
-                        Button("Load Step") {
+                        Button("Use This Step") {
                             timer.sessionIntention = carryOver
                             if timer.preset != .microStart {
                                 timer.selectPreset(.microStart)
                             }
                         }
                         .font(ScholarType.caption.weight(.semibold))
-                        .foregroundStyle(ChambersEditorialTheme.verified)
+                        .foregroundStyle(Color.white)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .chambersGlassAction(prominent: true, tint: themeAccent)
+                    }
+                }
+            }
+
+            ScholarCard(padding: 16) {
+                VStack(alignment: .leading, spacing: 12) {
+                    ScholarEyebrow(text: "How To Use This Block")
+                    VStack(alignment: .leading, spacing: 6) {
+                        guideStepRow("1", "Pick just one small physical action—not the whole reading.")
+                        guideStepRow("2", "Tap Begin Block and let the ring carry the sense of time.")
+                        guideStepRow("3", "When finished, tap Close the Loop so your mind can fully release it.")
+                    }
+
+                    TextField("Smallest first step (e.g., Read p. 1 and underline the issue)", text: $timer.sessionIntention, axis: .vertical)
+                        .font(ScholarType.body)
+                        .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                        .lineLimit(2...4)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 10)
+                        .background(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .fill(ChambersEditorialTheme.notesCanvasFill)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                        .strokeBorder(ChambersEditorialTheme.notesCanvasBorder, lineWidth: 0.75)
+                                )
+                        )
+
+                    Text("If attention drifts: \(timer.driftPlan)")
+                        .font(ScholarType.caption)
+                        .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            driftPlanChip("1 Sigh + Return") { "Take 1 Physiological Sigh, look back at my small first step, and continue." }
+                            driftPlanChip("Shrink to 2 Min") { "Shrink the task to one 2-minute physical action and restart." }
+                            driftPlanChip("Park Distraction") { "Jot the interrupting thought into Close the Loop and stay on the page." }
+                        }
                     }
                 }
             }
 
             if timer.showLoopClosureCard {
-                ScholarCard(accentBorder: ChambersEditorialTheme.accent) {
+                ScholarCard(accentBorder: themeAccent.opacity(0.6), padding: 16) {
                     VStack(alignment: .leading, spacing: 10) {
                         ScholarEyebrow(text: "Close the Loop · Working-Memory Offload")
-                        Text("Write down where you stopped and the exact first 2-minute step for next time so nothing lingers in working memory.")
+                        Text("Note where you stopped and your first 2-minute step for next time so nothing weighs on working memory.")
                             .font(ScholarType.caption)
                             .foregroundStyle(ChambersEditorialTheme.inkSecondary)
 
@@ -847,13 +986,13 @@ public struct ZenStudioView: View {
                             .padding(.vertical, 8)
                             .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(ChambersEditorialTheme.notesCanvasFill))
 
-                        TextField("First micro-step for next session (e.g., Pin Rule quote on p. 4)", text: $timer.nextMicroStepDraft)
+                        TextField("First step for next session (e.g., Pin Rule quote on p. 4)", text: $timer.nextMicroStepDraft)
                             .font(ScholarType.body)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 8)
                             .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(ChambersEditorialTheme.notesCanvasFill))
 
-                        TextField("Thought parking lot (unrelated to-do to release now, optional)", text: $timer.parkedThoughtDraft)
+                        TextField("Thought parking lot (unrelated reminder to release now, optional)", text: $timer.parkedThoughtDraft)
                             .font(ScholarType.caption)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 8)
@@ -870,40 +1009,8 @@ public struct ZenStudioView: View {
                             .font(ScholarType.caption.weight(.semibold))
                             .foregroundStyle(Color.white)
                             .padding(.horizontal, 14)
-                            .padding(.vertical, 7)
-                            .background(Capsule().fill(ChambersEditorialTheme.verified))
-                        }
-                    }
-                }
-            }
-
-            ScholarCard {
-                VStack(alignment: .leading, spacing: 10) {
-                    ScholarEyebrow(text: "Start Without Friction · First Micro-Step")
-                    TextField("Smallest physical step (e.g., Open Palsgraf p. 1 and highlight 1 rule)", text: $timer.sessionIntention, axis: .vertical)
-                        .font(ScholarType.body)
-                        .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                        .lineLimit(2...4)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 10)
-                        .background(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .fill(ChambersEditorialTheme.notesCanvasFill)
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                        .strokeBorder(ChambersEditorialTheme.notesCanvasBorder, lineWidth: 1)
-                                )
-                        )
-
-                    Text("If-Then Drift Plan: \(timer.driftPlan)")
-                        .font(ScholarType.caption)
-                        .foregroundStyle(ChambersEditorialTheme.inkSecondary)
-
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            driftPlanChip("1 Sigh + Return") { "Take 1 Physiological Sigh, then return to this step" }
-                            driftPlanChip("Name 2-Min Step") { "Shrink the task to one 2-minute action and restart" }
-                            driftPlanChip("Park & Refocus") { "Jot the distraction down later and return to the page" }
+                            .padding(.vertical, 8)
+                            .chambersGlassAction(prominent: true, tint: ChambersEditorialTheme.verified)
                         }
                     }
                 }
@@ -911,7 +1018,7 @@ public struct ZenStudioView: View {
 
             if !timer.closedLoops.isEmpty {
                 ScholarCard(padding: 14) {
-                    DisclosureGroup("Recent Closed Loops (\(timer.closedLoops.count))") {
+                    DisclosureGroup("Saved Closed Loops (\(timer.closedLoops.count))") {
                         VStack(alignment: .leading, spacing: 8) {
                             ForEach(timer.closedLoops.prefix(5)) { loop in
                                 VStack(alignment: .leading, spacing: 2) {
@@ -921,7 +1028,7 @@ public struct ZenStudioView: View {
                                     if !loop.nextMicroStep.isEmpty {
                                         Text("Next: \(loop.nextMicroStep)")
                                             .font(ScholarType.caption)
-                                            .foregroundStyle(ChambersEditorialTheme.verified)
+                                            .foregroundStyle(themeAccent)
                                     }
                                     if !loop.parkedThought.isEmpty {
                                         Text("Parked: \(loop.parkedThought)")
@@ -936,9 +1043,24 @@ public struct ZenStudioView: View {
                     }
                     .font(ScholarType.caption.weight(.semibold))
                     .foregroundStyle(ChambersEditorialTheme.inkSecondary)
-                    .tint(ChambersEditorialTheme.accent)
+                    .tint(themeAccent)
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func guideStepRow(_ number: String, _ text: String) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Text(number)
+                .font(ScholarType.monoBold)
+                .foregroundStyle(themeAccent)
+                .frame(width: 18, height: 18)
+                .background(Circle().fill(themeAccent.opacity(0.15)))
+            Text(text)
+                .font(ScholarType.caption)
+                .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                .lineSpacing(2)
         }
     }
 
@@ -949,14 +1071,10 @@ public struct ZenStudioView: View {
         } label: {
             Text(label)
                 .font(ScholarType.caption)
-                .foregroundStyle(ChambersEditorialTheme.accent)
+                .foregroundStyle(themeAccent)
                 .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(
-                    Capsule()
-                        .fill(ChambersEditorialTheme.notesCanvasFill)
-                        .overlay(Capsule().strokeBorder(ChambersEditorialTheme.accent.opacity(0.4), lineWidth: 1))
-                )
+                .padding(.vertical, 6)
+                .chambersGlassAction(tint: themeAccent)
         }
         .buttonStyle(.plain)
     }
