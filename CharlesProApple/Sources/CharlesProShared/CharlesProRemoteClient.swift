@@ -57,6 +57,9 @@ public final class CharlesProMobileStore: ObservableObject {
     @Published public var isBreakingDownOpinion: Bool = false
     @Published public var sterlingBreakdownStatus: String?
     @Published public var sterlingBreakdownError: String?
+    @Published public var isGeneratingCaseSocratic: Bool = false
+    @Published public var evaluatingCaseSocraticId: UUID?
+    @Published public var caseSocraticError: String?
     @Published public var challengeDrafts: [String: String] = [:]
     @Published public var challengeFeedback: [String: String] = [:]
     @Published public var busyQuestionId: String?
@@ -573,7 +576,7 @@ public final class CharlesProMobileStore: ObservableObject {
                 token: config.bearerToken,
                 systemPrompt: prompt.system,
                 userPrompt: prompt.user,
-                maxTokens: 2200,
+                maxTokens: 2800,
                 timeoutInterval: 180
             )
             let verified = SterlingChunkVerifier.verify(
@@ -588,7 +591,7 @@ public final class CharlesProMobileStore: ObservableObject {
                 saveGuidedBrief(guidedBriefs[currentIdx])
             }
             isBreakingDownOpinion = false
-            sterlingBreakdownStatus = "Verified \(verified.verifiedChunkCount)/\(verified.citedChunks.count) quotes via \(target.label)."
+            sterlingBreakdownStatus = "Analysis ready via \(target.label)."
         } catch {
             isBreakingDownOpinion = false
             sterlingBreakdownError = "\(target.label) unavailable: \(error.localizedDescription). Your PDF and saved notes remain intact offline."
@@ -1392,7 +1395,9 @@ public final class CharlesProMobileStore: ObservableObject {
                 systemPrompt: systemPrompt,
                 historyMessages: priorHistory,
                 userPrompt: prompt,
-                userImageData: attachedImage
+                userImageData: attachedImage,
+                maxTokens: 2600,
+                timeoutInterval: 150
             )
             directMessages.append(DirectDeskMessage(isUser: false, text: reply, engineLabel: target.label))
             if attachedImage != nil {
@@ -1523,11 +1528,194 @@ public final class CharlesProMobileStore: ObservableObject {
         )
     }
 
+    // MARK: - Organic Case-Specific Socratic Drill (Earl Grey)
+
+    public func generateCaseSocraticDrill(for briefId: UUID) async {
+        guard let idx = guidedBriefs.firstIndex(where: { $0.id == briefId }) else { return }
+        let brief = guidedBriefs[idx]
+        let policyDecision = CoursePolicyGate.evaluate(
+            action: .hypotheticalGeneration,
+            activeRecordPolicyRaw: brief.policyMode,
+            workspacePolicy: workspacePolicy,
+            isCaseAssociated: true,
+            contextLabel: brief.document.title
+        )
+        guard policyDecision.isAllowed else {
+            caseSocraticError = policyDecision.blockedMessage
+            return
+        }
+        guard let target = config.activeInferenceTarget else {
+            caseSocraticError = "Configure your AI server in Settings to generate case-specific cold-call questions."
+            return
+        }
+
+        isGeneratingCaseSocratic = true
+        caseSocraticError = nil
+
+        var contextParts: [String] = ["CASE TITLE: \(brief.document.title)"]
+        if let breakdown = brief.sterlingBreakdown, !breakdown.overview.isEmpty {
+            contextParts.append("OVERVIEW:\n\(breakdown.overview)")
+        }
+        for step in GuidedBriefStep.allCases {
+            let text = brief.text(for: step).trimmingCharacters(in: .whitespacesAndNewlines)
+            if !text.isEmpty {
+                contextParts.append("\(step.title.uppercased()) (Student Draft): \(text)")
+            }
+        }
+        if contextParts.count < 3 {
+            let chunks = PDFChunkExtractor.extractBalancedChunks(
+                from: guidedBriefStore.pdfURL(for: brief),
+                maxCharactersPerChunk: 750,
+                maxTotalChunks: 6
+            )
+            if !chunks.isEmpty {
+                contextParts.append("OPINION EXCERPTS:\n" + chunks.map { "[p. \($0.pageNumber) · \($0.sectionHint.rawValue)]\n\($0.text)" }.joined(separator: "\n\n"))
+            }
+        }
+
+        let system = """
+        You are Earl Grey, a sharp but encouraging law professor inside Chambers preparing a law student for cold-call questioning on ONE specific case.
+        Generate 3 organic, case-specific Socratic cold-call questions tailored specifically to this opinion's actual parties, facts, procedural posture, reasoning, and holding or dissent.
+        Never write generic questions that could fit any random case.
+        Respond strictly with valid JSON matching this schema:
+        {
+          "questions": [
+            {
+              "focus_area": "Specific doctrinal/factual issue in this case",
+              "prompt": "Sharp cold-call question referencing concrete facts/reasoning from this decision",
+              "anchor_page": 2,
+              "hint": "Concise 1-2 sentence hint pointing the student to what to weigh"
+            }
+          ]
+        }
+        """
+
+        let user = """
+        Write 3 distinct organic cold-call questions grounded strictly in this case:
+
+        \(contextParts.joined(separator: "\n\n"))
+        """
+
+        do {
+            let raw = try await queryChatCompletions(
+                baseURLString: target.url,
+                model: target.model,
+                token: config.bearerToken,
+                systemPrompt: system,
+                userPrompt: user,
+                maxTokens: 2400,
+                timeoutInterval: 150
+            )
+            let parsed = Self.parseOrganicSocraticQuestions(from: raw)
+            guard !parsed.isEmpty else {
+                caseSocraticError = "Could not structure questions from Earl Grey's reply. Try again."
+                isGeneratingCaseSocratic = false
+                return
+            }
+            if let refreshIdx = guidedBriefs.firstIndex(where: { $0.id == briefId }) {
+                guidedBriefs[refreshIdx].organicSocraticQuestions = parsed
+                guidedBriefs[refreshIdx].updatedAt = Date()
+                saveGuidedBrief(guidedBriefs[refreshIdx])
+            }
+            isGeneratingCaseSocratic = false
+        } catch {
+            isGeneratingCaseSocratic = false
+            caseSocraticError = "\(target.label) unavailable: \(error.localizedDescription)"
+        }
+    }
+
+    public func evaluateCaseSocraticAnswer(briefId: UUID, questionId: UUID) async {
+        guard let idx = guidedBriefs.firstIndex(where: { $0.id == briefId }),
+              let qIdx = guidedBriefs[idx].organicSocraticQuestions?.firstIndex(where: { $0.id == questionId }) else { return }
+        let brief = guidedBriefs[idx]
+        guard let question = brief.organicSocraticQuestions?[qIdx] else { return }
+        let answer = question.studentAnswer.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !answer.isEmpty else { return }
+
+        let policyDecision = CoursePolicyGate.evaluate(
+            action: .socraticEvaluation,
+            activeRecordPolicyRaw: brief.policyMode,
+            workspacePolicy: workspacePolicy,
+            isCaseAssociated: true,
+            contextLabel: brief.document.title
+        )
+        guard policyDecision.isAllowed else {
+            caseSocraticError = policyDecision.blockedMessage
+            return
+        }
+        guard let target = config.activeInferenceTarget else {
+            caseSocraticError = "Configure your AI server in Settings to receive Earl Grey's critique."
+            return
+        }
+
+        evaluatingCaseSocraticId = questionId
+        caseSocraticError = nil
+
+        let system = """
+        You are Earl Grey evaluating a student's cold-call answer on \(brief.document.title).
+        Give concise, high-impact professorial feedback in 2–4 complete sentences: note what landed accurately, point out any doctrinal or factual gap against the opinion, and give a crisp tip to articulate it cleanly in class.
+        """
+        let overview = brief.sterlingBreakdown?.overview ?? ""
+        let user = """
+        CASE: \(brief.document.title)
+        \(overview.isEmpty ? "" : "CASE SUMMARY: \(overview)\n")
+        QUESTION (\(question.focusArea)): \(question.prompt)
+
+        STUDENT'S ANSWER: \(answer)
+        """
+
+        do {
+            let reply = try await queryChatCompletions(
+                baseURLString: target.url,
+                model: target.model,
+                token: config.bearerToken,
+                systemPrompt: system,
+                userPrompt: user,
+                maxTokens: 2000,
+                timeoutInterval: 120
+            )
+            if let refreshIdx = guidedBriefs.firstIndex(where: { $0.id == briefId }),
+               let refreshQIdx = guidedBriefs[refreshIdx].organicSocraticQuestions?.firstIndex(where: { $0.id == questionId }) {
+                guidedBriefs[refreshIdx].organicSocraticQuestions?[refreshQIdx].earlGreyCritique = reply
+                guidedBriefs[refreshIdx].updatedAt = Date()
+                saveGuidedBrief(guidedBriefs[refreshIdx])
+            }
+            evaluatingCaseSocraticId = nil
+        } catch {
+            evaluatingCaseSocraticId = nil
+            caseSocraticError = "\(target.label) unavailable: \(error.localizedDescription)"
+        }
+    }
+
+    public static func parseOrganicSocraticQuestions(from raw: String) -> [OrganicSocraticQuestion] {
+        guard let start = raw.firstIndex(of: "{"),
+              let end = raw.lastIndex(of: "}"),
+              start < end,
+              let data = String(raw[start...end]).data(using: .utf8),
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let list = obj["questions"] as? [[String: Any]] else {
+            return []
+        }
+        return list.compactMap { row -> OrganicSocraticQuestion? in
+            let prompt = (row["prompt"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !prompt.isEmpty else { return nil }
+            let focus = (row["focus_area"] as? String ?? "Case Analysis").trimmingCharacters(in: .whitespacesAndNewlines)
+            let hint = (row["hint"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            let page = row["anchor_page"] as? Int
+            return OrganicSocraticQuestion(
+                focusArea: focus.isEmpty ? "Case Analysis" : focus,
+                prompt: prompt,
+                anchorPage: page,
+                guidanceHint: hint
+            )
+        }
+    }
+
     public func requestEarlGreyCompletion(
         systemPrompt: String,
         userPrompt: String,
-        maxTokens: Int = 1400,
-        timeoutInterval: TimeInterval = 120
+        maxTokens: Int = 2000,
+        timeoutInterval: TimeInterval = 140
     ) async throws -> String {
         guard workspacePolicy != .strictNoAI else {
             throw NSError(
@@ -1562,8 +1750,8 @@ public final class CharlesProMobileStore: ObservableObject {
         historyMessages: [DirectDeskMessage] = [],
         userPrompt: String,
         userImageData: Data? = nil,
-        maxTokens: Int = 1200,
-        timeoutInterval: TimeInterval = 90
+        maxTokens: Int = 2400,
+        timeoutInterval: TimeInterval = 140
     ) async throws -> String {
         let resolved = try await resolveInferenceBackend(
             baseURLString: baseURLString,
@@ -1689,23 +1877,26 @@ public final class CharlesProMobileStore: ObservableObject {
     }
 
     private static func extractCompletionContent(from data: Data) throws -> String {
-        if data.starts(with: Data("data:".utf8)) || data.starts(with: Data("event:".utf8)),
-           let wire = String(data: data, encoding: .utf8) {
-            var accumulated = ""
-            for line in wire.components(separatedBy: .newlines) {
-                guard line.hasPrefix("data:") else { continue }
-                let payload = line.dropFirst(5).trimmingCharacters(in: .whitespacesAndNewlines)
-                if payload == "[DONE]" { continue }
-                guard let encoded = payload.data(using: .utf8),
-                      let envelope = try? JSONSerialization.jsonObject(with: encoded) as? [String: Any],
-                      let choice = (envelope["choices"] as? [[String: Any]])?.first else { continue }
-                let message = (choice["delta"] as? [String: Any]) ?? (choice["message"] as? [String: Any])
-                if let content = extractMessageText(from: message?["content"]) {
-                    accumulated += content
+        if let wire = String(data: data, encoding: .utf8) {
+            let trimmedWire = wire.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmedWire.hasPrefix("data:") || trimmedWire.hasPrefix("event:") {
+                var accumulated = ""
+                for rawLine in trimmedWire.components(separatedBy: .newlines) {
+                    let line = rawLine.trimmingCharacters(in: .whitespaces)
+                    guard line.hasPrefix("data:") else { continue }
+                    let payload = line.dropFirst(5).trimmingCharacters(in: .whitespacesAndNewlines)
+                    if payload == "[DONE]" { continue }
+                    guard let encoded = payload.data(using: .utf8),
+                          let envelope = try? JSONSerialization.jsonObject(with: encoded) as? [String: Any],
+                          let choice = (envelope["choices"] as? [[String: Any]])?.first else { continue }
+                    let message = (choice["delta"] as? [String: Any]) ?? (choice["message"] as? [String: Any])
+                    if let content = extractMessageText(from: message?["content"]) {
+                        accumulated += content
+                    }
                 }
-            }
-            if !accumulated.isEmpty {
-                return accumulated
+                if !accumulated.isEmpty {
+                    return accumulated
+                }
             }
         }
 

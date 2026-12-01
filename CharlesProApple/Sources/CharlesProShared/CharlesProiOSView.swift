@@ -29,13 +29,6 @@ private final class ChambersRootUIState: ObservableObject {
     @Published var tabHistory: [MobileWorkspaceTab] = []
     @Published var isNavigatingBack: Bool = false
     @Published var showImageImporter: Bool = false
-    @Published var showCalendarSheet: Bool = false
-    @Published var deadlineTitle: String = ""
-    @Published var deadlineCategory: ChambersDeadlineCategory = .assignment
-    @Published var deadlineDate: Date = Calendar.current.date(byAdding: .day, value: 1, to: Date()) ?? Date()
-    @Published var deadlineLocation: String = ""
-    @Published var deadlineNotes: String = ""
-    @Published var deadlineReminderMinutes: Int = 60
     @Published var caseLawQuery: String = ""
     @Published var caseLawTab: PublicCaseLawTab = .directLookup
     #if canImport(PhotosUI)
@@ -48,7 +41,6 @@ public struct CharlesProAppleRootView: View {
     @ObservedObject var voice: SterlingVoiceClient
     @StateObject private var uiState = ChambersRootUIState()
     @StateObject private var voiceService = EarlGreyVoiceService()
-    @StateObject private var calendarService = ChambersCalendarService()
     #if canImport(WebKit)
     @StateObject private var browserModel = PublicLegalBrowserModel()
     #endif
@@ -184,12 +176,6 @@ public struct CharlesProAppleRootView: View {
                 .tint(themeAccent)
                 .preferredColorScheme(store.backdropStyle.prefersLightAppearance ? .light : .dark)
         }
-        .sheet(isPresented: $uiState.showCalendarSheet) {
-            calendarDeadlinesSheet
-                .environment(\.chambersBackdropStyle, store.backdropStyle)
-                .tint(themeAccent)
-                .preferredColorScheme(store.backdropStyle.prefersLightAppearance ? .light : .dark)
-        }
         .sheet(
             isPresented: Binding(
                 get: { store.pendingScheduleReviewCourses != nil },
@@ -319,20 +305,22 @@ public struct CharlesProAppleRootView: View {
     }
 
     private var caseDeskRoomBar: some View {
-        Picker("Case Desk Room", selection: $store.selectedTab) {
+        let selectionBinding = Binding<MobileWorkspaceTab>(
+            get: { store.selectedTab == .challenge ? .challenge : .brief },
+            set: { store.selectedTab = $0 }
+        )
+        return Picker("Case Desk Room", selection: selectionBinding) {
             Text("Brief").tag(MobileWorkspaceTab.brief)
-            Text("Own Words").tag(MobileWorkspaceTab.teach)
             Text("Socratic Drill").tag(MobileWorkspaceTab.challenge)
         }
         .pickerStyle(.segmented)
         .padding(.horizontal, 18)
-        .padding(.top, 10)
-        .padding(.bottom, 10)
+        .padding(.top, 8)
+        .padding(.bottom, 8)
     }
 
     private var activeGuidedRoom: GuidedBriefWorkspaceView.GuidedWorkspaceRoom {
         switch store.selectedTab {
-        case .teach: return .teach
         case .challenge: return .challenge
         default: return .brief
         }
@@ -490,7 +478,6 @@ public struct CharlesProAppleRootView: View {
                             HStack(spacing: 10) {
                                 newOpinionPDFButton
                                 pullPublicCaseButton
-                                calendarButton
                                 Spacer()
                                 settingsGearButton
                             }
@@ -499,11 +486,7 @@ public struct CharlesProAppleRootView: View {
                                     newOpinionPDFButton
                                     pullPublicCaseButton
                                 }
-                                HStack(spacing: 12) {
-                                    calendarButton
-                                    Spacer()
-                                    settingsGearButton
-                                }
+                                settingsGearButton
                             }
                         }
                     }
@@ -545,23 +528,6 @@ public struct CharlesProAppleRootView: View {
                 .padding(.horizontal, 14)
                 .padding(.vertical, 9)
                 .chambersGlassAction(tint: themeAccent)
-        }
-        .buttonStyle(.plain)
-    }
-
-    private var calendarButton: some View {
-        Button {
-            calendarService.refreshAuthorizationState()
-            uiState.showCalendarSheet = true
-        } label: {
-            Label("Calendar", systemImage: "calendar.badge.plus")
-                .font(ScholarType.subhead)
-                .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                .lineLimit(1)
-                .fixedSize(horizontal: true, vertical: false)
-                .padding(.horizontal, 13)
-                .padding(.vertical, 8)
-                .chambersGlassAction()
         }
         .buttonStyle(.plain)
     }
@@ -683,20 +649,22 @@ public struct CharlesProAppleRootView: View {
             .navigationBarTitleDisplayMode(.inline)
             #endif
             .toolbar {
-                ToolbarItemGroup(placement: .automatic) {
-                    Button {
-                        store.showCaseLawSearchSheet = true
+                ToolbarItem(placement: .automatic) {
+                    Menu {
+                        Button {
+                            store.showCaseLawSearchSheet = true
+                        } label: {
+                            Label("Pull Public Case", systemImage: "building.columns")
+                        }
+                        Button {
+                            store.showPDFImporter = true
+                        } label: {
+                            Label("New Opinion PDF", systemImage: "doc.badge.plus")
+                        }
                     } label: {
-                        Label("Pull Public Case", systemImage: "building.columns")
+                        Image(systemName: "plus")
                     }
-                    .foregroundStyle(ChambersEditorialTheme.accent)
-
-                    Button {
-                        store.showPDFImporter = true
-                    } label: {
-                        Label("New Opinion PDF", systemImage: "doc.badge.plus")
-                    }
-                    .foregroundStyle(ChambersEditorialTheme.accent)
+                    .foregroundStyle(themeAccent)
                 }
             }
         }
@@ -760,10 +728,19 @@ public struct CharlesProAppleRootView: View {
                 isBreakingDown: store.isBreakingDownOpinion,
                 sterlingStatusMessage: store.sterlingBreakdownStatus,
                 sterlingErrorMessage: store.sterlingBreakdownError,
+                isGeneratingSocratic: store.isGeneratingCaseSocratic,
+                evaluatingSocraticId: store.evaluatingCaseSocraticId,
+                socraticErrorMessage: store.caseSocraticError,
                 isVoiceAvailable: voice.hasConfiguredVoiceHost,
                 isVoiceActive: voice.state.isActive && voice.activeSourceID == brief.id.uuidString,
                 onAskSterlingBreakdown: {
                     Task { await store.runSterlingBreakdown(for: brief.id) }
+                },
+                onGenerateCaseSocratic: {
+                    Task { await store.generateCaseSocraticDrill(for: brief.id) }
+                },
+                onEvaluateCaseSocratic: { questionId in
+                    Task { await store.evaluateCaseSocraticAnswer(briefId: brief.id, questionId: questionId) }
                 },
                 onSpeakText: { text in
                     Task {
@@ -784,7 +761,7 @@ public struct CharlesProAppleRootView: View {
                     store.selectedTab = .ask
                     Task {
                         await store.sendDirectAsk(
-                            "Conduct a sharp Socratic cross-examination on my brief for \(brief.document.title). Challenge the weakest link between my facts, rule, and holding—ask one focused question at a time."
+                            "Conduct a Socratic cold-call cross-examination on my brief for \(brief.document.title). Challenge one specific link between facts, rule, and holding in 2–4 concise, complete sentences, then wait for my response."
                         )
                     }
                 },
@@ -2227,138 +2204,6 @@ public struct CharlesProAppleRootView: View {
         }
         #if os(macOS)
         .frame(minWidth: 520, minHeight: 480)
-        #endif
-    }
-
-    // MARK: - Native Apple Calendar & Legal Deadlines Sheet
-
-    private var calendarDeadlinesSheet: some View {
-        NavigationStack {
-            ZStack {
-                ScholarBackdrop(style: store.backdropStyle)
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
-                        ScholarCard(padding: 14) {
-                            VStack(alignment: .leading, spacing: 10) {
-                                ScholarEyebrow(text: "Add to Apple Calendar")
-                                Text("Save LSAT/Bar exam dates, class assignments, or hearings directly into Apple Calendar so you get one unified reminder without duplicate notifications.")
-                                    .font(ScholarType.caption)
-                                    .foregroundStyle(ChambersEditorialTheme.inkSecondary)
-
-                                Picker("Category", selection: $uiState.deadlineCategory) {
-                                    ForEach(ChambersDeadlineCategory.allCases) { cat in
-                                        Text(cat.rawValue).tag(cat)
-                                    }
-                                }
-                                .pickerStyle(.menu)
-                                .tint(ChambersEditorialTheme.accent)
-
-                                TextField("Title (e.g., LSAT Exam, Torts Brief Due, Oral Argument)", text: $uiState.deadlineTitle)
-                                    .font(ScholarType.body)
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 9)
-                                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(ChambersEditorialTheme.notesCanvasFill))
-
-                                DatePicker("Date & Time", selection: $uiState.deadlineDate)
-                                    .font(ScholarType.subhead)
-                                    .tint(ChambersEditorialTheme.accent)
-
-                                TextField("Location / Room (optional)", text: $uiState.deadlineLocation)
-                                    .font(ScholarType.caption)
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 8)
-                                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(ChambersEditorialTheme.notesCanvasFill))
-
-                                TextField("Notes (optional)", text: $uiState.deadlineNotes, axis: .vertical)
-                                    .font(ScholarType.caption)
-                                    .lineLimit(2...4)
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 8)
-                                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(ChambersEditorialTheme.notesCanvasFill))
-
-                                Picker("Alert", selection: $uiState.deadlineReminderMinutes) {
-                                    Text("No Alert").tag(0)
-                                    Text("30 min before").tag(30)
-                                    Text("1 hour before").tag(60)
-                                    Text("1 day before").tag(1440)
-                                }
-                                .pickerStyle(.menu)
-                                .tint(ChambersEditorialTheme.inkSecondary)
-
-                                 Button {
-                                    chambersDismissKeyboard()
-                                    Task {
-                                        let reminder = uiState.deadlineReminderMinutes > 0 ? uiState.deadlineReminderMinutes : nil
-                                        let saved = await calendarService.saveDeadlineToAppleCalendar(
-                                            title: uiState.deadlineTitle,
-                                            category: uiState.deadlineCategory,
-                                            startDate: uiState.deadlineDate,
-                                            location: uiState.deadlineLocation,
-                                            notes: uiState.deadlineNotes,
-                                            reminderMinutesBefore: reminder
-                                        )
-                                        if saved {
-                                            uiState.deadlineTitle = ""
-                                            uiState.deadlineLocation = ""
-                                            uiState.deadlineNotes = ""
-                                        }
-                                    }
-                                } label: {
-                                    Label("Save to Apple Calendar", systemImage: "calendar.badge.plus")
-                                        .font(ScholarType.bodyMedium)
-                                        .foregroundStyle(Color.white)
-                                        .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 10)
-                                        .chambersGlassAction(prominent: true, tint: themeAccent)
-                                }
-                                .buttonStyle(.plain)
-
-                                if let status = calendarService.statusMessage {
-                                    Text(status)
-                                        .font(ScholarType.caption)
-                                        .foregroundStyle(ChambersEditorialTheme.verified)
-                                }
-                                if let err = calendarService.errorMessage {
-                                    Text(err)
-                                        .font(ScholarType.caption)
-                                        .foregroundStyle(ChambersEditorialTheme.caution)
-                                }
-                            }
-                        }
-
-                        if !calendarService.upcomingEvents.isEmpty {
-                            ScholarCard(padding: 14) {
-                                VStack(alignment: .leading, spacing: 8) {
-                                    ScholarEyebrow(text: "Upcoming in Apple Calendar")
-                                    ForEach(calendarService.upcomingEvents) { ev in
-                                        VStack(alignment: .leading, spacing: 2) {
-                                            Text(ev.title)
-                                                .font(ScholarType.subhead)
-                                                .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                                            Text(ev.startDate.formatted(date: .abbreviated, time: .shortened))
-                                                .font(ScholarType.caption)
-                                                .foregroundStyle(ChambersEditorialTheme.accent)
-                                        }
-                                        .padding(.vertical, 3)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    .padding(16)
-                }
-                .chambersInteractiveScroll()
-            }
-            .navigationTitle("Calendar & Deadlines")
-            .chambersKeyboardDismissToolbar()
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Done") { uiState.showCalendarSheet = false }
-                }
-            }
-        }
-        #if os(macOS)
-        .frame(minWidth: 520, minHeight: 520)
         #endif
     }
 

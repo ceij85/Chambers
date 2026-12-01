@@ -15,7 +15,7 @@ public struct PublicLegalBookmark: Identifiable, Hashable, Sendable {
         PublicLegalBookmark(id: "loc", title: "U.S. Reports (LOC)", urlString: "https://www.loc.gov/collections/united-states-reports/"),
         PublicLegalBookmark(id: "lii", title: "Cornell LII", urlString: "https://www.law.cornell.edu/"),
         PublicLegalBookmark(id: "cap", title: "Harvard Case.law", urlString: "https://case.law/"),
-        PublicLegalBookmark(id: "scholar", title: "Google Scholar", urlString: "https://scholar.google.com/"),
+        PublicLegalBookmark(id: "justia", title: "Justia Law", urlString: "https://law.justia.com/"),
     ]
 }
 
@@ -177,7 +177,11 @@ struct ChambersWebViewRepresentable: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
+        config.websiteDataStore = .default()
         let webView = WKWebView(frame: .zero, configuration: config)
+        webView.customUserAgent = UIDevice.current.userInterfaceIdiom == .pad
+            ? "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15"
+            : "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
         webView.navigationDelegate = model
         webView.allowsBackForwardNavigationGestures = true
         model.webView = webView
@@ -198,6 +202,7 @@ struct ChambersWebViewRepresentable: NSViewRepresentable {
     func makeNSView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
         let webView = WKWebView(frame: .zero, configuration: config)
+        webView.customUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15"
         webView.navigationDelegate = model
         model.webView = webView
         if let url = model.currentURL {
@@ -291,6 +296,14 @@ public struct PublicLegalBrowserContainerView: View {
                         .foregroundStyle(ChambersEditorialTheme.accent)
                 }
 
+                if let activeURL = model.currentURL {
+                    Link(destination: activeURL) {
+                        Image(systemName: "safari")
+                            .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                    }
+                    .help("Open in Safari")
+                }
+
                 Button {
                     model.captureCurrentPage(onImportPDFData: onImportPDFData, onError: onError)
                 } label: {
@@ -307,8 +320,9 @@ public struct PublicLegalBrowserContainerView: View {
                     .foregroundStyle(Color.white)
                     .padding(.horizontal, 11)
                     .padding(.vertical, 6)
-                    .background(Capsule().fill(ChambersEditorialTheme.accent))
+                    .chambersGlassAction(prominent: true)
                 }
+                .buttonStyle(.plain)
                 .disabled(model.isCapturing)
             }
             .padding(.horizontal, 12)

@@ -378,5 +378,22 @@ struct EarlGreyPublicCaseLawTests {
         #expect(ChambersBackdropStyle.darkArchivalPaper.prefersLightAppearance == false)
         #expect(ChambersBackdropStyle.fromStored("Twilight Dusk") == .darkArchivalPaper)
         #expect(ChambersBackdropStyle.fromStored("Cobalt Skyline") == .cobaltSkyline)
+
+        let rawSocratic = """
+        {
+          "questions": [
+            {
+              "focus_area": "Zone of Danger",
+              "prompt": "Why did Cardozo distinguish Helen Palsgraf's foreseeability from the guard pulling the man with the package?",
+              "anchor_page": 3,
+              "hint": "Look at whether negligence toward the package holder transfers to an unforeseeable plaintiff."
+            }
+          ]
+        }
+        """
+        let organic = CharlesProMobileStore.parseOrganicSocraticQuestions(from: rawSocratic)
+        #expect(organic.count == 1)
+        #expect(organic.first?.focusArea == "Zone of Danger")
+        #expect(organic.first?.anchorPage == 3)
     }
 }

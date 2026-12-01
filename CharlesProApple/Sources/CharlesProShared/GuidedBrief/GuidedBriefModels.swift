@@ -266,6 +266,7 @@ public struct GuidedCaseBrief: Codable, Equatable, Identifiable, Sendable {
     public var anchors: [SourceAnchor]
     public var teachExplanation: String
     public var selfChecks: [GuidedSelfCheckItem]
+    public var organicSocraticQuestions: [OrganicSocraticQuestion]?
     public var sterlingBreakdown: SterlingBreakdownResult?
     public var updatedAt: Date
 
@@ -281,6 +282,7 @@ public struct GuidedCaseBrief: Codable, Equatable, Identifiable, Sendable {
         anchors: [SourceAnchor] = [],
         teachExplanation: String = "",
         selfChecks: [GuidedSelfCheckItem]? = nil,
+        organicSocraticQuestions: [OrganicSocraticQuestion]? = nil,
         sterlingBreakdown: SterlingBreakdownResult? = nil,
         updatedAt: Date = Date()
     ) {
@@ -291,6 +293,7 @@ public struct GuidedCaseBrief: Codable, Equatable, Identifiable, Sendable {
         self.anchors = anchors
         self.teachExplanation = teachExplanation
         self.selfChecks = selfChecks ?? Self.defaultSelfChecks()
+        self.organicSocraticQuestions = organicSocraticQuestions
         self.sterlingBreakdown = sterlingBreakdown
         self.updatedAt = updatedAt
     }
@@ -303,6 +306,7 @@ public struct GuidedCaseBrief: Codable, Equatable, Identifiable, Sendable {
         case anchors
         case teachExplanation
         case selfChecks
+        case organicSocraticQuestions
         case sterlingBreakdown
         case updatedAt
     }
@@ -316,6 +320,7 @@ public struct GuidedCaseBrief: Codable, Equatable, Identifiable, Sendable {
         anchors = try c.decodeIfPresent([SourceAnchor].self, forKey: .anchors) ?? []
         teachExplanation = try c.decodeIfPresent(String.self, forKey: .teachExplanation) ?? ""
         selfChecks = try c.decodeIfPresent([GuidedSelfCheckItem].self, forKey: .selfChecks) ?? Self.defaultSelfChecks()
+        organicSocraticQuestions = try c.decodeIfPresent([OrganicSocraticQuestion].self, forKey: .organicSocraticQuestions)
         sterlingBreakdown = try c.decodeIfPresent(SterlingBreakdownResult.self, forKey: .sterlingBreakdown)
         updatedAt = try c.decodeIfPresent(Date.self, forKey: .updatedAt) ?? Date()
     }
@@ -402,6 +407,34 @@ public struct GuidedCaseBrief: Codable, Equatable, Identifiable, Sendable {
                 linkedStep: .proceduralPosture
             )
         ]
+    }
+}
+
+public struct OrganicSocraticQuestion: Codable, Equatable, Identifiable, Sendable {
+    public let id: UUID
+    public var focusArea: String
+    public var prompt: String
+    public var anchorPage: Int?
+    public var guidanceHint: String
+    public var studentAnswer: String
+    public var earlGreyCritique: String?
+
+    public init(
+        id: UUID = UUID(),
+        focusArea: String,
+        prompt: String,
+        anchorPage: Int? = nil,
+        guidanceHint: String = "",
+        studentAnswer: String = "",
+        earlGreyCritique: String? = nil
+    ) {
+        self.id = id
+        self.focusArea = focusArea
+        self.prompt = prompt
+        self.anchorPage = anchorPage
+        self.guidanceHint = guidanceHint
+        self.studentAnswer = studentAnswer
+        self.earlGreyCritique = earlGreyCritique
     }
 }
 

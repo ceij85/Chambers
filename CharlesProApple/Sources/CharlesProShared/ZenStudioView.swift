@@ -478,7 +478,6 @@ public struct ZenStudioView: View {
             .frame(maxWidth: .infinity, alignment: .center)
         }
         .chambersInteractiveScroll()
-        .chambersKeyboardDismissToolbar()
     }
 
     // MARK: - Natural-Language Opening & Studio Mode Switcher

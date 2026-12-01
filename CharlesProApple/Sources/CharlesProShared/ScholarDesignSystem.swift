@@ -616,7 +616,7 @@ public extension View {
     }
 
     func chambersKeyboardDismissToolbar() -> some View {
-        modifier(ChambersKeyboardDismissToolbarModifier())
+        modifier(ChambersKeyboardDismissDockModifier())
     }
 }
 
@@ -626,23 +626,85 @@ public func chambersDismissKeyboard() {
     #endif
 }
 
-private struct ChambersKeyboardDismissToolbarModifier: ViewModifier {
-    func body(content: Content) -> some View {
-        #if os(iOS)
-        content.toolbar {
-            ToolbarItemGroup(placement: .keyboard) {
-                Spacer()
-                Button {
-                    chambersDismissKeyboard()
-                } label: {
-                    Image(systemName: "keyboard.chevron.compact.down")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
+#if canImport(UIKit) && os(iOS)
+@MainActor
+private final class ChambersKeyboardObserver: ObservableObject {
+    static let shared = ChambersKeyboardObserver()
+    @Published var isKeyboardVisible: Bool = false
+
+    private init() {
+        NotificationCenter.default.addObserver(
+            forName: UIResponder.keyboardWillShowNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] notification in
+            let height = (notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect)?.height ?? 0
+            Task { @MainActor in
+                if height > 100 {
+                    self?.isKeyboardVisible = true
                 }
-                .accessibilityLabel("Hide Keyboard")
-                Spacer()
+            }
+        }
+        NotificationCenter.default.addObserver(
+            forName: UIResponder.keyboardWillHideNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                self?.isKeyboardVisible = false
+            }
+        }
+    }
+}
+#endif
+
+private struct ChambersKeyboardDismissDockModifier: ViewModifier {
+    #if canImport(UIKit) && os(iOS)
+    @ObservedObject private var keyboard = ChambersKeyboardObserver.shared
+    #endif
+
+    func body(content: Content) -> some View {
+        #if canImport(UIKit) && os(iOS)
+        content.safeAreaInset(edge: .bottom, spacing: 0) {
+            if keyboard.isKeyboardVisible {
+                HStack(spacing: 0) {
+                    Spacer()
+                    Button {
+                        chambersDismissKeyboard()
+                    } label: {
+                        Image(systemName: "keyboard.chevron.compact.down")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 4)
+                            .background(
+                                UnevenRoundedRectangle(
+                                    topLeadingRadius: 8,
+                                    bottomLeadingRadius: 0,
+                                    bottomTrailingRadius: 0,
+                                    topTrailingRadius: 8,
+                                    style: .continuous
+                                )
+                                .fill(.ultraThinMaterial)
+                                .overlay(
+                                    UnevenRoundedRectangle(
+                                        topLeadingRadius: 8,
+                                        bottomLeadingRadius: 0,
+                                        bottomTrailingRadius: 0,
+                                        topTrailingRadius: 8,
+                                        style: .continuous
+                                    )
+                                    .strokeBorder(ChambersEditorialTheme.notesCanvasBorder, lineWidth: 0.5)
+                                )
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Hide Keyboard")
+                    Spacer()
+                }
+                .padding(.top, 2)
+                .background(Color.clear)
+                .transition(.opacity)
             }
         }
         #else

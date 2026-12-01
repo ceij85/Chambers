@@ -401,7 +401,6 @@ public struct LSATStudyLabView: View {
             .frame(maxWidth: .infinity, alignment: .center)
         }
         .chambersInteractiveScroll()
-        .chambersKeyboardDismissToolbar()
     }
 
     private var headerCard: some View {

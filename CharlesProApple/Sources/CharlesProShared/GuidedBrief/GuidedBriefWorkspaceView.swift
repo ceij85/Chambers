@@ -44,9 +44,14 @@ public struct GuidedBriefWorkspaceView: View {
     public let isBreakingDown: Bool
     public let sterlingStatusMessage: String?
     public let sterlingErrorMessage: String?
+    public let isGeneratingSocratic: Bool
+    public let evaluatingSocraticId: UUID?
+    public let socraticErrorMessage: String?
     public let isVoiceAvailable: Bool
     public let isVoiceActive: Bool
     public let onAskSterlingBreakdown: (() -> Void)?
+    public let onGenerateCaseSocratic: (() -> Void)?
+    public let onEvaluateCaseSocratic: ((UUID) -> Void)?
     public let onSpeakText: ((String) -> Void)?
     public let onStopVoice: (() -> Void)?
     public let onStartSocraticCrossExam: (() -> Void)?
@@ -67,9 +72,8 @@ public struct GuidedBriefWorkspaceView: View {
     }
 
     enum CompactPane: String, CaseIterable {
-        case notes = "Notes"
-        case pad = "Pad"
-        case opinion = "Opinion"
+        case notes = "Brief Notes"
+        case opinion = "Opinion PDF"
     }
 
     public init(
@@ -80,9 +84,14 @@ public struct GuidedBriefWorkspaceView: View {
         isBreakingDown: Bool = false,
         sterlingStatusMessage: String? = nil,
         sterlingErrorMessage: String? = nil,
+        isGeneratingSocratic: Bool = false,
+        evaluatingSocraticId: UUID? = nil,
+        socraticErrorMessage: String? = nil,
         isVoiceAvailable: Bool = false,
         isVoiceActive: Bool = false,
         onAskSterlingBreakdown: (() -> Void)? = nil,
+        onGenerateCaseSocratic: (() -> Void)? = nil,
+        onEvaluateCaseSocratic: ((UUID) -> Void)? = nil,
         onSpeakText: ((String) -> Void)? = nil,
         onStopVoice: (() -> Void)? = nil,
         onStartSocraticCrossExam: (() -> Void)? = nil,
@@ -96,9 +105,14 @@ public struct GuidedBriefWorkspaceView: View {
         self.isBreakingDown = isBreakingDown
         self.sterlingStatusMessage = sterlingStatusMessage
         self.sterlingErrorMessage = sterlingErrorMessage
+        self.isGeneratingSocratic = isGeneratingSocratic
+        self.evaluatingSocraticId = evaluatingSocraticId
+        self.socraticErrorMessage = socraticErrorMessage
         self.isVoiceAvailable = isVoiceAvailable
         self.isVoiceActive = isVoiceActive
         self.onAskSterlingBreakdown = onAskSterlingBreakdown
+        self.onGenerateCaseSocratic = onGenerateCaseSocratic
+        self.onEvaluateCaseSocratic = onEvaluateCaseSocratic
         self.onSpeakText = onSpeakText
         self.onStopVoice = onStopVoice
         self.onStartSocraticCrossExam = onStartSocraticCrossExam
@@ -120,16 +134,12 @@ public struct GuidedBriefWorkspaceView: View {
         }
         .background(Color.clear)
         .tint(ChambersEditorialTheme.accent)
-        .chambersKeyboardDismissToolbar()
         .onChange(of: ui.showPopOutNotepad) { _, isPresented in
             if isPresented {
                 ui.isToolPickerVisible = (ui.popOutMode == .pencil)
             } else {
-                ui.isToolPickerVisible = ui.showScratchpad || ui.compactPane == .pad
+                ui.isToolPickerVisible = ui.showScratchpad
             }
-        }
-        .onChange(of: ui.compactPane) { _, newPane in
-            ui.isToolPickerVisible = (newPane == .pad)
         }
         #if os(iOS)
         .fullScreenCover(isPresented: $ui.showPopOutNotepad) {
@@ -176,28 +186,29 @@ public struct GuidedBriefWorkspaceView: View {
         }
     }
 
-    // MARK: - Compact Layout (iPhone — Notes | Pad | Opinion with clean top clearance)
+    // MARK: - Compact Layout (Folded iPhone Duo — Streamlined Notes vs Opinion Switcher)
 
     private var compactLayout: some View {
         VStack(spacing: 0) {
-            Picker("Pane", selection: $ui.compactPane) {
-                ForEach(CompactPane.allCases, id: \.self) { pane in
-                    Text(pane.rawValue).tag(pane)
+            if activeRoom != .challenge {
+                Picker("Pane", selection: $ui.compactPane) {
+                    ForEach(CompactPane.allCases, id: \.self) { pane in
+                        Text(pane.rawValue).tag(pane)
+                    }
                 }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, 16)
+                .padding(.top, 4)
+                .padding(.bottom, 8)
+
+                Divider().overlay(ChambersEditorialTheme.hairline)
             }
-            .pickerStyle(.segmented)
-            .padding(.horizontal, 16)
-            .padding(.top, 10)
-            .padding(.bottom, 10)
 
-            Divider().overlay(ChambersEditorialTheme.hairline)
-
-            switch ui.compactPane {
-            case .opinion:
+            if activeRoom == .challenge {
+                rightWorkspacePane
+            } else if ui.compactPane == .opinion {
                 leftPDFPane
-            case .pad:
-                compactScratchpadPane
-            case .notes:
+            } else {
                 rightWorkspacePane
             }
         }
@@ -285,10 +296,16 @@ public struct GuidedBriefWorkspaceView: View {
                         .foregroundStyle(ChambersEditorialTheme.inkSecondary)
                         .lineLimit(1)
                     Spacer()
-                    if let urlString = brief.document.sourceURL, let url = URL(string: urlString) {
+                    if let urlString = brief.document.sourceURL,
+                       let url = URL(string: urlString),
+                       !(url.host?.lowercased().contains("scholar.google") ?? false) {
                         Link("Source", destination: url)
                             .font(ChambersEditorialTheme.captionFont.weight(.semibold))
                             .foregroundStyle(ChambersEditorialTheme.accent)
+                    } else {
+                        Text("Public Text")
+                            .font(ChambersEditorialTheme.captionFont)
+                            .foregroundStyle(ChambersEditorialTheme.inkTertiary)
                     }
                 }
                 .padding(.horizontal, 16)
@@ -446,11 +463,9 @@ public struct GuidedBriefWorkspaceView: View {
                 caseHeader
 
                 switch activeRoom {
-                case .brief:
+                case .brief, .teach:
                     sterlingBridgePanel
                     guidedBriefStepView
-                case .teach:
-                    teachRoomView
                 case .challenge:
                     challengeRoomView
                 }
@@ -592,19 +607,12 @@ public struct GuidedBriefWorkspaceView: View {
     }
 
     private func sterlingBreakdownDetail(_ breakdown: SterlingBreakdownResult) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        let actionableChecks = conciseActionableChecks(for: breakdown)
+
+        return VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
-                Text("\(breakdown.verifiedChunkCount)/\(breakdown.citedChunks.count) verified")
-                    .font(ChambersEditorialTheme.pinMonoFont)
-                    .foregroundStyle(ChambersEditorialTheme.verified)
-                    .lineLimit(1)
-                    .fixedSize(horizontal: true, vertical: false)
-                if !breakdown.humanReviewFlags.isEmpty {
-                    Text("· \(breakdown.humanReviewFlags.count) review")
-                        .font(ChambersEditorialTheme.pinMonoFont)
-                        .foregroundStyle(ChambersEditorialTheme.caution)
-                        .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
+                if actionableChecks.isEmpty && !breakdown.citedChunks.isEmpty {
+                    ScholarPill(text: "Source Grounded", tint: ChambersEditorialTheme.verified)
                 }
                 Spacer()
                 if isVoiceActive, let onStopVoice {
@@ -628,7 +636,7 @@ public struct GuidedBriefWorkspaceView: View {
                     .font(ChambersEditorialTheme.captionFont)
                     .buttonStyle(.bordered)
                 }
-                Button("Fill Steps") {
+                Button("Fill Brief Steps") {
                     applySterlingDraftToEmptySteps(breakdown)
                 }
                 .font(ChambersEditorialTheme.captionFont)
@@ -649,7 +657,7 @@ public struct GuidedBriefWorkspaceView: View {
                     Text("Speak Knowledgeably in Class")
                         .font(ChambersEditorialTheme.captionFont.weight(.semibold))
                         .foregroundStyle(ChambersEditorialTheme.accent)
-                    ForEach(points, id: \.self) { point in
+                    ForEach(points.prefix(4), id: \.self) { point in
                         HStack(alignment: .top, spacing: 6) {
                             Text("•")
                                 .font(ChambersEditorialTheme.promptFont)
@@ -667,115 +675,139 @@ public struct GuidedBriefWorkspaceView: View {
             }
 
             if let counters = breakdown.counterarguments, !counters.isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Counterarguments & Analytical Tension")
-                        .font(ChambersEditorialTheme.captionFont.weight(.semibold))
-                        .foregroundStyle(ChambersEditorialTheme.inkSecondary)
-                    ForEach(counters, id: \.self) { counter in
-                        HStack(alignment: .top, spacing: 6) {
-                            Text("•")
-                                .font(ChambersEditorialTheme.captionFont)
-                                .foregroundStyle(ChambersEditorialTheme.inkSecondary)
-                            Text(counter)
-                                .font(ChambersEditorialTheme.captionFont)
-                                .foregroundStyle(ChambersEditorialTheme.inkSecondary)
-                                .lineSpacing(2)
-                        }
-                    }
-                }
-            }
-
-            if !breakdown.citedChunks.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Verified Source Chunks (Tap to Jump)")
-                        .font(ChambersEditorialTheme.captionFont.weight(.semibold))
-                        .foregroundStyle(ChambersEditorialTheme.inkSecondary)
-
-                    ForEach(breakdown.citedChunks) { chunk in
-                        Button {
-                            jumpToPDFPage(pageIndex: chunk.jumpPageIndex, highlightQuery: chunk.quote)
-                        } label: {
-                            VStack(alignment: .leading, spacing: 4) {
-                                HStack(spacing: 6) {
-                                    Text("p. \(chunk.jumpPageNumber)")
-                                        .font(ChambersEditorialTheme.pinMonoFont)
-                                        .foregroundStyle(ChambersEditorialTheme.accent)
-                                        .fixedSize(horizontal: true, vertical: false)
-                                    Text(chunk.step.shortLabel)
-                                        .font(ChambersEditorialTheme.captionFont)
-                                        .foregroundStyle(ChambersEditorialTheme.inkSecondary)
-                                        .lineLimit(1)
-                                    Text("· \(chunk.speakerRole.rawValue)")
-                                        .font(ChambersEditorialTheme.captionFont)
-                                        .foregroundStyle(ChambersEditorialTheme.inkTertiary)
-                                        .lineLimit(1)
-                                    Spacer()
-                                    Text(chunk.verificationStatus.label)
-                                        .font(ChambersEditorialTheme.pinMonoFont)
-                                        .lineLimit(1)
-                                        .fixedSize(horizontal: true, vertical: false)
-                                        .foregroundStyle(
-                                            chunk.verificationStatus == .verified && !chunk.needsHumanReview
-                                                ? ChambersEditorialTheme.verified
-                                                : ChambersEditorialTheme.caution
-                                        )
-                                }
-                                Text("“\(chunk.quote)”")
-                                    .font(ChambersEditorialTheme.quoteFont)
-                                    .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                                    .multilineTextAlignment(.leading)
-                                if let reason = chunk.humanReviewReason {
-                                    Text("Review: \(reason)")
-                                        .font(ChambersEditorialTheme.captionFont)
-                                        .foregroundStyle(ChambersEditorialTheme.caution)
-                                        .multilineTextAlignment(.leading)
-                                }
+                DisclosureGroup("Counterarguments & Tension (\(counters.count))") {
+                    VStack(alignment: .leading, spacing: 6) {
+                        ForEach(counters, id: \.self) { counter in
+                            HStack(alignment: .top, spacing: 6) {
+                                Text("•")
+                                    .font(ChambersEditorialTheme.captionFont)
+                                    .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                                Text(counter)
+                                    .font(ChambersEditorialTheme.captionFont)
+                                    .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                                    .lineSpacing(2)
                             }
-                            .padding(10)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(ChambersEditorialTheme.paperSubtle, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                         }
-                        .buttonStyle(.plain)
                     }
+                    .padding(.top, 6)
                 }
+                .font(ChambersEditorialTheme.captionFont.weight(.semibold))
+                .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                .tint(ChambersEditorialTheme.accent)
             }
 
-            if !breakdown.humanReviewFlags.isEmpty {
+            if !actionableChecks.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("Needs Human Review")
+                    Text("Suggested Checks Before Class")
                         .font(ChambersEditorialTheme.captionFont.weight(.semibold))
                         .foregroundStyle(ChambersEditorialTheme.caution)
 
-                    ForEach(breakdown.humanReviewFlags) { flag in
+                    ForEach(actionableChecks) { check in
                         Button {
-                            if let page = flag.pageNumber {
-                                jumpToPDFPage(pageIndex: max(0, page - 1), highlightQuery: flag.excerpt.isEmpty ? nil : flag.excerpt)
-                            }
+                            jumpToPDFPage(pageIndex: check.pageIndex, highlightQuery: check.highlightQuery)
                         } label: {
-                            HStack(alignment: .top, spacing: 8) {
+                            HStack(alignment: .center, spacing: 8) {
                                 Image(systemName: "exclamationmark.triangle.fill")
                                     .font(.caption)
                                     .foregroundStyle(ChambersEditorialTheme.caution)
-                                    .padding(.top, 2)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(flag.pageNumber != nil ? "\(flag.area) · p. \(flag.pageNumber!)" : flag.area)
-                                        .font(ChambersEditorialTheme.captionFont.weight(.semibold))
-                                        .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                                    Text(flag.reason)
-                                        .font(ChambersEditorialTheme.captionFont)
-                                        .foregroundStyle(ChambersEditorialTheme.inkSecondary)
-                                        .multilineTextAlignment(.leading)
-                                }
+                                Text(check.instruction)
+                                    .font(ChambersEditorialTheme.captionFont)
+                                    .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                                    .multilineTextAlignment(.leading)
                                 Spacer()
+                                Text("Open p. \(check.pageIndex + 1)")
+                                    .font(ChambersEditorialTheme.pinMonoFont)
+                                    .foregroundStyle(ChambersEditorialTheme.accent)
+                                    .fixedSize(horizontal: true, vertical: false)
                             }
-                            .padding(8)
-                            .background(ChambersEditorialTheme.caution.opacity(0.12), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            .padding(9)
+                            .background(ChambersEditorialTheme.caution.opacity(0.11), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                         }
                         .buttonStyle(.plain)
                     }
                 }
             }
+
+            let verifiedChunks = breakdown.citedChunks.filter { $0.verificationStatus == .verified && !$0.needsHumanReview }
+            if !verifiedChunks.isEmpty {
+                DisclosureGroup("Verified Passages to Cite (\(verifiedChunks.count))") {
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(verifiedChunks) { chunk in
+                            Button {
+                                jumpToPDFPage(pageIndex: chunk.jumpPageIndex, highlightQuery: chunk.quote)
+                            } label: {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    HStack(spacing: 6) {
+                                        Text("p. \(chunk.jumpPageNumber)")
+                                            .font(ChambersEditorialTheme.pinMonoFont)
+                                            .foregroundStyle(ChambersEditorialTheme.accent)
+                                        Text("\(chunk.step.shortLabel) · \(chunk.speakerRole.rawValue)")
+                                            .font(ChambersEditorialTheme.captionFont)
+                                            .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                                        Spacer()
+                                    }
+                                    Text("“\(chunk.quote)”")
+                                        .font(ChambersEditorialTheme.quoteFont)
+                                        .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                                        .multilineTextAlignment(.leading)
+                                }
+                                .padding(9)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(ChambersEditorialTheme.paperSubtle, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    .padding(.top, 6)
+                }
+                .font(ChambersEditorialTheme.captionFont.weight(.semibold))
+                .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                .tint(ChambersEditorialTheme.accent)
+            }
         }
+    }
+
+    private struct ActionableCheckPrompt: Identifiable {
+        let id: String
+        let pageIndex: Int
+        let instruction: String
+        let highlightQuery: String?
+    }
+
+    private func conciseActionableChecks(for breakdown: SterlingBreakdownResult) -> [ActionableCheckPrompt] {
+        var prompts: [ActionableCheckPrompt] = []
+        var seenPages: Set<Int> = []
+
+        for chunk in breakdown.citedChunks where chunk.verificationStatus != .verified || chunk.needsHumanReview {
+            let pageIdx = chunk.jumpPageIndex
+            guard seenPages.insert(pageIdx).inserted else { continue }
+            prompts.append(
+                ActionableCheckPrompt(
+                    id: "chunk-\(chunk.id.uuidString)",
+                    pageIndex: pageIdx,
+                    instruction: "Verify the \(chunk.step.shortLabel.lowercased()) passage directly on p. \(chunk.jumpPageNumber) of the opinion.",
+                    highlightQuery: chunk.quote
+                )
+            )
+            if prompts.count >= 3 { return prompts }
+        }
+
+        for flag in breakdown.humanReviewFlags {
+            guard let page = flag.pageNumber else { continue }
+            let pageIdx = max(0, page - 1)
+            guard seenPages.insert(pageIdx).inserted else { continue }
+            prompts.append(
+                ActionableCheckPrompt(
+                    id: "flag-\(flag.id.uuidString)",
+                    pageIndex: pageIdx,
+                    instruction: "Double-check \(flag.area.lowercased()) on p. \(page) in the opinion text.",
+                    highlightQuery: flag.excerpt.isEmpty ? nil : flag.excerpt
+                )
+            )
+            if prompts.count >= 3 { break }
+        }
+
+        return prompts
     }
 
     private func applySterlingDraftToEmptySteps(_ breakdown: SterlingBreakdownResult) {
@@ -1069,9 +1101,9 @@ public struct GuidedBriefWorkspaceView: View {
                 .buttonStyle(.borderedProminent)
             } else {
                 Button {
-                    onSelectRoom?(.teach)
+                    onSelectRoom?(.challenge)
                 } label: {
-                    Label("Continue to Own Words", systemImage: "book.pages")
+                    Label("Go to Socratic Drill", systemImage: "scale.3d")
                         .lineLimit(1)
                         .fixedSize(horizontal: true, vertical: false)
                 }
@@ -1155,131 +1187,230 @@ public struct GuidedBriefWorkspaceView: View {
         }
     }
 
-    // MARK: - Socratic Drill Room (Sterling's Cross-Examination + Offline Logic Checks)
+    // MARK: - Socratic Drill Room (Organic Case-Specific Cold-Call Questions from Earl Grey)
 
     private var challengeRoomView: some View {
         let isLockedByPolicy = brief.resolvedPolicyMode == .strictNoAI
-        return VStack(alignment: .leading, spacing: 20) {
+        let organicQuestions = brief.organicSocraticQuestions ?? []
+
+        return VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Earl Grey's Socratic Cross-Examination")
+                Text("Socratic Drill")
                     .font(ChambersEditorialTheme.stepHeadingFont)
                     .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                Text("Earl Grey challenges your legal reasoning and logic—testing whether your facts satisfy every element of the rule and whether your holding holds up under pressure.")
+                Text("Earl Grey generates organic cold-call questions tailored specifically to the facts, tension, and reasoning in \(brief.document.title).")
                     .font(ChambersEditorialTheme.promptFont)
                     .foregroundStyle(ChambersEditorialTheme.inkSecondary)
             }
 
-            if let onStartSocraticCrossExam {
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack(alignment: .center, spacing: 10) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Live Socratic Cold-Call with Earl Grey")
-                                .font(ChambersEditorialTheme.proseMediumFont)
-                                .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                            Text(
-                                isLockedByPolicy
-                                    ? "Paused under Strict No AI — offline reasoning checks below remain active."
-                                    : (isSterlingAvailable
-                                        ? "Earl Grey uses your current brief and analysis to cross-examine your logic—no need to re-read the PDF."
-                                        : "Connect your AI server in Settings to run live Socratic cross-examination.")
-                            )
-                            .font(ChambersEditorialTheme.captionFont)
-                            .foregroundStyle(isLockedByPolicy ? ChambersEditorialTheme.caution : ChambersEditorialTheme.inkSecondary)
+            if let err = socraticErrorMessage, !err.isEmpty {
+                Text(err)
+                    .font(ChambersEditorialTheme.captionFont)
+                    .foregroundStyle(ChambersEditorialTheme.caution)
+                    .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(ChambersEditorialTheme.caution.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+            }
+
+            VStack(alignment: .leading, spacing: 12) {
+                Text(
+                    isLockedByPolicy
+                        ? "AI cold-call generation is paused under Strict No AI policy."
+                        : (isSterlingAvailable
+                            ? "Ready to test how well you can defend this opinion in class."
+                            : "Connect your AI server in Settings to generate tailored Socratic questions for this opinion.")
+                )
+                .font(ChambersEditorialTheme.captionFont)
+                .foregroundStyle(isLockedByPolicy ? ChambersEditorialTheme.caution : ChambersEditorialTheme.inkSecondary)
+
+                ChambersGlassContainer(spacing: 10) {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 10) {
+                            generateSocraticButton(hasExisting: !organicQuestions.isEmpty, disabled: isLockedByPolicy || !isSterlingAvailable || isGeneratingSocratic)
+                            liveCrossExamButton(disabled: isLockedByPolicy || !isSterlingAvailable)
                         }
-                        Spacer(minLength: 8)
-                        Button {
-                            onStartSocraticCrossExam()
-                        } label: {
-                            Label("Cross-Examine Me", systemImage: isLockedByPolicy ? "lock.shield.fill" : "scale.3d")
-                                .font(ChambersEditorialTheme.captionFont)
+                        VStack(alignment: .leading, spacing: 10) {
+                            generateSocraticButton(hasExisting: !organicQuestions.isEmpty, disabled: isLockedByPolicy || !isSterlingAvailable || isGeneratingSocratic)
+                            liveCrossExamButton(disabled: isLockedByPolicy || !isSterlingAvailable)
+                        }
+                    }
+                }
+            }
+            .padding(14)
+            .background(ChambersEditorialTheme.notesCanvasFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(ChambersEditorialTheme.notesCanvasBorder, lineWidth: 0.75)
+            )
+
+            if !organicQuestions.isEmpty {
+                ForEach(Array(organicQuestions.enumerated()), id: \.element.id) { idx, question in
+                    organicSocraticQuestionCard(question, index: idx)
+                }
+            } else if !isGeneratingSocratic {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("No cold-call questions generated for this case yet.")
+                        .font(ChambersEditorialTheme.proseMediumFont)
+                        .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                    Text("Tap Generate Questions above so Earl Grey reads your opinion and crafts 3 case-specific questions—never generic templates.")
+                        .font(ChambersEditorialTheme.captionFont)
+                        .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                }
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(ChambersEditorialTheme.notesCanvasFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func generateSocraticButton(hasExisting: Bool, disabled: Bool) -> some View {
+        if let onGenerateCaseSocratic {
+            Button {
+                onGenerateCaseSocratic()
+            } label: {
+                HStack(spacing: 6) {
+                    if isGeneratingSocratic {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Image(systemName: "graduationcap.fill")
+                    }
+                    Text(isGeneratingSocratic ? "Generating..." : (hasExisting ? "New Questions" : "Generate Questions"))
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+                .font(ChambersEditorialTheme.captionFont.weight(.semibold))
+                .foregroundStyle(Color.white)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .chambersGlassAction(prominent: true, tint: ChambersEditorialTheme.accent)
+            }
+            .buttonStyle(.plain)
+            .disabled(disabled)
+        }
+    }
+
+    @ViewBuilder
+    private func liveCrossExamButton(disabled: Bool) -> some View {
+        if let onStartSocraticCrossExam {
+            Button {
+                onStartSocraticCrossExam()
+            } label: {
+                Label("Live Cold-Call Chat", systemImage: "bubble.left.and.text.bubble.right")
+                    .font(ChambersEditorialTheme.captionFont.weight(.semibold))
+                    .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                    .lineLimit(1)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .padding(.horizontal, 13)
+                    .padding(.vertical, 8)
+                    .chambersGlassAction()
+            }
+            .buttonStyle(.plain)
+            .disabled(disabled)
+        }
+    }
+
+    private func organicSocraticQuestionCard(_ question: OrganicSocraticQuestion, index: Int) -> some View {
+        let answerBinding = Binding<String>(
+            get: {
+                brief.organicSocraticQuestions?.first(where: { $0.id == question.id })?.studentAnswer ?? ""
+            },
+            set: { newValue in
+                guard var list = brief.organicSocraticQuestions,
+                      let qIdx = list.firstIndex(where: { $0.id == question.id }) else { return }
+                list[qIdx].studentAnswer = newValue
+                brief.organicSocraticQuestions = list
+                brief.updatedAt = Date()
+                onPersist(brief)
+            }
+        )
+        let isEvaluatingThis = evaluatingSocraticId == question.id
+
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                ScholarPill(text: "Q\(index + 1) · \(question.focusArea)", tint: ChambersEditorialTheme.accent)
+                Spacer()
+                if let page = question.anchorPage {
+                    Button("p. \(page)") {
+                        jumpToPDFPage(pageIndex: max(0, page - 1), highlightQuery: nil)
+                    }
+                    .font(ChambersEditorialTheme.pinMonoFont)
+                    .foregroundStyle(ChambersEditorialTheme.accent)
+                    .buttonStyle(.plain)
+                }
+            }
+
+            Text(question.prompt)
+                .font(ScholarType.cardHeading)
+                .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                .lineSpacing(3)
+
+            TextField("Draft your cold-call response...", text: answerBinding, axis: .vertical)
+                .font(ChambersEditorialTheme.proseFont)
+                .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                .lineLimit(2...6)
+                .padding(10)
+                .background(ChambersEditorialTheme.notesCanvasFill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .strokeBorder(ChambersEditorialTheme.notesCanvasBorder, lineWidth: 0.75)
+                )
+
+            HStack {
+                if !question.guidanceHint.isEmpty {
+                    DisclosureGroup("Hint") {
+                        Text(question.guidanceHint)
+                            .font(ChambersEditorialTheme.captionFont)
+                            .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                            .padding(.top, 4)
+                    }
+                    .font(ChambersEditorialTheme.captionFont)
+                    .tint(ChambersEditorialTheme.accent)
+                }
+
+                Spacer(minLength: 10)
+
+                if let onEvaluateCaseSocratic {
+                    Button {
+                        chambersDismissKeyboard()
+                        onEvaluateCaseSocratic(question.id)
+                    } label: {
+                        HStack(spacing: 6) {
+                            if isEvaluatingThis { ProgressView().controlSize(.small) }
+                            Text(isEvaluatingThis ? "Evaluating..." : "Check Answer")
                                 .lineLimit(1)
                                 .fixedSize(horizontal: true, vertical: false)
                         }
-                        .buttonStyle(.borderedProminent)
-                        .disabled(isLockedByPolicy || !isSterlingAvailable)
+                        .font(ChambersEditorialTheme.captionFont.weight(.semibold))
+                        .foregroundStyle(Color.white)
+                        .padding(.horizontal, 13)
+                        .padding(.vertical, 7)
+                        .chambersGlassAction(prominent: true, tint: ChambersEditorialTheme.accent)
                     }
+                    .buttonStyle(.plain)
+                    .disabled(isEvaluatingThis || evaluatingSocraticId != nil || answerBinding.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || brief.resolvedPolicyMode == .strictNoAI || !isSterlingAvailable)
                 }
-                .padding(14)
-                .background(ChambersEditorialTheme.notesCanvasFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .strokeBorder(
-                            isLockedByPolicy ? ChambersEditorialTheme.caution.opacity(0.45) : ChambersEditorialTheme.accent.opacity(0.45),
-                            lineWidth: 1
-                        )
-                )
             }
 
-            ForEach($brief.selfChecks) { $item in
-                VStack(alignment: .leading, spacing: 10) {
-                    HStack {
-                        Toggle(isOn: $item.isChecked) {
-                            Text(item.category)
-                                .font(ChambersEditorialTheme.proseMediumFont)
-                                .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                        }
-                        .onChange(of: item.isChecked) { _, _ in onPersist(brief) }
-
-                        Button("Jump to \(item.linkedStep.shortLabel)") {
-                            brief.activeStep = item.linkedStep
-                            onSelectRoom?(.brief)
-                        }
-                        .font(ChambersEditorialTheme.captionFont)
-                        .lineLimit(1)
-                        .fixedSize(horizontal: true, vertical: false)
-                        .buttonStyle(.borderless)
-                    }
-
-                    Text(item.prompt)
+            if let critique = question.earlGreyCritique, !critique.isEmpty {
+                VStack(alignment: .leading, spacing: 4) {
+                    ScholarEyebrow(text: "Earl Grey's Feedback")
+                    Text(critique)
                         .font(ChambersEditorialTheme.promptFont)
-                        .foregroundStyle(ChambersEditorialTheme.inkSecondary)
-
-                    TextField("Your reasoning check...", text: $item.studentResponse, axis: .vertical)
-                        .font(ChambersEditorialTheme.proseFont)
                         .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                        .lineLimit(2...5)
-                        .padding(10)
-                        .background(ChambersEditorialTheme.notesCanvasFill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .strokeBorder(ChambersEditorialTheme.notesCanvasBorder, lineWidth: 1)
-                        )
-                        .onChange(of: item.studentResponse) { _, _ in onPersist(brief) }
-
-                    HStack(spacing: 8) {
-                        Text("Confidence")
-                            .font(ChambersEditorialTheme.captionFont)
-                            .foregroundStyle(ChambersEditorialTheme.inkTertiary)
-                            .lineLimit(1)
-                            .fixedSize(horizontal: true, vertical: false)
-                        ForEach(1...5, id: \.self) { level in
-                            Button {
-                                item.confidenceRating = level
-                                onPersist(brief)
-                            } label: {
-                                Text("\(level)")
-                                    .font(ChambersEditorialTheme.pinMonoFont)
-                                    .frame(width: 30, height: 30)
-                                    .background(
-                                        item.confidenceRating == level
-                                            ? ChambersEditorialTheme.accent
-                                            : ChambersEditorialTheme.paperSubtle,
-                                        in: Circle()
-                                    )
-                                    .foregroundStyle(
-                                        item.confidenceRating == level
-                                            ? Color.white
-                                            : ChambersEditorialTheme.inkSecondary
-                                    )
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-
-                    Divider().overlay(ChambersEditorialTheme.hairline)
+                        .lineSpacing(3)
                 }
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(ChambersEditorialTheme.paperSubtle, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             }
         }
+        .padding(14)
+        .background(ChambersEditorialTheme.notesCanvasFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(ChambersEditorialTheme.notesCanvasBorder, lineWidth: 0.75)
+        )
     }
 
     // MARK: - Pop-Out Full-Screen Writing Studio (Whole-Screen Typed Notes or Apple Pencil Notepad)
