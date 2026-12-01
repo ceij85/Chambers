@@ -7,7 +7,6 @@ public enum ChambersKeychain {
     public enum CredentialAccount: String, CaseIterable, Sendable {
         case inferenceBearerToken = "InferenceBearerToken"
         case voiceBridgeToken = "VoiceBridgeToken"
-        case courtListenerToken = "CourtListenerAPIToken"
     }
 
     private static let service = "com.chambersstudylab.chambers.credentials.v1"

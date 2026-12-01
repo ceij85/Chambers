@@ -3,64 +3,72 @@ import Foundation
 import PDFKit
 import Testing
 
-@Suite("Milestone — Public Reporter Case Law, Earl Grey Workspace & Multimodal Prep")
+@Suite("Milestone — Zero-Key Public Reporters, Web Capture, Earl Grey Workspace & Multimodal Prep")
 @MainActor
 struct EarlGreyPublicCaseLawTests {
 
-    @Test("CourtListener search, cluster/opinion fetch, and CoreGraphics PDF rendering import into Case Desk with provenance")
-    func courtListenerPullAndPDFImport() async throws {
+    @Test("Parses reporter citations accurately for zero-key Harvard Case.law archive")
+    func parsesCitationsCleanly() {
+        let ny = PublicReporterClient.parseCitation("248 N.Y. 339")
+        #expect(ny?.volume == "248")
+        #expect(ny?.reporterSlug == "ny")
+        #expect(ny?.page == "339")
+
+        let us = PublicReporterClient.parseCitation("347 U.S. 483")
+        #expect(us?.volume == "347")
+        #expect(us?.reporterSlug == "us")
+        #expect(us?.page == "483")
+
+        let fed = PublicReporterClient.parseCitation("99 F.3d 123")
+        #expect(fed?.volume == "99")
+        #expect(fed?.reporterSlug == "f3d")
+        #expect(fed?.page == "123")
+
+        #expect(PublicReporterClient.parseCitation("Marbury v. Madison") == nil)
+    }
+
+    @Test("Harvard Case.law citation pull renders selectable-text PDF with provenance and zero API keys")
+    func harvardCAPCitationPullAndPDFImport() async throws {
         let tempDir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("ChambersCourtListener-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("ChambersCAP-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: tempDir) }
 
         let loader: CharlesProMobileStore.RequestLoader = { req in
             let url = req.url!
-            #expect(req.value(forHTTPHeaderField: "Authorization") == "Token cl-test-token")
+            #expect(req.value(forHTTPHeaderField: "Authorization") == nil)
 
-            if url.path.hasSuffix("/search") || url.path.hasSuffix("/search/") {
-                let searchJSON = """
+            if url.host == "static.case.law" && url.path.hasSuffix("/ny/248/cases/0339-01.json") {
+                let capJSON = """
                 {
-                  "results": [
-                    {
-                      "cluster_id": 1001,
-                      "caseName": "Palsgraf v. Long Island R. Co.",
-                      "citation": ["248 N.Y. 339", "162 N.E. 99"],
-                      "court": "Court of Appeals of New York",
-                      "dateFiled": "1928-05-29",
-                      "snippet": "<p>The <b>risk</b> reasonably to be perceived defines the duty to be obeyed.</p>",
-                      "absolute_url": "/opinion/1001/palsgraf-v-long-island-r-co/",
-                      "opinions": [{"id": 2001}]
-                    }
-                  ]
+                  "id": 9991,
+                  "name_abbreviation": "Palsgraf v. Long Island Railroad",
+                  "decision_date": "1928-05-29",
+                  "citations": [{"type": "official", "cite": "248 N.Y. 339"}],
+                  "court": {"name": "New York Court of Appeals"},
+                  "casebody": {
+                    "judges": ["Cardozo, C.J.", "Andrews, J."],
+                    "opinions": [
+                      {
+                        "type": "majority",
+                        "author": "Cardozo, C.J.",
+                        "text": "The risk reasonably to be perceived defines the duty to be obeyed, and risk imports relation."
+                      },
+                      {
+                        "type": "dissent",
+                        "author": "Andrews, J.",
+                        "text": "Every one owes to the world at large the duty of refraining from those acts that may unreasonably threaten the safety of others."
+                      }
+                    ]
+                  }
                 }
                 """
-                return (Data(searchJSON.utf8), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+                return (Data(capJSON.utf8), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
             }
 
-            if url.path.hasSuffix("/clusters/1001") || url.path.hasSuffix("/clusters/1001/") {
-                let clusterJSON = """
-                {
-                  "case_name": "Palsgraf v. Long Island R. Co.",
-                  "date_filed": "1928-05-29",
-                  "judges": "Cardozo, C.J.; Andrews, J.",
-                  "absolute_url": "/opinion/1001/palsgraf-v-long-island-r-co/",
-                  "citations": [{"volume": 248, "reporter": "N.Y.", "page": "339"}],
-                  "sub_opinions": ["https://www.courtlistener.com/api/rest/v4/opinions/2001/"]
-                }
-                """
-                return (Data(clusterJSON.utf8), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
-            }
-
-            if url.path.hasSuffix("/opinions/2001") || url.path.hasSuffix("/opinions/2001/") {
-                let opinionJSON = """
-                {
-                  "type": "020lead",
-                  "author_str": "Cardozo, C.J.",
-                  "html_with_citations": "<p>Plaintiff was standing on a platform of defendant&rsquo;s railroad after buying a ticket to go to Rockaway Beach.</p><p>The risk reasonably to be perceived defines the duty to be obeyed, and risk imports relation.</p>"
-                }
-                """
-                return (Data(opinionJSON.utf8), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+            if url.host == "www.loc.gov" {
+                let emptyLOC = #"{"results":[]}"#
+                return (Data(emptyLOC.utf8), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
             }
 
             return (Data(), HTTPURLResponse(url: url, statusCode: 404, httpVersion: nil, headerFields: nil)!)
@@ -69,24 +77,24 @@ struct EarlGreyPublicCaseLawTests {
         let store = CharlesProMobileStore(
             requestLoader: loader,
             sessionsDirectory: tempDir,
-            initialWorkspacePolicy: .studyOnly,
-            initialCourtListenerToken: "cl-test-token"
+            initialWorkspacePolicy: .studyOnly
         )
 
-        await store.searchPublicCaseLaw(query: "Palsgraf")
+        await store.searchPublicCaseLaw(query: "248 N.Y. 339")
         #expect(store.caseLawError == nil)
         #expect(store.caseLawSearchResults.count == 1)
 
         let first = try #require(store.caseLawSearchResults.first)
+        #expect(first.source == .harvardCAP)
+
         let imported = await store.importPublicCaseLawResult(first, subjectTag: "Torts")
         let brief = try #require(imported)
 
-        #expect(brief.document.title == "Palsgraf v. Long Island R. Co.")
+        #expect(brief.document.title == "Palsgraf v. Long Island Railroad")
         #expect(brief.document.citation == "248 N.Y. 339")
-        #expect(brief.document.courtName == "Court of Appeals of New York")
+        #expect(brief.document.courtName == "New York Court of Appeals")
         #expect(brief.document.decisionDate == "1928-05-29")
-        #expect(brief.document.sourceOrigin == "CourtListener")
-        #expect(brief.document.sourceURL == "https://www.courtlistener.com/opinion/1001/palsgraf-v-long-island-r-co/")
+        #expect(brief.document.sourceOrigin == PublicReporterSource.harvardCAP.rawValue)
         #expect(brief.document.hasSelectableTextLayer == true)
 
         let chunks = PDFChunkExtractor.extractChunks(from: store.pdfURL(for: brief))
@@ -94,25 +102,73 @@ struct EarlGreyPublicCaseLawTests {
         #expect(chunks.map(\.text).joined(separator: " ").contains("defines the duty to be obeyed"))
     }
 
-    @Test("CourtListener handles missing token and HTTP 429 rate limits cleanly")
-    func courtListenerAuthAndRateLimitErrors() async {
-        let loader: CourtListenerClient.RequestLoader = { req in
+    @Test("Library of Congress U.S. Reports search and web-captured opinion import work without API keys")
+    func libraryOfCongressAndWebCaptureImport() async throws {
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("ChambersLOC-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let sampleOpinion = PublicOpinionDocument(
+            caseName: "Marbury v. Madison",
+            citation: "5 U.S. 137",
+            court: "Supreme Court of the United States",
+            decisionDate: "1803",
+            sourceURL: "https://www.loc.gov/item/usrep005137/",
+            sections: [PublicOpinionSection(roleLabel: "Majority", text: "It is emphatically the province and duty of the judicial department to say what the law is.")],
+            attributionNotice: "Public domain."
+        )
+        let samplePDFBytes = try OpinionPDFRenderer.renderPDF(from: sampleOpinion)
+
+        let loader: CharlesProMobileStore.RequestLoader = { req in
             let url = req.url!
-            let headers = ["Retry-After": "12"]
-            return (Data(), HTTPURLResponse(url: url, statusCode: 429, httpVersion: nil, headerFields: headers)!)
+            if url.host == "www.loc.gov" {
+                let locJSON = """
+                {
+                  "results": [
+                    {
+                      "title": "U.S. Reports: Marbury v. Madison, 5 U.S. (1 Cranch) 137 (1803).",
+                      "date": "1803",
+                      "url": "https://www.loc.gov/item/usrep005137/",
+                      "description": ["Supreme Court of the United States"],
+                      "resources": [{"pdf": "https://tile.loc.gov/usrep005137.pdf"}]
+                    }
+                  ]
+                }
+                """
+                return (Data(locJSON.utf8), HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+            }
+            if url.host == "tile.loc.gov" {
+                return (samplePDFBytes, HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+            }
+            return (Data(), HTTPURLResponse(url: url, statusCode: 404, httpVersion: nil, headerFields: nil)!)
         }
 
-        await #expect(throws: Error.self) {
-            _ = try await CourtListenerClient.searchOpinions(query: "Palsgraf", token: "", requestLoader: loader)
-        }
+        let store = CharlesProMobileStore(
+            requestLoader: loader,
+            sessionsDirectory: tempDir,
+            initialWorkspacePolicy: .studyOnly
+        )
 
-        do {
-            _ = try await CourtListenerClient.searchOpinions(query: "Palsgraf", token: "cl-token", requestLoader: loader)
-            Issue.record("Expected 429 error")
-        } catch {
-            #expect(error.localizedDescription.contains("429"))
-            #expect(error.localizedDescription.contains("12s"))
-        }
+        await store.searchPublicCaseLaw(query: "Marbury v. Madison")
+        #expect(store.caseLawSearchResults.count == 1)
+        let first = try #require(store.caseLawSearchResults.first)
+        #expect(first.source == .libraryOfCongress)
+
+        let imported = try #require(await store.importPublicCaseLawResult(first))
+        #expect(imported.document.sourceOrigin == PublicReporterSource.libraryOfCongress.rawValue)
+        #expect(imported.document.pageCount >= 1)
+
+        // Also verify browser capture import
+        let webImported = try #require(
+            store.importCapturedWebOpinionPDF(
+                samplePDFBytes,
+                title: "Hadley v. Baxendale",
+                sourceURL: "https://www.law.cornell.edu/example"
+            )
+        )
+        #expect(webImported.document.sourceOrigin == PublicReporterSource.webCapture.rawValue)
+        #expect(webImported.document.sourceURL == "https://www.law.cornell.edu/example")
     }
 
     @Test("Earl Grey breakdown parses speaking_points and counterarguments for seminar prep")
@@ -192,10 +248,9 @@ struct EarlGreyPublicCaseLawTests {
         await store1.sendDirectAsk("How would I explain that in class?")
 
         #expect(store1.directMessages.count == 4)
-        #expect(box.counts == [2, 4]) // Turn 1: system+user (2); Turn 2: system+user1+assistant1+user2 (4)
+        #expect(box.counts == [2, 4])
         #expect(store1.conversations.count == 1)
 
-        // Relaunch store pointing at same sessionsDirectory & UserDefaults
         let store2 = CharlesProMobileStore(requestLoader: loader, sessionsDirectory: tempDir, initialConfig: config, userDefaults: defaults)
         #expect(store2.conversations.count == 1)
         #expect(store2.directMessages.count == 4)
@@ -232,7 +287,6 @@ struct EarlGreyPublicCaseLawTests {
             return (resp, HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
 
-        // 1. STRICT_NO_AI blocks extraction with 0 network calls
         let strictStore = CharlesProMobileStore(
             requestLoader: loader,
             sessionsDirectory: tempDir,
@@ -244,7 +298,6 @@ struct EarlGreyPublicCaseLawTests {
         #expect(spy.callCount == 0)
         #expect(strictStore.errorMessage?.contains("STRICT_NO_AI") == true)
 
-        // 2. STUDY_ONLY sends multimodal image_url and stages pending review without auto-saving
         let studyStore = CharlesProMobileStore(
             requestLoader: loader,
             sessionsDirectory: tempDir,
@@ -255,14 +308,13 @@ struct EarlGreyPublicCaseLawTests {
         await studyStore.extractScheduleFromAttachedImage()
         #expect(spy.sawImageURL == true)
         #expect(studyStore.pendingScheduleReviewCourses?.count == 1)
-        #expect(studyStore.savedScheduleCourses.isEmpty) // Requires user approval first!
+        #expect(studyStore.savedScheduleCourses.isEmpty)
 
         let approved = try #require(studyStore.pendingScheduleReviewCourses)
         studyStore.saveApprovedSchedule(approved)
         #expect(studyStore.savedScheduleCourses.count == 1)
         #expect(studyStore.pendingScheduleReviewCourses == nil)
 
-        // Verify schedule survives reload
         let reloaded = CharlesProMobileStore(requestLoader: loader, sessionsDirectory: tempDir, initialWorkspacePolicy: .studyOnly)
         #expect(reloaded.savedScheduleCourses.first?.courseName == "Legal Writing")
     }

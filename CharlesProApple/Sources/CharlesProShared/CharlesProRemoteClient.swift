@@ -40,11 +40,10 @@ public final class CharlesProMobileStore: ObservableObject {
     @Published public var includeActiveCaseContext: Bool = true
     @Published public var pendingAttachmentImageData: Data?
     @Published public var pendingAttachmentLabel: String?
-    @Published public var courtListenerToken: String = ""
     @Published public var showCaseLawSearchSheet: Bool = false
     @Published public var isSearchingCaseLaw: Bool = false
     @Published public var isImportingCaseLaw: Bool = false
-    @Published public var caseLawSearchResults: [CourtListenerSearchResult] = []
+    @Published public var caseLawSearchResults: [PublicCaseSearchResult] = []
     @Published public var caseLawStatus: String?
     @Published public var caseLawError: String?
     @Published public var savedScheduleCourses: [AcademicScheduleCourse] = []
@@ -184,8 +183,7 @@ public final class CharlesProMobileStore: ObservableObject {
         initialWorkspacePolicy: CoursePolicyMode? = nil,
         initialVoiceConfig: SterlingVoiceConfig? = nil,
         voiceAudioHandler: SterlingVoiceClient.AudioPlaybackHandler? = nil,
-        userDefaults: UserDefaults = .standard,
-        initialCourtListenerToken: String? = nil
+        userDefaults: UserDefaults = .standard
     ) {
         self.requestLoader = requestLoader
         self.customSessionsDirectory = sessionsDirectory
@@ -240,12 +238,6 @@ public final class CharlesProMobileStore: ObservableObject {
             persistToDefaults: sessionsDirectory == nil,
             audioPlaybackHandler: voiceAudioHandler
         )
-        if let initialCourtListenerToken {
-            self.courtListenerToken = initialCourtListenerToken
-        } else if sessionsDirectory == nil,
-                  let savedCLToken = ChambersKeychain.read(.courtListenerToken) {
-            self.courtListenerToken = savedCLToken
-        }
         loadLocalSessions()
         loadGuidedBriefs()
         loadConversations()
@@ -1085,32 +1077,19 @@ public final class CharlesProMobileStore: ObservableObject {
         pendingAttachmentLabel = nil
     }
 
-    public func saveCourtListenerToken() {
-        courtListenerToken = courtListenerToken.trimmingCharacters(in: .whitespacesAndNewlines)
-        if customSessionsDirectory == nil {
-            _ = ChambersKeychain.save(courtListenerToken, for: .courtListenerToken)
-        }
-        caseLawStatus = courtListenerToken.isEmpty
-            ? "CourtListener API Token cleared."
-            : "CourtListener API Token saved securely in Keychain."
-        caseLawError = nil
-    }
-
-    public func searchPublicCaseLaw(query: String, courtFilter: String? = nil) async {
+    public func searchPublicCaseLaw(query: String) async {
         caseLawError = nil
         isSearchingCaseLaw = true
         defer { isSearchingCaseLaw = false }
 
         do {
-            let results = try await CourtListenerClient.searchOpinions(
+            let results = try await PublicReporterClient.searchPublicCases(
                 query: query,
-                courtFilter: courtFilter,
-                token: courtListenerToken,
                 requestLoader: requestLoader
             )
             caseLawSearchResults = results
             caseLawStatus = results.isEmpty
-                ? "No matching public opinions found."
+                ? "No direct archive match—try the Public Legal Browser tab."
                 : "Found \(results.count) public \(results.count == 1 ? "opinion" : "opinions")."
         } catch {
             caseLawError = error.localizedDescription
@@ -1120,7 +1099,7 @@ public final class CharlesProMobileStore: ObservableObject {
 
     @discardableResult
     public func importPublicCaseLawResult(
-        _ result: CourtListenerSearchResult,
+        _ result: PublicCaseSearchResult,
         subjectTag: String = ""
     ) async -> GuidedCaseBrief? {
         caseLawError = nil
@@ -1128,27 +1107,32 @@ public final class CharlesProMobileStore: ObservableObject {
         defer { isImportingCaseLaw = false }
 
         do {
-            caseLawStatus = "Fetching opinion text for \(result.caseName)..."
-            let doc = try await CourtListenerClient.fetchOpinionDocument(
+            caseLawStatus = "Retrieving \(result.caseName)..."
+            let fetched = try await PublicReporterClient.fetchOpinionPDFData(
                 for: result,
-                token: courtListenerToken,
                 requestLoader: requestLoader
             )
-            let pdfData = try OpinionPDFRenderer.renderPDF(from: doc)
-            let safeSlug = doc.caseName
+            let doc = fetched.document
+            let resolvedTitle = doc?.caseName ?? result.caseName
+            let resolvedCitation = doc?.citation ?? result.citation
+            let resolvedCourt = doc?.court ?? result.court
+            let resolvedDate = doc?.decisionDate ?? result.dateFiled
+            let resolvedURL = doc?.sourceURL ?? result.sourceURL
+            let safeSlug = resolvedTitle
                 .replacingOccurrences(of: " ", with: "_")
                 .replacingOccurrences(of: "/", with: "-")
+
             let imported = try guidedBriefStore.importPDFData(
-                pdfData,
-                title: doc.caseName,
+                fetched.pdfData,
+                title: resolvedTitle,
                 originalFileName: "\(safeSlug).pdf",
                 subjectTag: subjectTag,
                 policyMode: workspacePolicy,
-                citation: doc.citation,
-                courtName: doc.court,
-                decisionDate: doc.decisionDate,
-                sourceURL: doc.sourceURL,
-                sourceOrigin: "CourtListener"
+                citation: resolvedCitation,
+                courtName: resolvedCourt,
+                decisionDate: resolvedDate,
+                sourceURL: resolvedURL,
+                sourceOrigin: result.source.rawValue
             )
             loadGuidedBriefs()
             selectedGuidedBriefId = imported.id
@@ -1158,6 +1142,38 @@ public final class CharlesProMobileStore: ObservableObject {
         } catch {
             caseLawError = error.localizedDescription
             caseLawStatus = nil
+            return nil
+        }
+    }
+
+    @discardableResult
+    public func importCapturedWebOpinionPDF(
+        _ pdfData: Data,
+        title: String,
+        sourceURL: String,
+        subjectTag: String = ""
+    ) -> GuidedCaseBrief? {
+        caseLawError = nil
+        do {
+            let safeSlug = title
+                .replacingOccurrences(of: " ", with: "_")
+                .replacingOccurrences(of: "/", with: "-")
+            let imported = try guidedBriefStore.importPDFData(
+                pdfData,
+                title: title,
+                originalFileName: "\(safeSlug).pdf",
+                subjectTag: subjectTag,
+                policyMode: workspacePolicy,
+                sourceURL: sourceURL,
+                sourceOrigin: PublicReporterSource.webCapture.rawValue
+            )
+            loadGuidedBriefs()
+            selectedGuidedBriefId = imported.id
+            selectedRecordId = nil
+            caseLawStatus = "Imported “\(imported.document.title)” from browser into Case Desk."
+            return imported
+        } catch {
+            caseLawError = error.localizedDescription
             return nil
         }
     }

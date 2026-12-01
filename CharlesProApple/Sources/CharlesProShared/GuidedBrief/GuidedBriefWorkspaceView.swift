@@ -244,14 +244,14 @@ public struct GuidedBriefWorkspaceView: View {
 
     private var leftPDFPane: some View {
         VStack(spacing: 0) {
-            if let origin = brief.document.sourceOrigin, origin == "CourtListener" {
+            if let origin = brief.document.sourceOrigin, !origin.isEmpty, origin != "Local PDF" {
                 HStack(spacing: 8) {
                     Image(systemName: "building.columns")
                         .foregroundStyle(ChambersEditorialTheme.accent)
                     let metaParts = [brief.document.citation, brief.document.courtName, brief.document.decisionDate]
                         .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
                         .filter { !$0.isEmpty }
-                    Text(metaParts.isEmpty ? "Public Reporter (CourtListener)" : metaParts.joined(separator: " · "))
+                    Text(metaParts.isEmpty ? origin : metaParts.joined(separator: " · "))
                         .font(ChambersEditorialTheme.captionFont)
                         .foregroundStyle(ChambersEditorialTheme.inkSecondary)
                         .lineLimit(1)

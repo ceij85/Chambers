@@ -18,12 +18,17 @@ import AppKit
 // - Ask Earl Grey Workspace with persistent multi-turn threads, multimodal attachments, & seminar prep
 // - LSAT Study Lab (75-question offline bank) & Zen Studio (breathing protocols + focus timer)
 
+private enum PublicCaseLawTab: String, CaseIterable {
+    case directLookup = "Public Reporters"
+    case legalBrowser = "Legal Browser"
+}
+
 private final class ChambersRootUIState: ObservableObject {
     @Published var showAdvancedSettings: Bool = false
     @Published var splitVisibility: NavigationSplitViewVisibility = .all
     @Published var showImageImporter: Bool = false
     @Published var caseLawQuery: String = ""
-    @Published var caseLawCourtFilter: String = ""
+    @Published var caseLawTab: PublicCaseLawTab = .directLookup
     #if canImport(PhotosUI)
     @Published var selectedPhotoItem: PhotosPickerItem? = nil
     #endif
@@ -34,6 +39,9 @@ public struct CharlesProAppleRootView: View {
     @ObservedObject var voice: SterlingVoiceClient
     @StateObject private var uiState = ChambersRootUIState()
     @StateObject private var voiceService = EarlGreyVoiceService()
+    #if canImport(WebKit)
+    @StateObject private var browserModel = PublicLegalBrowserModel()
+    #endif
 
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -1400,7 +1408,7 @@ public struct CharlesProAppleRootView: View {
                     Text("Settings & Connections")
                         .font(ScholarType.displayTitle)
                         .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                    Text("Configure your theme, academic integrity policy, public case law access, and private Earl Grey & Voice servers.")
+                    Text("Configure your theme, academic integrity policy, and private Earl Grey & Voice servers.")
                         .font(ScholarType.subhead)
                         .foregroundStyle(ChambersEditorialTheme.inkSecondary)
                 }
@@ -1531,50 +1539,6 @@ public struct CharlesProAppleRootView: View {
                     Text(conn)
                         .font(ScholarType.caption)
                         .foregroundStyle(conn.contains("Live generation verified") ? ChambersEditorialTheme.verified : ChambersEditorialTheme.caution)
-                }
-            }
-        }
-
-        ScholarCard {
-            VStack(alignment: .leading, spacing: 10) {
-                ScholarEyebrow(text: "Public Case Law (CourtListener)")
-                SecureField("CourtListener API Token (free at courtlistener.com)", text: $store.courtListenerToken)
-                    .font(ScholarType.mono)
-                    .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                    .autocorrectionDisabled()
-                    #if os(iOS)
-                    .textInputAutocapitalization(.never)
-                    #endif
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 9)
-                    .background(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(ChambersEditorialTheme.notesCanvasFill)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                    .strokeBorder(ChambersEditorialTheme.notesCanvasBorder, lineWidth: 1)
-                            )
-                    )
-
-                HStack(spacing: 12) {
-                    Button("Save Case Law Token") {
-                        store.saveCourtListenerToken()
-                    }
-                    .font(ScholarType.subhead)
-                    .foregroundStyle(ChambersEditorialTheme.accent)
-
-                    Button("Search Public Reporters") {
-                        store.saveCourtListenerToken()
-                        store.showCaseLawSearchSheet = true
-                    }
-                    .font(ScholarType.subhead)
-                    .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                }
-
-                if let status = store.caseLawStatus {
-                    Text(status)
-                        .font(ScholarType.caption)
-                        .foregroundStyle(ChambersEditorialTheme.verified)
                 }
             }
         }
@@ -1789,150 +1753,169 @@ public struct CharlesProAppleRootView: View {
         }
     }
 
-    // MARK: - Public Case Law Search Sheet (CourtListener v4)
+    // MARK: - Zero-Key Public Case Law & Built-in Legal Reader Sheet
 
     private var publicCaseLawSheet: some View {
         NavigationStack {
             ZStack {
                 ScholarBackdrop(style: store.backdropStyle)
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 14) {
-                        ScholarCard(padding: 14) {
-                            VStack(alignment: .leading, spacing: 10) {
-                                ScholarEyebrow(text: "CourtListener Public Reporters")
-                                Text("Search published U.S. opinions and import them as read-only study PDFs with verified citations and source links.")
-                                    .font(ScholarType.caption)
-                                    .foregroundStyle(ChambersEditorialTheme.inkSecondary)
-
-                                TextField("Case name, citation, or topic (e.g. Palsgraf v. LIRR)", text: $uiState.caseLawQuery)
-                                    .font(ScholarType.body)
-                                    .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 9)
-                                    .background(
-                                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                            .fill(ChambersEditorialTheme.notesCanvasFill)
-                                            .overlay(
-                                                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                                    .strokeBorder(ChambersEditorialTheme.notesCanvasBorder, lineWidth: 1)
-                                            )
-                                    )
-
-                                HStack(spacing: 10) {
-                                    TextField("Court filter (optional, e.g. scotus)", text: $uiState.caseLawCourtFilter)
-                                        .font(ScholarType.mono)
-                                        .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                                        .autocorrectionDisabled()
-                                        #if os(iOS)
-                                        .textInputAutocapitalization(.never)
-                                        #endif
-                                        .padding(.horizontal, 10)
-                                        .padding(.vertical, 8)
-                                        .background(
-                                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                                .fill(ChambersEditorialTheme.notesCanvasFill)
-                                                .overlay(
-                                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                                        .strokeBorder(ChambersEditorialTheme.notesCanvasBorder, lineWidth: 1)
-                                                )
-                                        )
-
-                                    Button {
-                                        Task {
-                                            await store.searchPublicCaseLaw(
-                                                query: uiState.caseLawQuery,
-                                                courtFilter: uiState.caseLawCourtFilter
-                                            )
-                                        }
-                                    } label: {
-                                        Text(store.isSearchingCaseLaw ? "Searching..." : "Search")
-                                            .font(ScholarType.bodyMedium)
-                                            .foregroundStyle(Color.white)
-                                            .padding(.horizontal, 16)
-                                            .padding(.vertical, 8)
-                                            .background(Capsule().fill(ChambersEditorialTheme.accent))
-                                    }
-                                    .disabled(store.isSearchingCaseLaw || store.isImportingCaseLaw)
-                                }
-
-                                if store.courtListenerToken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                                    Text("Add your free CourtListener API Token in Settings → Public Case Law first.")
-                                        .font(ScholarType.caption)
-                                        .foregroundStyle(ChambersEditorialTheme.caution)
-                                }
-                            }
-                        }
-
-                        if let err = store.caseLawError {
-                            ScholarCard(accentBorder: ChambersEditorialTheme.caution, padding: 12) {
-                                Text(err)
-                                    .font(ScholarType.caption)
-                                    .foregroundStyle(ChambersEditorialTheme.caution)
-                            }
-                        } else if let status = store.caseLawStatus {
-                            Text(status)
-                                .font(ScholarType.caption)
-                                .foregroundStyle(ChambersEditorialTheme.inkSecondary)
-                                .padding(.horizontal, 4)
-                        }
-
-                        ForEach(store.caseLawSearchResults) { item in
-                            ScholarCard(padding: 14) {
-                                VStack(alignment: .leading, spacing: 6) {
-                                    Text(item.caseName)
-                                        .font(ScholarType.cardHeading)
-                                        .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-
-                                    let meta = [item.citation, item.court, item.dateFiled]
-                                        .filter { !$0.isEmpty }
-                                        .joined(separator: " · ")
-                                    if !meta.isEmpty {
-                                        Text(meta)
-                                            .font(ScholarType.mono)
-                                            .foregroundStyle(ChambersEditorialTheme.accent)
-                                    }
-
-                                    if !item.snippet.isEmpty {
-                                        Text(item.snippet)
-                                            .font(ScholarType.caption)
-                                            .foregroundStyle(ChambersEditorialTheme.inkSecondary)
-                                            .lineLimit(3)
-                                    }
-
-                                    HStack {
-                                        if let url = URL(string: item.canonicalURLString) {
-                                            Link("CourtListener", destination: url)
-                                                .font(ScholarType.caption)
-                                                .foregroundStyle(ChambersEditorialTheme.inkTertiary)
-                                        }
-                                        Spacer()
-                                        Button {
-                                            Task {
-                                                if await store.importPublicCaseLawResult(item) != nil {
-                                                    store.showCaseLawSearchSheet = false
-                                                    store.selectedTab = .brief
-                                                    uiState.splitVisibility = .detailOnly
-                                                }
-                                            }
-                                        } label: {
-                                            Text(store.isImportingCaseLaw ? "Importing..." : "Import to Case Desk")
-                                                .font(ScholarType.caption.weight(.semibold))
-                                                .foregroundStyle(Color.white)
-                                                .padding(.horizontal, 12)
-                                                .padding(.vertical, 6)
-                                                .background(Capsule().fill(ChambersEditorialTheme.accent))
-                                        }
-                                        .disabled(store.isImportingCaseLaw)
-                                    }
-                                    .padding(.top, 2)
-                                }
-                            }
+                VStack(spacing: 10) {
+                    Picker("Case Law Mode", selection: $uiState.caseLawTab) {
+                        ForEach(PublicCaseLawTab.allCases, id: \.self) { tab in
+                            Text(tab.rawValue).tag(tab)
                         }
                     }
-                    .padding(16)
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+
+                    if uiState.caseLawTab == .directLookup {
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: 14) {
+                                ScholarCard(padding: 14) {
+                                    VStack(alignment: .leading, spacing: 10) {
+                                        ScholarEyebrow(text: "Free Public Reporters (No Account Needed)")
+                                        Text("Pull cases directly from Harvard's unrestricted Case.law archive by citation (e.g. 248 N.Y. 339, 347 U.S. 483) or search Library of Congress U.S. Reports by case name.")
+                                            .font(ScholarType.caption)
+                                            .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+
+                                        HStack(spacing: 10) {
+                                            TextField("Citation or U.S. Supreme Court case name...", text: $uiState.caseLawQuery)
+                                                .font(ScholarType.body)
+                                                .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                                                .onSubmit {
+                                                    Task { await store.searchPublicCaseLaw(query: uiState.caseLawQuery) }
+                                                }
+                                                .padding(.horizontal, 12)
+                                                .padding(.vertical, 9)
+                                                .background(
+                                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                                        .fill(ChambersEditorialTheme.notesCanvasFill)
+                                                        .overlay(
+                                                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                                                .strokeBorder(ChambersEditorialTheme.notesCanvasBorder, lineWidth: 1)
+                                                        )
+                                                )
+
+                                            Button {
+                                                Task { await store.searchPublicCaseLaw(query: uiState.caseLawQuery) }
+                                            } label: {
+                                                Text(store.isSearchingCaseLaw ? "Searching..." : "Search")
+                                                    .font(ScholarType.bodyMedium)
+                                                    .foregroundStyle(Color.white)
+                                                    .padding(.horizontal, 16)
+                                                    .padding(.vertical, 9)
+                                                    .background(Capsule().fill(ChambersEditorialTheme.accent))
+                                            }
+                                            .disabled(store.isSearchingCaseLaw || store.isImportingCaseLaw)
+                                        }
+
+                                        ScrollView(.horizontal, showsIndicators: false) {
+                                            HStack(spacing: 8) {
+                                                quickCitationChip("248 N.Y. 339")
+                                                quickCitationChip("347 U.S. 483")
+                                                quickCitationChip("Marbury v. Madison")
+                                                quickCitationChip("384 U.S. 436")
+                                            }
+                                        }
+                                    }
+                                }
+
+                                if let err = store.caseLawError {
+                                    ScholarCard(accentBorder: ChambersEditorialTheme.caution, padding: 12) {
+                                        Text(err)
+                                            .font(ScholarType.caption)
+                                            .foregroundStyle(ChambersEditorialTheme.caution)
+                                    }
+                                } else if let status = store.caseLawStatus {
+                                    Text(status)
+                                        .font(ScholarType.caption)
+                                        .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                                        .padding(.horizontal, 4)
+                                }
+
+                                ForEach(store.caseLawSearchResults) { item in
+                                    ScholarCard(padding: 14) {
+                                        VStack(alignment: .leading, spacing: 6) {
+                                            HStack {
+                                                Text(item.caseName)
+                                                    .font(ScholarType.cardHeading)
+                                                    .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                                                Spacer()
+                                                ScholarPill(text: item.source.rawValue, tint: ChambersEditorialTheme.inkSecondary)
+                                            }
+
+                                            let meta = [item.citation, item.court, item.dateFiled]
+                                                .filter { !$0.isEmpty }
+                                                .joined(separator: " · ")
+                                            if !meta.isEmpty {
+                                                Text(meta)
+                                                    .font(ScholarType.mono)
+                                                    .foregroundStyle(ChambersEditorialTheme.accent)
+                                            }
+
+                                            if !item.summary.isEmpty {
+                                                Text(item.summary)
+                                                    .font(ScholarType.caption)
+                                                    .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                                                    .lineLimit(3)
+                                            }
+
+                                            HStack {
+                                                if let url = URL(string: item.sourceURL) {
+                                                    Link("Source", destination: url)
+                                                        .font(ScholarType.caption)
+                                                        .foregroundStyle(ChambersEditorialTheme.inkTertiary)
+                                                }
+                                                Spacer()
+                                                Button {
+                                                    Task {
+                                                        if await store.importPublicCaseLawResult(item) != nil {
+                                                            store.showCaseLawSearchSheet = false
+                                                            store.selectedTab = .brief
+                                                            uiState.splitVisibility = .detailOnly
+                                                        }
+                                                    }
+                                                } label: {
+                                                    Text(store.isImportingCaseLaw ? "Importing..." : "Import to Case Desk")
+                                                        .font(ScholarType.caption.weight(.semibold))
+                                                        .foregroundStyle(Color.white)
+                                                        .padding(.horizontal, 12)
+                                                        .padding(.vertical, 6)
+                                                        .background(Capsule().fill(ChambersEditorialTheme.accent))
+                                                }
+                                                .disabled(store.isImportingCaseLaw)
+                                            }
+                                            .padding(.top, 2)
+                                        }
+                                    }
+                                }
+                            }
+                            .padding(16)
+                        }
+                    } else {
+                        #if canImport(WebKit)
+                        PublicLegalBrowserContainerView(
+                            model: browserModel,
+                            onImportPDFData: { pdfData, title, sourceURL in
+                                if store.importCapturedWebOpinionPDF(pdfData, title: title, sourceURL: sourceURL) != nil {
+                                    store.showCaseLawSearchSheet = false
+                                    store.selectedTab = .brief
+                                    uiState.splitVisibility = .detailOnly
+                                }
+                            },
+                            onError: { message in
+                                store.caseLawError = message
+                                browserModel.statusMessage = message
+                            }
+                        )
+                        #else
+                        ContentUnavailableView("Web Reader Unavailable", systemImage: "safari")
+                        #endif
+                    }
                 }
             }
-            .navigationTitle("Pull Public Case Law")
+            .navigationTitle("Public Case Law")
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Done") { store.showCaseLawSearchSheet = false }
@@ -1940,8 +1923,28 @@ public struct CharlesProAppleRootView: View {
             }
         }
         #if os(macOS)
-        .frame(minWidth: 560, minHeight: 520)
+        .frame(minWidth: 640, minHeight: 580)
         #endif
+    }
+
+    @ViewBuilder
+    private func quickCitationChip(_ query: String) -> some View {
+        Button {
+            uiState.caseLawQuery = query
+            Task { await store.searchPublicCaseLaw(query: query) }
+        } label: {
+            Text(query)
+                .font(ScholarType.mono)
+                .foregroundStyle(ChambersEditorialTheme.accent)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(
+                    Capsule()
+                        .fill(ChambersEditorialTheme.notesCanvasFill)
+                        .overlay(Capsule().strokeBorder(ChambersEditorialTheme.accent.opacity(0.45), lineWidth: 1))
+                )
+        }
+        .buttonStyle(.plain)
     }
 
     // MARK: - Editable Academic Schedule Review Sheet

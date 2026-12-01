@@ -13,7 +13,7 @@ import AppKit
 // verification work identically offline on iPhone, iPad, and Mac.
 
 public enum OpinionPDFRenderer {
-    public static func renderPDF(from opinion: CourtListenerOpinionDocument) throws -> Data {
+    public static func renderPDF(from opinion: PublicOpinionDocument) throws -> Data {
         let data = NSMutableData()
         var mediaBox = CGRect(x: 0, y: 0, width: 612, height: 792) // US Letter
 
@@ -69,7 +69,7 @@ public enum OpinionPDFRenderer {
         return data as Data
     }
 
-    private static func buildAttributedDocument(from opinion: CourtListenerOpinionDocument) -> NSAttributedString {
+    private static func buildAttributedDocument(from opinion: PublicOpinionDocument) -> NSAttributedString {
         let result = NSMutableAttributedString()
 
         let titleFont = CTFontCreateWithName("Baskerville-Bold" as CFString, 18, nil)
