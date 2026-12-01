@@ -14,10 +14,10 @@ public enum ChambersEditorialTheme {
 
     // MARK: Adaptive Color Tokens (High-Contrast Ink + Optical Paper & Glass Surfaces)
 
-    /// Ultra-light scrim so backdrop depth and paper texture breathe cleanly through detail panes.
+    /// Minimal clear scrim so backdrop depth and paper texture refract cleanly through Clear Liquid Glass.
     public static let workspaceScrim = Color.adaptive(
-        light: (0.976, 0.969, 0.949, 0.48),
-        dark:  (0.055, 0.067, 0.090, 0.24)
+        light: (0.976, 0.969, 0.949, 0.16),
+        dark:  (0.045, 0.055, 0.075, 0.10)
     )
 
     public static let paperCanvas = Color.adaptive(
@@ -26,24 +26,24 @@ public enum ChambersEditorialTheme {
     )
 
     public static let paperElevated = Color.adaptive(
-        light: (1.000, 0.996, 0.988, 0.84),
-        dark:  (0.115, 0.129, 0.160, 0.62)
+        light: (1.000, 0.996, 0.988, 0.54),
+        dark:  (1.000, 1.000, 1.000, 0.065)
     )
 
     public static let paperSubtle = Color.adaptive(
-        light: (0.933, 0.918, 0.882, 0.72),
-        dark:  (1.000, 1.000, 1.000, 0.09)
+        light: (0.933, 0.918, 0.882, 0.42),
+        dark:  (1.000, 1.000, 1.000, 0.05)
     )
 
-    /// Crisp tactile canvas for notes, step editors, and input wells.
+    /// Whisper-thin clear surface for nested rows and input wells inside Clear Glass cards.
     public static let notesCanvasFill = Color.adaptive(
-        light: (1.000, 0.996, 0.988, 0.78),
-        dark:  (1.000, 1.000, 1.000, 0.075)
+        light: (1.000, 0.996, 0.988, 0.46),
+        dark:  (1.000, 1.000, 1.000, 0.045)
     )
 
     public static let notesCanvasBorder = Color.adaptive(
-        light: (0.090, 0.095, 0.110, 0.15),
-        dark:  (1.000, 1.000, 1.000, 0.20)
+        light: (0.090, 0.095, 0.110, 0.13),
+        dark:  (1.000, 1.000, 1.000, 0.18)
     )
 
     /// High-acuity matte-friendly ink tokens for sharp contrast on matte and OLED displays.

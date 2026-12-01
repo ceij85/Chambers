@@ -372,114 +372,134 @@ public struct ScholarBackdrop: View {
             case .archivalPaper:
                 LinearGradient(
                     colors: [
-                        Color(red: 0.980, green: 0.969, blue: 0.945),
-                        Color(red: 0.949, green: 0.931, blue: 0.896),
-                        Color(red: 0.968, green: 0.953, blue: 0.922)
+                        Color(red: 0.985, green: 0.974, blue: 0.950),
+                        Color(red: 0.942, green: 0.922, blue: 0.885),
+                        Color(red: 0.972, green: 0.958, blue: 0.928)
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
+                RadialGradient(
+                    colors: [Color(red: 0.72, green: 0.82, blue: 0.96).opacity(0.28), .clear],
+                    center: .topTrailing,
+                    startRadius: 20,
+                    endRadius: 680
+                )
                 ArchivalPaperFiberOverlay(isDarkPaper: false)
                 RadialGradient(
-                    colors: [Color.clear, Color.black.opacity(0.045)],
+                    colors: [Color.clear, Color.black.opacity(0.05)],
                     center: .center,
                     startRadius: 160,
                     endRadius: 920
                 )
 
             case .darkArchivalPaper:
-                // Heavyweight matte charcoal cotton-rag stationery with crisp fiber tooth
+                // Heavyweight matte charcoal cotton-rag stationery with crisp fiber tooth & optical depth
                 LinearGradient(
                     colors: [
-                        Color(red: 0.075, green: 0.082, blue: 0.096),
-                        Color(red: 0.098, green: 0.106, blue: 0.125),
-                        Color(red: 0.067, green: 0.073, blue: 0.088)
-                    ],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-                ArchivalPaperFiberOverlay(isDarkPaper: true)
-                RadialGradient(
-                    colors: [Color.white.opacity(0.035), .clear],
-                    center: .top,
-                    startRadius: 20,
-                    endRadius: 720
-                )
-                RadialGradient(
-                    colors: [Color.clear, Color.black.opacity(0.28)],
-                    center: .center,
-                    startRadius: 180,
-                    endRadius: 940
-                )
-
-            case .cobaltSkyline:
-                // Crisp luminous royal cobalt depth engineered for pure optical glass refraction
-                LinearGradient(
-                    colors: [
-                        Color(red: 0.045, green: 0.120, blue: 0.310),
-                        Color(red: 0.085, green: 0.220, blue: 0.490),
-                        Color(red: 0.038, green: 0.098, blue: 0.245)
+                        Color(red: 0.068, green: 0.075, blue: 0.090),
+                        Color(red: 0.108, green: 0.118, blue: 0.142),
+                        Color(red: 0.058, green: 0.064, blue: 0.078)
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
                 if !reduceTransparency {
                     RadialGradient(
-                        colors: [Color(red: 0.24, green: 0.54, blue: 0.98).opacity(0.42), .clear],
+                        colors: [Color(red: 0.24, green: 0.36, blue: 0.56).opacity(0.22), .clear],
+                        center: .topTrailing,
+                        startRadius: 30,
+                        endRadius: 680
+                    )
+                    RadialGradient(
+                        colors: [Color.white.opacity(0.065), .clear],
+                        center: .bottomLeading,
+                        startRadius: 20,
+                        endRadius: 620
+                    )
+                }
+                ArchivalPaperFiberOverlay(isDarkPaper: true)
+
+            case .cobaltSkyline:
+                // Crisp luminous royal cobalt depth engineered for Clear Liquid Glass refraction
+                LinearGradient(
+                    colors: [
+                        Color(red: 0.045, green: 0.125, blue: 0.330),
+                        Color(red: 0.095, green: 0.255, blue: 0.560),
+                        Color(red: 0.035, green: 0.095, blue: 0.245)
+                    ],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                if !reduceTransparency {
+                    RadialGradient(
+                        colors: [Color(red: 0.28, green: 0.60, blue: 1.00).opacity(0.52), .clear],
                         center: .topTrailing,
                         startRadius: 20,
                         endRadius: 680
                     )
                     RadialGradient(
-                        colors: [Color(red: 0.15, green: 0.38, blue: 0.80).opacity(0.32), .clear],
+                        colors: [Color(red: 0.16, green: 0.44, blue: 0.88).opacity(0.42), .clear],
                         center: .bottomLeading,
                         startRadius: 30,
                         endRadius: 660
                     )
+                    RadialGradient(
+                        colors: [Color(red: 0.46, green: 0.72, blue: 1.00).opacity(0.18), .clear],
+                        center: .center,
+                        startRadius: 40,
+                        endRadius: 520
+                    )
                 }
 
             case .obsidianGlass:
-                // Apple spatial titanium-graphite dark studio surface
+                // Spatial titanium-graphite dark studio backdrop with subtle specular depth planes
                 LinearGradient(
                     colors: [
-                        Color(red: 0.040, green: 0.045, blue: 0.058),
-                        Color(red: 0.072, green: 0.082, blue: 0.108),
-                        Color(red: 0.036, green: 0.041, blue: 0.052)
+                        Color(red: 0.036, green: 0.042, blue: 0.056),
+                        Color(red: 0.088, green: 0.100, blue: 0.132),
+                        Color(red: 0.034, green: 0.039, blue: 0.050)
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
                 if !reduceTransparency {
                     RadialGradient(
-                        colors: [Color(red: 0.34, green: 0.56, blue: 0.90).opacity(0.16), .clear],
+                        colors: [Color(red: 0.36, green: 0.58, blue: 0.94).opacity(0.24), .clear],
                         center: .topTrailing,
                         startRadius: 20,
-                        endRadius: 640
+                        endRadius: 660
                     )
                     RadialGradient(
-                        colors: [Color.white.opacity(0.05), .clear],
+                        colors: [Color.white.opacity(0.08), .clear],
                         center: .bottomLeading,
                         startRadius: 40,
-                        endRadius: 580
+                        endRadius: 600
                     )
                 }
 
             case .midnightInk:
                 LinearGradient(
                     colors: [
-                        Color(red: 0.025, green: 0.052, blue: 0.110),
-                        Color(red: 0.052, green: 0.105, blue: 0.210),
-                        Color(red: 0.024, green: 0.048, blue: 0.095)
+                        Color(red: 0.022, green: 0.050, blue: 0.115),
+                        Color(red: 0.060, green: 0.125, blue: 0.255),
+                        Color(red: 0.022, green: 0.045, blue: 0.095)
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
                 if !reduceTransparency {
                     RadialGradient(
-                        colors: [Color(red: 0.24, green: 0.48, blue: 0.88).opacity(0.24), .clear],
+                        colors: [Color(red: 0.26, green: 0.54, blue: 0.96).opacity(0.32), .clear],
                         center: .topLeading,
                         startRadius: 20,
-                        endRadius: 620
+                        endRadius: 640
+                    )
+                    RadialGradient(
+                        colors: [Color(red: 0.18, green: 0.38, blue: 0.78).opacity(0.24), .clear],
+                        center: .bottomTrailing,
+                        startRadius: 30,
+                        endRadius: 600
                     )
                 }
             }
@@ -545,21 +565,21 @@ public struct ChambersGlassActionModifier: ViewModifier {
                 content
                     .glassEffect(
                         prominent
-                            ? .regular.tint(activeTint.opacity(isLight ? 0.78 : 0.42)).interactive()
-                            : .regular.interactive(),
+                            ? .clear.tint(activeTint.opacity(isLight ? 0.62 : 0.36)).interactive()
+                            : .clear.interactive(),
                         in: shape
                     )
                     .overlay(
                         shape.strokeBorder(
                             LinearGradient(
                                 colors: [
-                                    Color.white.opacity(isLight ? 0.55 : 0.34),
+                                    Color.white.opacity(isLight ? 0.65 : 0.42),
                                     (prominent ? activeTint : Color.white).opacity(0.10)
                                 ],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             ),
-                            lineWidth: 0.65
+                            lineWidth: 0.6
                         )
                     )
             } else {
@@ -750,35 +770,26 @@ public struct ScholarCard<Content: View>: View {
         } else {
             #if os(iOS) || os(macOS) || os(watchOS)
             if #available(iOS 26.0, macOS 26.0, watchOS 26.0, *) {
-                // Pure optical Liquid Glass card (paper themes add crisp matte sheet tint; glass themes stay optically refractive)
+                // Pure Apple Clear Liquid Glass (crystalline transparency with perimeter refraction)
                 content()
                     .padding(padding)
-                    .background {
-                        if isPaper {
-                            shape.fill(
-                                isLight
-                                    ? Color(red: 0.996, green: 0.990, blue: 0.978).opacity(0.68)
-                                    : Color(red: 0.125, green: 0.134, blue: 0.156).opacity(0.42)
-                            )
-                        }
-                    }
                     .glassEffect(
                         accentBorder != nil
-                            ? .regular.tint(accentBorder!.opacity(isLight ? 0.10 : 0.08))
-                            : .regular,
+                            ? .clear.tint(accentBorder!.opacity(isLight ? 0.08 : 0.06))
+                            : .clear,
                         in: shape
                     )
                     .overlay(
                         shape.strokeBorder(
                             LinearGradient(
                                 colors: [
-                                    (accentBorder ?? (isLight ? Color.black : Color.white)).opacity(isLight ? 0.18 : (isPaper ? 0.24 : 0.36)),
-                                    (isLight ? Color.black : Color.white).opacity(0.05)
+                                    (accentBorder ?? (isLight ? Color.white : Color.white)).opacity(isLight ? 0.55 : (isPaper ? 0.28 : 0.40)),
+                                    (isLight ? Color.black : Color.white).opacity(0.06)
                                 ],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             ),
-                            lineWidth: isPaper ? 0.65 : 0.75
+                            lineWidth: 0.6
                         )
                     )
             } else {
@@ -832,8 +843,8 @@ public struct ScholarPill: View {
                 if #available(iOS 26.0, macOS 26.0, watchOS 26.0, *) {
                     Capsule()
                         .fill(.clear)
-                        .glassEffect(.regular.tint(tint.opacity(0.14)), in: Capsule())
-                        .overlay(Capsule().strokeBorder(tint.opacity(0.28), lineWidth: 0.6))
+                        .glassEffect(.clear.tint(tint.opacity(0.12)), in: Capsule())
+                        .overlay(Capsule().strokeBorder(tint.opacity(0.32), lineWidth: 0.55))
                 } else {
                     Capsule()
                         .fill(tint.opacity(0.15))

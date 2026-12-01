@@ -207,11 +207,11 @@ private final class LSATStudyLabState: ObservableObject {
     }
 
     var masteryTierLabel: String {
-        guard answeredCount >= 5 else { return "Stage I · Diagnostic" }
+        guard answeredCount >= 5 else { return "Getting Started" }
         let rate = Double(correctCount) / Double(max(1, answeredCount))
-        if rate >= 0.80 && answeredCount >= 15 { return "Stage III · 170+ Challenge" }
-        if rate >= 0.65 { return "Stage II · Core Mastery" }
-        return "Stage I · Foundation"
+        if rate >= 0.80 && answeredCount >= 15 { return "Peak Readiness" }
+        if rate >= 0.65 { return "Strong Mastery" }
+        return "Building Consistency"
     }
 
     var recommendedNextDifficulty: String {
@@ -509,7 +509,7 @@ public struct LSATStudyLabView: View {
         HStack(spacing: 8) {
             if !lab.customQuestions.isEmpty {
                 ScholarPill(
-                    text: "+\(lab.customQuestions.count) Generated",
+                    text: "\(lab.customQuestions.count) Custom",
                     tint: ChambersEditorialTheme.accent,
                     monospaced: true
                 )

@@ -538,72 +538,69 @@ public struct GuidedBriefWorkspaceView: View {
 
     private var sterlingBridgePanel: some View {
         let isLockedByPolicy = brief.resolvedPolicyMode == .strictNoAI
-        return VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .center, spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Earl Grey Analysis")
-                        .font(ChambersEditorialTheme.proseMediumFont)
-                        .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                        .lineLimit(1)
-                    Text(
-                        isLockedByPolicy
-                            ? "Locked under Strict No AI — offline briefing & PDF quoting remain active."
-                            : (isSterlingAvailable
-                                ? "Break down this opinion on the fly from page-indexed sections."
-                                : "Connect your AI server in Settings to run Earl Grey on this PDF.")
-                    )
-                    .font(ChambersEditorialTheme.captionFont)
-                    .foregroundStyle(isLockedByPolicy ? ChambersEditorialTheme.caution : ChambersEditorialTheme.inkSecondary)
-                }
-
-                Spacer(minLength: 8)
-
-                if let onAskSterlingBreakdown {
-                    Button {
-                        onAskSterlingBreakdown()
-                    } label: {
-                        HStack(spacing: 6) {
-                            if isBreakingDown {
-                                ProgressView().controlSize(.small)
-                            } else {
-                                Image(systemName: isLockedByPolicy ? "lock.shield.fill" : "text.magnifyingglass")
-                            }
-                            Text(isBreakingDown ? "Reading..." : (brief.sterlingBreakdown == nil ? "Analyze Case" : "Refresh"))
-                                .lineLimit(1)
-                                .fixedSize(horizontal: true, vertical: false)
-                        }
+        return ScholarCard(accentBorder: isLockedByPolicy ? ChambersEditorialTheme.caution : nil, padding: 15) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(alignment: .center, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Earl Grey Analysis")
+                            .font(ChambersEditorialTheme.proseMediumFont)
+                            .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                            .lineLimit(1)
+                        Text(
+                            isLockedByPolicy
+                                ? "Paused under Strict No AI — offline briefing and highlighting stay active."
+                                : (isSterlingAvailable
+                                    ? "Summarize this opinion, highlight class takeaways, and link key passages to pages."
+                                    : "Connect Earl Grey in Settings to summarize this opinion.")
+                        )
                         .font(ChambersEditorialTheme.captionFont)
+                        .foregroundStyle(isLockedByPolicy ? ChambersEditorialTheme.caution : ChambersEditorialTheme.inkSecondary)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .disabled(isBreakingDown || isLockedByPolicy || !isSterlingAvailable)
+
+                    Spacer(minLength: 8)
+
+                    if let onAskSterlingBreakdown {
+                        Button {
+                            onAskSterlingBreakdown()
+                        } label: {
+                            HStack(spacing: 6) {
+                                if isBreakingDown {
+                                    ProgressView().controlSize(.small)
+                                } else {
+                                    Image(systemName: isLockedByPolicy ? "lock.shield.fill" : "text.magnifyingglass")
+                                }
+                                Text(isBreakingDown ? "Reading..." : (brief.sterlingBreakdown == nil ? "Analyze Case" : "Refresh"))
+                                    .lineLimit(1)
+                                    .fixedSize(horizontal: true, vertical: false)
+                            }
+                            .font(ChambersEditorialTheme.captionFont.weight(.semibold))
+                            .foregroundStyle(Color.white)
+                            .padding(.horizontal, 13)
+                            .padding(.vertical, 7)
+                            .chambersGlassAction(prominent: true)
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(isBreakingDown || isLockedByPolicy || !isSterlingAvailable)
+                    }
                 }
-            }
 
-            if let status = sterlingStatusMessage, !status.isEmpty {
-                Text(status)
-                    .font(ChambersEditorialTheme.captionFont)
-                    .foregroundStyle(ChambersEditorialTheme.inkSecondary)
-            }
+                if let status = sterlingStatusMessage, !status.isEmpty, isBreakingDown {
+                    Text(status)
+                        .font(ChambersEditorialTheme.captionFont)
+                        .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                }
 
-            if let error = sterlingErrorMessage, !error.isEmpty {
-                Text(error)
-                    .font(ChambersEditorialTheme.captionFont)
-                    .foregroundStyle(ChambersEditorialTheme.caution)
-            }
+                if let error = sterlingErrorMessage, !error.isEmpty {
+                    Text(error)
+                        .font(ChambersEditorialTheme.captionFont)
+                        .foregroundStyle(ChambersEditorialTheme.caution)
+                }
 
-            if let breakdown = brief.sterlingBreakdown {
-                sterlingBreakdownDetail(breakdown)
+                if let breakdown = brief.sterlingBreakdown {
+                    sterlingBreakdownDetail(breakdown)
+                }
             }
         }
-        .padding(14)
-        .background(ChambersEditorialTheme.notesCanvasFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(
-                    isLockedByPolicy ? ChambersEditorialTheme.caution.opacity(0.45) : ChambersEditorialTheme.notesCanvasBorder,
-                    lineWidth: 1
-                )
-        )
     }
 
     private func sterlingBreakdownDetail(_ breakdown: SterlingBreakdownResult) -> some View {
@@ -612,7 +609,7 @@ public struct GuidedBriefWorkspaceView: View {
         return VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 if actionableChecks.isEmpty && !breakdown.citedChunks.isEmpty {
-                    ScholarPill(text: "Source Grounded", tint: ChambersEditorialTheme.verified)
+                    ScholarPill(text: "Citations Linked", tint: ChambersEditorialTheme.verified)
                 }
                 Spacer()
                 if isVoiceActive, let onStopVoice {
@@ -730,7 +727,7 @@ public struct GuidedBriefWorkspaceView: View {
 
             let verifiedChunks = breakdown.citedChunks.filter { $0.verificationStatus == .verified && !$0.needsHumanReview }
             if !verifiedChunks.isEmpty {
-                DisclosureGroup("Verified Passages to Cite (\(verifiedChunks.count))") {
+                DisclosureGroup("Key Passages from the Opinion (\(verifiedChunks.count))") {
                     VStack(alignment: .leading, spacing: 8) {
                         ForEach(verifiedChunks) { chunk in
                             Button {
@@ -785,7 +782,7 @@ public struct GuidedBriefWorkspaceView: View {
                 ActionableCheckPrompt(
                     id: "chunk-\(chunk.id.uuidString)",
                     pageIndex: pageIdx,
-                    instruction: "Verify the \(chunk.step.shortLabel.lowercased()) passage directly on p. \(chunk.jumpPageNumber) of the opinion.",
+                    instruction: "Check p. \(chunk.jumpPageNumber) in the opinion to confirm this \(chunk.step.shortLabel.lowercased()) wording.",
                     highlightQuery: chunk.quote
                 )
             )
@@ -1212,53 +1209,49 @@ public struct GuidedBriefWorkspaceView: View {
                     .background(ChambersEditorialTheme.caution.opacity(0.12), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
             }
 
-            VStack(alignment: .leading, spacing: 12) {
-                Text(
-                    isLockedByPolicy
-                        ? "AI cold-call generation is paused under Strict No AI policy."
-                        : (isSterlingAvailable
-                            ? "Ready to test how well you can defend this opinion in class."
-                            : "Connect your AI server in Settings to generate tailored Socratic questions for this opinion.")
-                )
-                .font(ChambersEditorialTheme.captionFont)
-                .foregroundStyle(isLockedByPolicy ? ChambersEditorialTheme.caution : ChambersEditorialTheme.inkSecondary)
+            ScholarCard(padding: 15) {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(
+                        isLockedByPolicy
+                            ? "Cold-call practice is paused under Strict No AI mode."
+                            : (isSterlingAvailable
+                                ? "Test how well you can defend this opinion in class."
+                                : "Connect Earl Grey in Settings to generate tailored questions for this opinion.")
+                    )
+                    .font(ChambersEditorialTheme.captionFont)
+                    .foregroundStyle(isLockedByPolicy ? ChambersEditorialTheme.caution : ChambersEditorialTheme.inkSecondary)
 
-                ChambersGlassContainer(spacing: 10) {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: 10) {
-                            generateSocraticButton(hasExisting: !organicQuestions.isEmpty, disabled: isLockedByPolicy || !isSterlingAvailable || isGeneratingSocratic)
-                            liveCrossExamButton(disabled: isLockedByPolicy || !isSterlingAvailable)
-                        }
-                        VStack(alignment: .leading, spacing: 10) {
-                            generateSocraticButton(hasExisting: !organicQuestions.isEmpty, disabled: isLockedByPolicy || !isSterlingAvailable || isGeneratingSocratic)
-                            liveCrossExamButton(disabled: isLockedByPolicy || !isSterlingAvailable)
+                    ChambersGlassContainer(spacing: 10) {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 10) {
+                                generateSocraticButton(hasExisting: !organicQuestions.isEmpty, disabled: isLockedByPolicy || !isSterlingAvailable || isGeneratingSocratic)
+                                liveCrossExamButton(disabled: isLockedByPolicy || !isSterlingAvailable)
+                            }
+                            VStack(alignment: .leading, spacing: 10) {
+                                generateSocraticButton(hasExisting: !organicQuestions.isEmpty, disabled: isLockedByPolicy || !isSterlingAvailable || isGeneratingSocratic)
+                                liveCrossExamButton(disabled: isLockedByPolicy || !isSterlingAvailable)
+                            }
                         }
                     }
                 }
             }
-            .padding(14)
-            .background(ChambersEditorialTheme.notesCanvasFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(ChambersEditorialTheme.notesCanvasBorder, lineWidth: 0.75)
-            )
 
             if !organicQuestions.isEmpty {
                 ForEach(Array(organicQuestions.enumerated()), id: \.element.id) { idx, question in
                     organicSocraticQuestionCard(question, index: idx)
                 }
             } else if !isGeneratingSocratic {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("No cold-call questions generated for this case yet.")
-                        .font(ChambersEditorialTheme.proseMediumFont)
-                        .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                    Text("Tap Generate Questions above so Earl Grey reads your opinion and crafts 3 case-specific questions—never generic templates.")
-                        .font(ChambersEditorialTheme.captionFont)
-                        .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                ScholarCard(padding: 15) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Ready for Cold-Call Practice")
+                            .font(ChambersEditorialTheme.proseMediumFont)
+                            .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                        Text("Tap Generate Questions above so Earl Grey reads this opinion and creates 3 cold-call questions tailored to these facts.")
+                            .font(ChambersEditorialTheme.captionFont)
+                            .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .padding(14)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(ChambersEditorialTheme.notesCanvasFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
         }
     }
@@ -1326,91 +1319,87 @@ public struct GuidedBriefWorkspaceView: View {
         )
         let isEvaluatingThis = evaluatingSocraticId == question.id
 
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 8) {
-                ScholarPill(text: "Q\(index + 1) · \(question.focusArea)", tint: ChambersEditorialTheme.accent)
-                Spacer()
-                if let page = question.anchorPage {
-                    Button("p. \(page)") {
-                        jumpToPDFPage(pageIndex: max(0, page - 1), highlightQuery: nil)
-                    }
-                    .font(ChambersEditorialTheme.pinMonoFont)
-                    .foregroundStyle(ChambersEditorialTheme.accent)
-                    .buttonStyle(.plain)
-                }
-            }
-
-            Text(question.prompt)
-                .font(ScholarType.cardHeading)
-                .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                .lineSpacing(3)
-
-            TextField("Draft your cold-call response...", text: answerBinding, axis: .vertical)
-                .font(ChambersEditorialTheme.proseFont)
-                .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                .lineLimit(2...6)
-                .padding(10)
-                .background(ChambersEditorialTheme.notesCanvasFill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .strokeBorder(ChambersEditorialTheme.notesCanvasBorder, lineWidth: 0.75)
-                )
-
-            HStack {
-                if !question.guidanceHint.isEmpty {
-                    DisclosureGroup("Hint") {
-                        Text(question.guidanceHint)
-                            .font(ChambersEditorialTheme.captionFont)
-                            .foregroundStyle(ChambersEditorialTheme.inkSecondary)
-                            .padding(.top, 4)
-                    }
-                    .font(ChambersEditorialTheme.captionFont)
-                    .tint(ChambersEditorialTheme.accent)
-                }
-
-                Spacer(minLength: 10)
-
-                if let onEvaluateCaseSocratic {
-                    Button {
-                        chambersDismissKeyboard()
-                        onEvaluateCaseSocratic(question.id)
-                    } label: {
-                        HStack(spacing: 6) {
-                            if isEvaluatingThis { ProgressView().controlSize(.small) }
-                            Text(isEvaluatingThis ? "Evaluating..." : "Check Answer")
-                                .lineLimit(1)
-                                .fixedSize(horizontal: true, vertical: false)
+        return ScholarCard(padding: 15) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 8) {
+                    ScholarPill(text: "Q\(index + 1) · \(question.focusArea)", tint: ChambersEditorialTheme.accent)
+                    Spacer()
+                    if let page = question.anchorPage {
+                        Button("p. \(page)") {
+                            jumpToPDFPage(pageIndex: max(0, page - 1), highlightQuery: nil)
                         }
-                        .font(ChambersEditorialTheme.captionFont.weight(.semibold))
-                        .foregroundStyle(Color.white)
-                        .padding(.horizontal, 13)
-                        .padding(.vertical, 7)
-                        .chambersGlassAction(prominent: true, tint: ChambersEditorialTheme.accent)
+                        .font(ChambersEditorialTheme.pinMonoFont)
+                        .foregroundStyle(ChambersEditorialTheme.accent)
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
-                    .disabled(isEvaluatingThis || evaluatingSocraticId != nil || answerBinding.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || brief.resolvedPolicyMode == .strictNoAI || !isSterlingAvailable)
                 }
-            }
 
-            if let critique = question.earlGreyCritique, !critique.isEmpty {
-                VStack(alignment: .leading, spacing: 4) {
-                    ScholarEyebrow(text: "Earl Grey's Feedback")
-                    Text(critique)
-                        .font(ChambersEditorialTheme.promptFont)
-                        .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                        .lineSpacing(3)
+                Text(question.prompt)
+                    .font(ScholarType.cardHeading)
+                    .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                    .lineSpacing(3)
+
+                TextField("Draft your cold-call response...", text: answerBinding, axis: .vertical)
+                    .font(ChambersEditorialTheme.proseFont)
+                    .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                    .lineLimit(2...6)
+                    .padding(10)
+                    .background(ChambersEditorialTheme.notesCanvasFill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .strokeBorder(ChambersEditorialTheme.notesCanvasBorder, lineWidth: 0.75)
+                    )
+
+                HStack {
+                    if !question.guidanceHint.isEmpty {
+                        DisclosureGroup("Hint") {
+                            Text(question.guidanceHint)
+                                .font(ChambersEditorialTheme.captionFont)
+                                .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                                .padding(.top, 4)
+                        }
+                        .font(ChambersEditorialTheme.captionFont)
+                        .tint(ChambersEditorialTheme.accent)
+                    }
+
+                    Spacer(minLength: 10)
+
+                    if let onEvaluateCaseSocratic {
+                        Button {
+                            chambersDismissKeyboard()
+                            onEvaluateCaseSocratic(question.id)
+                        } label: {
+                            HStack(spacing: 6) {
+                                if isEvaluatingThis { ProgressView().controlSize(.small) }
+                                Text(isEvaluatingThis ? "Evaluating..." : "Check Answer")
+                                    .lineLimit(1)
+                                    .fixedSize(horizontal: true, vertical: false)
+                            }
+                            .font(ChambersEditorialTheme.captionFont.weight(.semibold))
+                            .foregroundStyle(Color.white)
+                            .padding(.horizontal, 13)
+                            .padding(.vertical, 7)
+                            .chambersGlassAction(prominent: true, tint: ChambersEditorialTheme.accent)
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(isEvaluatingThis || evaluatingSocraticId != nil || answerBinding.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || brief.resolvedPolicyMode == .strictNoAI || !isSterlingAvailable)
+                    }
                 }
-                .padding(10)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(ChambersEditorialTheme.paperSubtle, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+
+                if let critique = question.earlGreyCritique, !critique.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        ScholarEyebrow(text: "Earl Grey's Feedback")
+                        Text(critique)
+                            .font(ChambersEditorialTheme.promptFont)
+                            .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                            .lineSpacing(3)
+                    }
+                    .padding(10)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(ChambersEditorialTheme.paperSubtle, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }
             }
         }
-        .padding(14)
-        .background(ChambersEditorialTheme.notesCanvasFill, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .strokeBorder(ChambersEditorialTheme.notesCanvasBorder, lineWidth: 0.75)
-        )
     }
 
     // MARK: - Pop-Out Full-Screen Writing Studio (Whole-Screen Typed Notes or Apple Pencil Notepad)

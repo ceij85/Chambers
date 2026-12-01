@@ -974,8 +974,8 @@ public struct ZenStudioView: View {
             if timer.showLoopClosureCard {
                 ScholarCard(accentBorder: themeAccent.opacity(0.6), padding: 16) {
                     VStack(alignment: .leading, spacing: 10) {
-                        ScholarEyebrow(text: "Close the Loop · Working-Memory Offload")
-                        Text("Note where you stopped and your first 2-minute step for next time so nothing weighs on working memory.")
+                        ScholarEyebrow(text: "Close This Session")
+                        Text("Jot down where you left off and your first small step for next time so your mind can let go cleanly.")
                             .font(ScholarType.caption)
                             .foregroundStyle(ChambersEditorialTheme.inkSecondary)
 
@@ -991,7 +991,7 @@ public struct ZenStudioView: View {
                             .padding(.vertical, 8)
                             .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(ChambersEditorialTheme.notesCanvasFill))
 
-                        TextField("Thought parking lot (unrelated reminder to release now, optional)", text: $timer.parkedThoughtDraft)
+                        TextField("Side note to set aside until later (optional)", text: $timer.parkedThoughtDraft)
                             .font(ScholarType.caption)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 8)
@@ -1002,14 +1002,14 @@ public struct ZenStudioView: View {
                                 .font(ScholarType.caption)
                                 .foregroundStyle(ChambersEditorialTheme.inkSecondary)
                             Spacer()
-                            Button("Save & Close Loop") {
+                            Button("Save Session Note") {
                                 timer.saveLoopClosure()
                             }
                             .font(ScholarType.caption.weight(.semibold))
                             .foregroundStyle(Color.white)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 8)
-                            .chambersGlassAction(prominent: true, tint: ChambersEditorialTheme.verified)
+                            .chambersGlassAction(prominent: true, tint: themeAccent)
                         }
                     }
                 }
@@ -1017,7 +1017,7 @@ public struct ZenStudioView: View {
 
             if !timer.closedLoops.isEmpty {
                 ScholarCard(padding: 14) {
-                    DisclosureGroup("Saved Closed Loops (\(timer.closedLoops.count))") {
+                    DisclosureGroup("Saved Session Notes (\(timer.closedLoops.count))") {
                         VStack(alignment: .leading, spacing: 8) {
                             ForEach(timer.closedLoops.prefix(5)) { loop in
                                 VStack(alignment: .leading, spacing: 2) {

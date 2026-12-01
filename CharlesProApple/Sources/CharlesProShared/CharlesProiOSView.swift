@@ -1302,11 +1302,6 @@ public struct CharlesProAppleRootView: View {
                                             ScholarPill(text: att, tint: ChambersEditorialTheme.inkSecondary)
                                         }
                                         Spacer()
-                                        if let eng = msg.engineLabel {
-                                            Text(eng)
-                                                .font(ScholarType.mono)
-                                                .foregroundStyle(ChambersEditorialTheme.inkTertiary)
-                                        }
                                         if !msg.isUser {
                                             let activePolicy = store.resolvedAskGuidedBrief?.resolvedPolicyMode
                                                 ?? store.resolvedAskLegacyRecord?.resolvedPolicyMode
@@ -1402,10 +1397,17 @@ public struct CharlesProAppleRootView: View {
                             }
                             .buttonStyle(.plain)
 
-                            Text(voice.state.isActive ? voice.state.label : store.statusMessage)
-                                .font(ScholarType.caption)
-                                .foregroundStyle(ChambersEditorialTheme.inkTertiary)
-                                .lineLimit(1)
+                            if voice.state.isActive {
+                                Text(voice.state.label)
+                                    .font(ScholarType.caption)
+                                    .foregroundStyle(ChambersEditorialTheme.inkTertiary)
+                                    .lineLimit(1)
+                            } else if store.isBusy {
+                                Text("Earl Grey is thinking...")
+                                    .font(ScholarType.caption)
+                                    .foregroundStyle(ChambersEditorialTheme.inkTertiary)
+                                    .lineLimit(1)
+                            }
 
                             Spacer()
 
@@ -1563,14 +1565,14 @@ public struct CharlesProAppleRootView: View {
                                         .foregroundStyle(ChambersEditorialTheme.inkTertiary)
                                 }
                                 Spacer()
-                                if let breakdown = brief.sterlingBreakdown {
-                                    Text("\(breakdown.verifiedChunkCount) VERIFIED")
-                                        .font(ScholarType.monoBold)
-                                        .foregroundStyle(ChambersEditorialTheme.verified)
+                                if brief.sterlingBreakdown != nil {
+                                    Image(systemName: "checkmark.circle.fill")
+                                        .font(.caption)
+                                        .foregroundStyle(themeAccent)
                                 } else {
                                     Text("PDF")
                                         .font(ScholarType.monoBold)
-                                        .foregroundStyle(ChambersEditorialTheme.accent)
+                                        .foregroundStyle(themeAccent)
                                 }
                             }
                             .padding(.vertical, 6)
@@ -1591,7 +1593,7 @@ public struct CharlesProAppleRootView: View {
                     Text("Settings & Connections")
                         .font(ScholarType.displayTitle)
                         .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                    Text("Configure your theme, academic integrity policy, and private Earl Grey & Voice servers.")
+                    Text("Configure your appearance, course study rules, and private Earl Grey connection.")
                         .font(ScholarType.subhead)
                         .foregroundStyle(ChambersEditorialTheme.inkSecondary)
                 }
@@ -1632,9 +1634,9 @@ public struct CharlesProAppleRootView: View {
 
         ScholarCard {
             VStack(alignment: .leading, spacing: 10) {
-                ScholarEyebrow(text: "Academic Integrity Policy")
+                ScholarEyebrow(text: "Course Study Rules")
                 Picker(
-                    "Workspace Policy",
+                    "Study Mode",
                     selection: Binding(
                         get: { store.workspacePolicy },
                         set: { store.setWorkspacePolicy($0) }
@@ -1645,7 +1647,7 @@ public struct CharlesProAppleRootView: View {
                     }
                 }
                 .pickerStyle(.menu)
-                .tint(store.workspacePolicy == .strictNoAI ? ChambersEditorialTheme.caution : ChambersEditorialTheme.accent)
+                .tint(store.workspacePolicy == .strictNoAI ? ChambersEditorialTheme.caution : themeAccent)
                 Text(store.workspacePolicy.guidance)
                     .font(ScholarType.caption)
                     .foregroundStyle(ChambersEditorialTheme.inkSecondary)
@@ -1654,9 +1656,9 @@ public struct CharlesProAppleRootView: View {
 
         ScholarCard {
             VStack(alignment: .leading, spacing: 10) {
-                ScholarEyebrow(text: "AI Assistant Server (Earl Grey)")
+                ScholarEyebrow(text: "Earl Grey Connection")
                 Picker(
-                    "AI Server",
+                    "Server Profile",
                     selection: Binding(
                         get: { store.config.selectedBackend },
                         set: { newBackend in
@@ -1670,23 +1672,23 @@ public struct CharlesProAppleRootView: View {
                     }
                 }
                 .pickerStyle(.menu)
-                .tint(ChambersEditorialTheme.accent)
+                .tint(themeAccent)
 
                 if store.config.selectedBackend == .omen {
                     styledHostField(
-                        placeholder: "Primary Server URL (HTTPS)",
+                        placeholder: "Server Address (HTTPS)",
                         text: $store.config.omenURL,
                         isURL: true
                     )
                 } else {
                     styledHostField(
-                        placeholder: "Secondary Server URL (HTTPS)",
+                        placeholder: "Alternate Server Address (HTTPS)",
                         text: $store.config.primaryURL,
                         isURL: true
                     )
                 }
 
-                SecureField("Access Token (API key or bearer token)", text: $store.config.bearerToken)
+                SecureField("Access Key", text: $store.config.bearerToken)
                     .font(ScholarType.mono)
                     .foregroundStyle(ChambersEditorialTheme.inkPrimary)
                     .autocorrectionDisabled()
@@ -1700,7 +1702,7 @@ public struct CharlesProAppleRootView: View {
                             .fill(ChambersEditorialTheme.notesCanvasFill)
                             .overlay(
                                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                    .strokeBorder(ChambersEditorialTheme.notesCanvasBorder, lineWidth: 1)
+                                    .strokeBorder(ChambersEditorialTheme.notesCanvasBorder, lineWidth: 0.75)
                             )
                     )
 
@@ -1709,9 +1711,9 @@ public struct CharlesProAppleRootView: View {
                         store.saveConfig()
                     }
                     .font(ScholarType.subhead)
-                    .foregroundStyle(ChambersEditorialTheme.accent)
+                    .foregroundStyle(themeAccent)
 
-                    Button(store.isTestingConnection ? "Testing..." : "Test Live Generation") {
+                    Button(store.isTestingConnection ? "Checking..." : "Test Connection") {
                         Task { await store.testConnection() }
                     }
                     .font(ScholarType.subhead)
@@ -1732,16 +1734,16 @@ public struct CharlesProAppleRootView: View {
             VStack(alignment: .leading, spacing: 10) {
                 ScholarEyebrow(text: "Earl Grey's Voice")
                 styledHostField(
-                    placeholder: "Primary Voice Server URL (Optional)",
+                    placeholder: "Custom Voice Address (Optional)",
                     text: $voice.config.primaryVoiceURL,
                     isURL: true
                 )
                 styledHostField(
-                    placeholder: "Backup Voice Server URL (Optional)",
+                    placeholder: "Alternate Voice Address (Optional)",
                     text: $voice.config.fallbackVoiceURL,
                     isURL: true
                 )
-                SecureField("Voice Access Token (Optional)", text: $voice.config.voiceToken)
+                SecureField("Voice Access Key (Optional)", text: $voice.config.voiceToken)
                     .font(ScholarType.mono)
                     .foregroundStyle(ChambersEditorialTheme.inkPrimary)
                     .autocorrectionDisabled()
@@ -1755,7 +1757,7 @@ public struct CharlesProAppleRootView: View {
                             .fill(ChambersEditorialTheme.notesCanvasFill)
                             .overlay(
                                 RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                    .strokeBorder(ChambersEditorialTheme.notesCanvasBorder, lineWidth: 1)
+                                    .strokeBorder(ChambersEditorialTheme.notesCanvasBorder, lineWidth: 0.75)
                             )
                     )
 
@@ -1764,7 +1766,7 @@ public struct CharlesProAppleRootView: View {
                     in: 0.85...1.30,
                     step: 0.02
                 ) {
-                    Text(String(format: "Delivery Speed: %.2fx", voice.config.playbackRate))
+                    Text(String(format: "Speaking Pace: %.2fx", voice.config.playbackRate))
                         .font(ScholarType.caption)
                         .foregroundStyle(ChambersEditorialTheme.inkSecondary)
                 }
@@ -1774,9 +1776,9 @@ public struct CharlesProAppleRootView: View {
                         voice.saveConfig()
                     }
                     .font(ScholarType.subhead)
-                    .foregroundStyle(ChambersEditorialTheme.accent)
+                    .foregroundStyle(themeAccent)
 
-                    Button(voice.isTestingConnection ? "Testing..." : "Test Voice Server") {
+                    Button(voice.isTestingConnection ? "Checking..." : "Test Voice") {
                         Task { await voice.testVoiceConnection() }
                     }
                     .font(ScholarType.subhead)
@@ -1791,29 +1793,29 @@ public struct CharlesProAppleRootView: View {
                         .foregroundStyle(status.contains("Ready") ? ChambersEditorialTheme.verified : ChambersEditorialTheme.caution)
                 }
 
-                DisclosureGroup("Offline Device Voice (Apple Speech)") {
+                DisclosureGroup("Built-In Device Voice") {
                     EarlGreyVoiceSettingsSection(voiceService: voiceService)
                         .padding(.top, 6)
                 }
                 .font(ScholarType.caption)
                 .foregroundStyle(ChambersEditorialTheme.inkSecondary)
-                .tint(ChambersEditorialTheme.accent)
+                .tint(themeAccent)
             }
         }
 
         ScholarCard {
-            DisclosureGroup("Advanced · Legacy Session Import", isExpanded: $uiState.showAdvancedSettings) {
+            DisclosureGroup("Archived Sessions", isExpanded: $uiState.showAdvancedSettings) {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Import archived desktop study sessions or clear cached legacy briefs.")
+                    Text("Import previously saved study files or reopen archived cases.")
                         .font(ScholarType.caption)
                         .foregroundStyle(ChambersEditorialTheme.inkSecondary)
 
                     HStack(spacing: 12) {
-                        Button("Import Legacy Session") {
+                        Button("Import Session File") {
                             store.showJSONImporter = true
                         }
                         .font(ScholarType.caption)
-                        .foregroundStyle(ChambersEditorialTheme.accent)
+                        .foregroundStyle(themeAccent)
 
                         if !store.records.isEmpty {
                             Button("Archive All") {
@@ -1837,8 +1839,8 @@ public struct CharlesProAppleRootView: View {
                                         .foregroundStyle(ChambersEditorialTheme.inkPrimary)
                                         .lineLimit(1)
                                     Spacer()
-                                    Text(rec.verification.isPassed ? "VERIFIED" : "CHECK")
-                                        .font(ScholarType.monoBold)
+                                    Text(rec.verification.isPassed ? "Ready" : "Review")
+                                        .font(ScholarType.caption)
                                         .foregroundStyle(rec.verification.isPassed ? ChambersEditorialTheme.verified : ChambersEditorialTheme.caution)
                                 }
                                 .padding(.vertical, 4)
@@ -1851,7 +1853,7 @@ public struct CharlesProAppleRootView: View {
             }
             .font(ScholarType.subhead)
             .foregroundStyle(ChambersEditorialTheme.inkSecondary)
-            .tint(ChambersEditorialTheme.accent)
+            .tint(themeAccent)
         }
     }
 
