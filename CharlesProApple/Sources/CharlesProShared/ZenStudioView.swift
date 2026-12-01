@@ -147,19 +147,77 @@ public enum ZenBreathingStrategy: String, CaseIterable, Identifiable, Sendable {
 }
 
 public enum ZenFocusPreset: String, CaseIterable, Identifiable {
+    case microStart = "3m Micro-Start"
+    case socraticSprint = "15m Sprint"
     case pomodoro = "25m Focus"
     case deepBrief = "50m Deep Brief"
-    case socraticSprint = "15m Socratic Sprint"
     case resetBreak = "5m Reset"
 
     public var id: String { rawValue }
 
     public var seconds: Int {
         switch self {
+        case .microStart: return 3 * 60
+        case .socraticSprint: return 15 * 60
         case .pomodoro: return 25 * 60
         case .deepBrief: return 50 * 60
-        case .socraticSprint: return 15 * 60
         case .resetBreak: return 5 * 60
+        }
+    }
+}
+
+public struct ZenClosedLoopRecord: Identifiable, Codable, Equatable, Sendable {
+    public let id: UUID
+    public let closedAt: Date
+    public let stoppedAt: String
+    public let nextMicroStep: String
+    public let parkedThought: String
+    public let focusMinutes: Int
+    public let refocusCount: Int
+
+    public init(
+        id: UUID = UUID(),
+        closedAt: Date = Date(),
+        stoppedAt: String,
+        nextMicroStep: String,
+        parkedThought: String = "",
+        focusMinutes: Int,
+        refocusCount: Int = 0
+    ) {
+        self.id = id
+        self.closedAt = closedAt
+        self.stoppedAt = stoppedAt
+        self.nextMicroStep = nextMicroStep
+        self.parkedThought = parkedThought
+        self.focusMinutes = focusMinutes
+        self.refocusCount = refocusCount
+    }
+}
+
+public enum ZenLoopPersistence {
+    private static var fileURL: URL {
+        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        let dir = docs.appendingPathComponent("CharlesProSessions", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appendingPathComponent("ZenClosedLoops.json")
+    }
+
+    public static func loadLoops(from url: URL? = nil) -> [ZenClosedLoopRecord] {
+        let target = url ?? fileURL
+        guard let data = try? Data(contentsOf: target) else { return [] }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return (try? decoder.decode([ZenClosedLoopRecord].self, from: data)) ?? []
+    }
+
+    public static func saveLoops(_ loops: [ZenClosedLoopRecord], to url: URL? = nil) {
+        let target = url ?? fileURL
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted]
+        encoder.dateEncodingStrategy = .iso8601
+        if let data = try? encoder.encode(Array(loops.prefix(25))) {
+            try? data.write(to: target, options: .atomic)
         }
     }
 }
@@ -269,9 +327,24 @@ private final class ZenStudioTimerModel: ObservableObject {
     @Published var remainingSeconds: Int = ZenFocusPreset.pomodoro.seconds
     @Published var isRunning: Bool = false
     @Published var sessionIntention: String = ""
+    @Published var driftPlan: String = "Take 1 Physiological Sigh, then return to this step"
+    @Published var refocusCount: Int = 0
     @Published var completedSessions: Int = 0
+    @Published var showLoopClosureCard: Bool = false
+    @Published var stoppedAtDraft: String = ""
+    @Published var nextMicroStepDraft: String = ""
+    @Published var parkedThoughtDraft: String = ""
+    @Published var closedLoops: [ZenClosedLoopRecord] = []
 
     private var timerCancellable: AnyCancellable?
+
+    init() {
+        closedLoops = ZenLoopPersistence.loadLoops()
+    }
+
+    var latestNextStep: String? {
+        closedLoops.first(where: { !$0.nextMicroStep.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty })?.nextMicroStep
+    }
 
     var progress: Double {
         let total = max(1, preset.seconds)
@@ -303,6 +376,7 @@ private final class ZenStudioTimerModel: ObservableObject {
         if remainingSeconds <= 0 {
             remainingSeconds = preset.seconds
         }
+        showLoopClosureCard = false
         isRunning = true
         timerCancellable = Timer.publish(every: 1.0, on: .main, in: .common)
             .autoconnect()
@@ -313,6 +387,8 @@ private final class ZenStudioTimerModel: ObservableObject {
                 } else {
                     self.pause()
                     self.completedSessions += 1
+                    self.stoppedAtDraft = self.sessionIntention
+                    self.showLoopClosureCard = true
                 }
             }
     }
@@ -326,6 +402,37 @@ private final class ZenStudioTimerModel: ObservableObject {
     func reset() {
         pause()
         remainingSeconds = preset.seconds
+        refocusCount = 0
+    }
+
+    func recordGentleRefocus() {
+        refocusCount += 1
+    }
+
+    func saveLoopClosure() {
+        let stopped = stoppedAtDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        let nextStep = nextMicroStepDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        let parked = parkedThoughtDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !stopped.isEmpty || !nextStep.isEmpty || !parked.isEmpty else {
+            showLoopClosureCard = false
+            return
+        }
+        let elapsedMins = max(1, (preset.seconds - remainingSeconds) / 60)
+        let record = ZenClosedLoopRecord(
+            stoppedAt: stopped.isEmpty ? sessionIntention : stopped,
+            nextMicroStep: nextStep,
+            parkedThought: parked,
+            focusMinutes: elapsedMins,
+            refocusCount: refocusCount
+        )
+        closedLoops.insert(record, at: 0)
+        ZenLoopPersistence.saveLoops(closedLoops)
+        stoppedAtDraft = ""
+        nextMicroStepDraft = ""
+        parkedThoughtDraft = ""
+        sessionIntention = ""
+        refocusCount = 0
+        showLoopClosureCard = false
     }
 }
 
@@ -617,8 +724,16 @@ public struct ZenStudioView: View {
                     .frame(width: 220, height: 220)
                     .padding(.vertical, 6)
 
+                    if !timer.sessionIntention.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        Text("Anchor: \(timer.sessionIntention)")
+                            .font(ScholarType.subhead)
+                            .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                            .multilineTextAlignment(.center)
+                            .padding(.horizontal, 12)
+                    }
+
                     // Controls
-                    HStack(spacing: 14) {
+                    HStack(spacing: 12) {
                         Button {
                             timer.toggleStartPause()
                         } label: {
@@ -628,40 +743,144 @@ public struct ZenStudioView: View {
                             )
                             .font(ScholarType.bodyMedium)
                             .foregroundStyle(Color.white)
-                            .padding(.horizontal, 22)
+                            .padding(.horizontal, 20)
                             .padding(.vertical, 10)
                             .background(Capsule().fill(ChambersEditorialTheme.accent))
                         }
                         .buttonStyle(.plain)
 
+                        if timer.isRunning {
+                            Button {
+                                timer.recordGentleRefocus()
+                            } label: {
+                                Label("Refocus Gently", systemImage: "arrow.uturn.left")
+                                    .font(ScholarType.caption.weight(.semibold))
+                                    .foregroundStyle(ChambersEditorialTheme.verified)
+                                    .padding(.horizontal, 14)
+                                    .padding(.vertical, 10)
+                                    .background(Capsule().fill(ChambersEditorialTheme.paperSubtle))
+                            }
+                            .buttonStyle(.plain)
+                        } else {
+                            Button {
+                                timer.stoppedAtDraft = timer.sessionIntention
+                                timer.showLoopClosureCard = true
+                            } label: {
+                                Label("Close Loop", systemImage: "checkmark.circle")
+                                    .font(ScholarType.caption.weight(.semibold))
+                                    .foregroundStyle(ChambersEditorialTheme.verified)
+                                    .padding(.horizontal, 14)
+                                    .padding(.vertical, 10)
+                                    .background(Capsule().fill(ChambersEditorialTheme.paperSubtle))
+                            }
+                            .buttonStyle(.plain)
+                        }
+
                         Button {
                             timer.reset()
                         } label: {
-                            Label("Reset", systemImage: "arrow.counterclockwise")
+                            Image(systemName: "arrow.counterclockwise")
                                 .font(ScholarType.bodyMedium)
                                 .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 10)
-                                .background(Capsule().fill(ChambersEditorialTheme.paperSubtle))
+                                .padding(10)
+                                .background(Circle().fill(ChambersEditorialTheme.paperSubtle))
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel("Reset Timer")
                     }
 
-                    if timer.completedSessions > 0 {
-                        ScholarPill(
-                            text: "\(timer.completedSessions) session\(timer.completedSessions == 1 ? "" : "s") completed",
-                            tint: ChambersEditorialTheme.verified,
-                            monospaced: true
-                        )
+                    if timer.completedSessions > 0 || timer.refocusCount > 0 {
+                        HStack(spacing: 8) {
+                            if timer.completedSessions > 0 {
+                                ScholarPill(
+                                    text: "\(timer.completedSessions) block\(timer.completedSessions == 1 ? "" : "s") completed",
+                                    tint: ChambersEditorialTheme.verified,
+                                    monospaced: true
+                                )
+                            }
+                            if timer.refocusCount > 0 {
+                                ScholarPill(
+                                    text: "\(timer.refocusCount) gentle refocus",
+                                    tint: ChambersEditorialTheme.accent,
+                                    monospaced: true
+                                )
+                            }
+                        }
                     }
                 }
                 .frame(maxWidth: .infinity)
             }
 
+            if let carryOver = timer.latestNextStep, timer.sessionIntention.isEmpty {
+                ScholarCard(accentBorder: ChambersEditorialTheme.verified.opacity(0.5), padding: 14) {
+                    HStack(alignment: .center, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            ScholarEyebrow(text: "Next Micro-Step Ready")
+                            Text(carryOver)
+                                .font(ScholarType.subhead)
+                                .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                        }
+                        Spacer()
+                        Button("Load Step") {
+                            timer.sessionIntention = carryOver
+                            if timer.preset != .microStart {
+                                timer.selectPreset(.microStart)
+                            }
+                        }
+                        .font(ScholarType.caption.weight(.semibold))
+                        .foregroundStyle(ChambersEditorialTheme.verified)
+                    }
+                }
+            }
+
+            if timer.showLoopClosureCard {
+                ScholarCard(accentBorder: ChambersEditorialTheme.accent) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        ScholarEyebrow(text: "Close the Loop · Working-Memory Offload")
+                        Text("Write down where you stopped and the exact first 2-minute step for next time so nothing lingers in working memory.")
+                            .font(ScholarType.caption)
+                            .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+
+                        TextField("Where I stopped (e.g., Finished Facts on p. 3)", text: $timer.stoppedAtDraft)
+                            .font(ScholarType.body)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(ChambersEditorialTheme.notesCanvasFill))
+
+                        TextField("First micro-step for next session (e.g., Pin Rule quote on p. 4)", text: $timer.nextMicroStepDraft)
+                            .font(ScholarType.body)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(ChambersEditorialTheme.notesCanvasFill))
+
+                        TextField("Thought parking lot (unrelated to-do to release now, optional)", text: $timer.parkedThoughtDraft)
+                            .font(ScholarType.caption)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 8)
+                            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(ChambersEditorialTheme.notesCanvasFill))
+
+                        HStack {
+                            Button("Skip") { timer.showLoopClosureCard = false }
+                                .font(ScholarType.caption)
+                                .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                            Spacer()
+                            Button("Save & Close Loop") {
+                                timer.saveLoopClosure()
+                            }
+                            .font(ScholarType.caption.weight(.semibold))
+                            .foregroundStyle(Color.white)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 7)
+                            .background(Capsule().fill(ChambersEditorialTheme.verified))
+                        }
+                    }
+                }
+            }
+
             ScholarCard {
-                VStack(alignment: .leading, spacing: 8) {
-                    ScholarEyebrow(text: "Session Intention")
-                    TextField("One concrete goal for this block (e.g., Brief Palsgraf holding + 5 LR drills)...", text: $timer.sessionIntention, axis: .vertical)
+                VStack(alignment: .leading, spacing: 10) {
+                    ScholarEyebrow(text: "Start Without Friction · First Micro-Step")
+                    TextField("Smallest physical step (e.g., Open Palsgraf p. 1 and highlight 1 rule)", text: $timer.sessionIntention, axis: .vertical)
                         .font(ScholarType.body)
                         .foregroundStyle(ChambersEditorialTheme.inkPrimary)
                         .lineLimit(2...4)
@@ -675,9 +894,71 @@ public struct ZenStudioView: View {
                                         .strokeBorder(ChambersEditorialTheme.notesCanvasBorder, lineWidth: 1)
                                 )
                         )
+
+                    Text("If-Then Drift Plan: \(timer.driftPlan)")
+                        .font(ScholarType.caption)
+                        .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            driftPlanChip("1 Sigh + Return") { "Take 1 Physiological Sigh, then return to this step" }
+                            driftPlanChip("Name 2-Min Step") { "Shrink the task to one 2-minute action and restart" }
+                            driftPlanChip("Park & Refocus") { "Jot the distraction down later and return to the page" }
+                        }
+                    }
+                }
+            }
+
+            if !timer.closedLoops.isEmpty {
+                ScholarCard(padding: 14) {
+                    DisclosureGroup("Recent Closed Loops (\(timer.closedLoops.count))") {
+                        VStack(alignment: .leading, spacing: 8) {
+                            ForEach(timer.closedLoops.prefix(5)) { loop in
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(loop.stoppedAt.isEmpty ? "Completed focus block" : loop.stoppedAt)
+                                        .font(ScholarType.subhead)
+                                        .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                                    if !loop.nextMicroStep.isEmpty {
+                                        Text("Next: \(loop.nextMicroStep)")
+                                            .font(ScholarType.caption)
+                                            .foregroundStyle(ChambersEditorialTheme.verified)
+                                    }
+                                    if !loop.parkedThought.isEmpty {
+                                        Text("Parked: \(loop.parkedThought)")
+                                            .font(ScholarType.caption)
+                                            .foregroundStyle(ChambersEditorialTheme.inkTertiary)
+                                    }
+                                }
+                                .padding(.vertical, 4)
+                            }
+                        }
+                        .padding(.top, 6)
+                    }
+                    .font(ScholarType.caption.weight(.semibold))
+                    .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                    .tint(ChambersEditorialTheme.accent)
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private func driftPlanChip(_ label: String, plan: @escaping () -> String) -> some View {
+        Button {
+            timer.driftPlan = plan()
+        } label: {
+            Text(label)
+                .font(ScholarType.caption)
+                .foregroundStyle(ChambersEditorialTheme.accent)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(
+                    Capsule()
+                        .fill(ChambersEditorialTheme.notesCanvasFill)
+                        .overlay(Capsule().strokeBorder(ChambersEditorialTheme.accent.opacity(0.4), lineWidth: 1))
+                )
+        }
+        .buttonStyle(.plain)
     }
 }
 #endif

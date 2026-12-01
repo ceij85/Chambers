@@ -212,6 +212,47 @@ public enum PDFChunkExtractor {
         #endif
     }
 
+    /// Extracts a section-balanced subset of chunks (opening pages, evenly sampled majority reasoning,
+    /// and any detected dissent/concurrence passages) so smaller local/remote models stay fast and within context.
+    public static func extractBalancedChunks(
+        from pdfURL: URL,
+        maxCharactersPerChunk: Int = 850,
+        maxTotalChunks: Int = 16
+    ) -> [PDFPageChunk] {
+        let all = extractChunks(from: pdfURL, maxCharactersPerChunk: maxCharactersPerChunk, maxTotalChunks: 80)
+        return balanceChunks(all, maxTotalChunks: maxTotalChunks)
+    }
+
+    public static func balanceChunks(_ all: [PDFPageChunk], maxTotalChunks: Int = 16) -> [PDFPageChunk] {
+        guard all.count > maxTotalChunks, maxTotalChunks > 0 else { return all }
+        var selectedIndices = Set<Int>()
+        // 1. Always keep opening chunks (caption, facts, posture)
+        for i in 0..<min(4, all.count) {
+            selectedIndices.insert(i)
+        }
+        // 2. Reserve slots for dissents / concurrences so opposing views aren't truncated
+        let specialIndices = all.indices.filter {
+            all[$0].sectionHint == .dissent || all[$0].sectionHint == .concurrence
+        }
+        for idx in specialIndices.prefix(4) {
+            selectedIndices.insert(idx)
+        }
+        // 3. Evenly sample remaining slots across the rest of the opinion
+        let remainingBudget = max(0, maxTotalChunks - selectedIndices.count)
+        if remainingBudget > 0 {
+            let candidates = all.indices.filter { !selectedIndices.contains($0) }
+            if candidates.count <= remainingBudget {
+                candidates.forEach { selectedIndices.insert($0) }
+            } else {
+                for step in 0..<remainingBudget {
+                    let pos = (step * candidates.count) / remainingBudget
+                    selectedIndices.insert(candidates[pos])
+                }
+            }
+        }
+        return selectedIndices.sorted().map { all[$0] }
+    }
+
     /// Pure-Swift page-text chunker (testable without UIKit/PDFKit).
     public static func extractChunks(
         fromPages pages: [(pageIndex: Int, text: String)],

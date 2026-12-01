@@ -27,6 +27,13 @@ private final class ChambersRootUIState: ObservableObject {
     @Published var showAdvancedSettings: Bool = false
     @Published var splitVisibility: NavigationSplitViewVisibility = .all
     @Published var showImageImporter: Bool = false
+    @Published var showCalendarSheet: Bool = false
+    @Published var deadlineTitle: String = ""
+    @Published var deadlineCategory: ChambersDeadlineCategory = .assignment
+    @Published var deadlineDate: Date = Calendar.current.date(byAdding: .day, value: 1, to: Date()) ?? Date()
+    @Published var deadlineLocation: String = ""
+    @Published var deadlineNotes: String = ""
+    @Published var deadlineReminderMinutes: Int = 60
     @Published var caseLawQuery: String = ""
     @Published var caseLawTab: PublicCaseLawTab = .directLookup
     #if canImport(PhotosUI)
@@ -39,6 +46,7 @@ public struct CharlesProAppleRootView: View {
     @ObservedObject var voice: SterlingVoiceClient
     @StateObject private var uiState = ChambersRootUIState()
     @StateObject private var voiceService = EarlGreyVoiceService()
+    @StateObject private var calendarService = ChambersCalendarService()
     #if canImport(WebKit)
     @StateObject private var browserModel = PublicLegalBrowserModel()
     #endif
@@ -116,6 +124,9 @@ public struct CharlesProAppleRootView: View {
         #endif
         .sheet(isPresented: $store.showCaseLawSearchSheet) {
             publicCaseLawSheet
+        }
+        .sheet(isPresented: $uiState.showCalendarSheet) {
+            calendarDeadlinesSheet
         }
         .sheet(
             isPresented: Binding(
@@ -208,7 +219,7 @@ public struct CharlesProAppleRootView: View {
                     case .ask:
                         askSterlingContent
                     case .lsat:
-                        LSATStudyLabView()
+                        LSATStudyLabView(store: store)
                     case .zen:
                         ZenStudioView()
                     case .desk:
@@ -395,41 +406,25 @@ public struct CharlesProAppleRootView: View {
                 }
 
                 ScholarCard(padding: 14) {
-                    HStack(spacing: 12) {
-                        Button {
-                            store.showPDFImporter = true
-                        } label: {
-                            Label("New Opinion PDF", systemImage: "doc.badge.plus")
-                                .font(ScholarType.bodyMedium)
-                                .foregroundStyle(Color.white)
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 9)
-                                .background(Capsule().fill(ChambersEditorialTheme.accent))
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 10) {
+                            newOpinionPDFButton
+                            pullPublicCaseButton
+                            calendarButton
+                            Spacer()
+                            settingsGearButton
                         }
-                        .buttonStyle(.plain)
-
-                        Button {
-                            store.showCaseLawSearchSheet = true
-                        } label: {
-                            Label("Pull Public Case", systemImage: "building.columns")
-                                .font(ScholarType.bodyMedium)
-                                .foregroundStyle(ChambersEditorialTheme.accent)
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 9)
-                                .background(Capsule().strokeBorder(ChambersEditorialTheme.accent.opacity(0.6), lineWidth: 1))
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack(spacing: 10) {
+                                newOpinionPDFButton
+                                pullPublicCaseButton
+                            }
+                            HStack(spacing: 12) {
+                                calendarButton
+                                Spacer()
+                                settingsGearButton
+                            }
                         }
-                        .buttonStyle(.plain)
-
-                        Spacer()
-
-                        Button {
-                            store.selectedTab = .desk
-                        } label: {
-                            Label("Settings & Servers", systemImage: "gearshape")
-                                .font(ScholarType.subhead)
-                                .foregroundStyle(ChambersEditorialTheme.inkSecondary)
-                        }
-                        .buttonStyle(.plain)
                     }
                 }
             }
@@ -437,6 +432,68 @@ public struct CharlesProAppleRootView: View {
             .padding(24)
             .frame(maxWidth: .infinity, alignment: .center)
         }
+    }
+
+    private var newOpinionPDFButton: some View {
+        Button {
+            store.showPDFImporter = true
+        } label: {
+            Label("New Opinion PDF", systemImage: "doc.badge.plus")
+                .font(ScholarType.bodyMedium)
+                .foregroundStyle(Color.white)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
+                .background(Capsule().fill(ChambersEditorialTheme.accent))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var pullPublicCaseButton: some View {
+        Button {
+            store.showCaseLawSearchSheet = true
+        } label: {
+            Label("Pull Public Case", systemImage: "building.columns")
+                .font(ScholarType.bodyMedium)
+                .foregroundStyle(ChambersEditorialTheme.accent)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
+                .background(Capsule().strokeBorder(ChambersEditorialTheme.accent.opacity(0.6), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var calendarButton: some View {
+        Button {
+            calendarService.refreshAuthorizationState()
+            uiState.showCalendarSheet = true
+        } label: {
+            Label("Calendar", systemImage: "calendar.badge.plus")
+                .font(ScholarType.subhead)
+                .foregroundStyle(ChambersEditorialTheme.verified)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+                .background(Capsule().fill(ChambersEditorialTheme.paperSubtle))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var settingsGearButton: some View {
+        Button {
+            store.selectedTab = .desk
+        } label: {
+            Label("Settings", systemImage: "gearshape")
+                .font(ScholarType.subhead)
+                .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+        }
+        .buttonStyle(.plain)
     }
 
     private func welcomeBranchCard(
@@ -581,7 +638,7 @@ public struct CharlesProAppleRootView: View {
         NavigationStack {
             ZStack {
                 ScholarBackdrop(style: store.backdropStyle)
-                LSATStudyLabView()
+                LSATStudyLabView(store: store)
             }
             .navigationTitle("LSAT Study Lab")
         }
@@ -1017,13 +1074,20 @@ public struct CharlesProAppleRootView: View {
                             .buttonStyle(.plain)
                         }
 
-                        HStack {
-                            ScholarEyebrow(text: "Grounding Context")
-                            Spacer()
-                            ScholarPill(
-                                text: store.resolvedAskContextLabel,
-                                tint: ChambersEditorialTheme.accent
-                            )
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack(spacing: 8) {
+                                ScholarEyebrow(text: "Grounding Context")
+                                    .fixedSize(horizontal: true, vertical: false)
+                                Spacer(minLength: 6)
+                                Text(store.resolvedAskContextLabel)
+                                    .font(ScholarType.caption.weight(.semibold))
+                                    .foregroundStyle(ChambersEditorialTheme.accent)
+                                    .lineLimit(1)
+                                    .truncationMode(.tail)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 4)
+                                    .background(Capsule().fill(ChambersEditorialTheme.accent.opacity(0.16)))
+                            }
                         }
 
                         Toggle(isOn: $store.includeActiveCaseContext) {
@@ -1034,32 +1098,64 @@ public struct CharlesProAppleRootView: View {
                         .tint(ChambersEditorialTheme.accent)
 
                         if store.includeActiveCaseContext {
-                            HStack {
+                            VStack(alignment: .leading, spacing: 6) {
                                 Text("Source")
                                     .font(ScholarType.caption)
                                     .foregroundStyle(ChambersEditorialTheme.inkSecondary)
-                                Spacer()
-                                Picker("Grounding Source", selection: $store.askContextTarget) {
-                                    Text("Active Case Desk (\(activeDeskDisplayTitle))")
-                                        .tag(AskSterlingContextTarget.activeCaseDesk)
+
+                                Menu {
+                                    Button {
+                                        store.askContextTarget = .activeCaseDesk
+                                    } label: {
+                                        Text("Active Case Desk (\(activeDeskDisplayTitle))")
+                                    }
                                     ForEach(store.guidedBriefs) { brief in
-                                        Text(
-                                            brief.sterlingBreakdown != nil
-                                                ? "\(brief.document.title) (Saved Analysis)"
-                                                : brief.document.title
-                                        )
-                                        .tag(AskSterlingContextTarget.guidedBrief(brief.id))
+                                        Button {
+                                            store.askContextTarget = .guidedBrief(brief.id)
+                                        } label: {
+                                            Text(
+                                                brief.sterlingBreakdown != nil
+                                                    ? "\(brief.document.title) (Saved Analysis)"
+                                                    : brief.document.title
+                                            )
+                                        }
                                     }
                                     ForEach(store.records) { rec in
-                                        Text("\(rec.sourceTitle) (Archived)")
-                                            .tag(AskSterlingContextTarget.legacyRecord(rec.recordId))
+                                        Button {
+                                            store.askContextTarget = .legacyRecord(rec.recordId)
+                                        } label: {
+                                            Text("\(rec.sourceTitle) (Archived)")
+                                        }
                                     }
-                                    Text("General Legal Study (No Case)")
-                                        .tag(AskSterlingContextTarget.none)
+                                    Button {
+                                        store.askContextTarget = .none
+                                    } label: {
+                                        Text("General Legal Study (No Case)")
+                                    }
+                                } label: {
+                                    HStack(spacing: 8) {
+                                        Text(store.resolvedAskContextLabel)
+                                            .font(ScholarType.subhead)
+                                            .foregroundStyle(ChambersEditorialTheme.accent)
+                                            .lineLimit(1)
+                                            .truncationMode(.tail)
+                                        Spacer()
+                                        Image(systemName: "chevron.up.chevron.down")
+                                            .font(.caption.weight(.semibold))
+                                            .foregroundStyle(ChambersEditorialTheme.accent)
+                                    }
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 9)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                            .fill(ChambersEditorialTheme.notesCanvasFill)
+                                            .overlay(
+                                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                                    .strokeBorder(ChambersEditorialTheme.notesCanvasBorder, lineWidth: 1)
+                                            )
+                                    )
                                 }
-                                .pickerStyle(.menu)
-                                .labelsHidden()
-                                .tint(ChambersEditorialTheme.accent)
                             }
 
                             Text("Earl Grey reuses your active Case Desk brief, saved analysis, and pinned quotes—no need to re-parse the full PDF.")
@@ -1469,9 +1565,9 @@ public struct CharlesProAppleRootView: View {
 
         ScholarCard {
             VStack(alignment: .leading, spacing: 10) {
-                ScholarEyebrow(text: "AI Inference Backend (Earl Grey)")
+                ScholarEyebrow(text: "AI Assistant Server (Earl Grey)")
                 Picker(
-                    "Inference Backend",
+                    "AI Server",
                     selection: Binding(
                         get: { store.config.selectedBackend },
                         set: { newBackend in
@@ -1489,19 +1585,19 @@ public struct CharlesProAppleRootView: View {
 
                 if store.config.selectedBackend == .omen {
                     styledHostField(
-                        placeholder: "HP OMEN HTTPS Host (Tailscale)",
+                        placeholder: "Primary Server URL (HTTPS)",
                         text: $store.config.omenURL,
                         isURL: true
                     )
                 } else {
                     styledHostField(
-                        placeholder: "Custom Private HTTPS Host",
+                        placeholder: "Secondary Server URL (HTTPS)",
                         text: $store.config.primaryURL,
                         isURL: true
                     )
                 }
 
-                SecureField("Access Token (Open WebUI API key or bearer token)", text: $store.config.bearerToken)
+                SecureField("Access Token (API key or bearer token)", text: $store.config.bearerToken)
                     .font(ScholarType.mono)
                     .foregroundStyle(ChambersEditorialTheme.inkPrimary)
                     .autocorrectionDisabled()
@@ -1545,18 +1641,18 @@ public struct CharlesProAppleRootView: View {
 
         ScholarCard {
             VStack(alignment: .leading, spacing: 10) {
-                ScholarEyebrow(text: "Earl Grey's Voice (British Baritone)")
+                ScholarEyebrow(text: "Earl Grey's Voice")
                 styledHostField(
-                    placeholder: "Primary Voice URL (…/parallm-voice)",
+                    placeholder: "Primary Voice Server URL (Optional)",
                     text: $voice.config.primaryVoiceURL,
                     isURL: true
                 )
                 styledHostField(
-                    placeholder: "OMEN Voice URL (…/parallm-voice)",
+                    placeholder: "Backup Voice Server URL (Optional)",
                     text: $voice.config.fallbackVoiceURL,
                     isURL: true
                 )
-                SecureField("Voice Bridge Token", text: $voice.config.voiceToken)
+                SecureField("Voice Access Token (Optional)", text: $voice.config.voiceToken)
                     .font(ScholarType.mono)
                     .foregroundStyle(ChambersEditorialTheme.inkPrimary)
                     .autocorrectionDisabled()
@@ -1591,7 +1687,7 @@ public struct CharlesProAppleRootView: View {
                     .font(ScholarType.subhead)
                     .foregroundStyle(ChambersEditorialTheme.accent)
 
-                    Button(voice.isTestingConnection ? "Verifying..." : "Verify Voice Bridge") {
+                    Button(voice.isTestingConnection ? "Testing..." : "Test Voice Server") {
                         Task { await voice.testVoiceConnection() }
                     }
                     .font(ScholarType.subhead)
@@ -1713,36 +1809,27 @@ public struct CharlesProAppleRootView: View {
                         .foregroundStyle(ChambersEditorialTheme.inkSecondary)
                         .lineSpacing(3)
 
-                    HStack(spacing: 12) {
-                        Button {
-                            store.showPDFImporter = true
-                        } label: {
-                            Label("New Opinion PDF", systemImage: "doc.badge.plus")
-                                .font(ScholarType.bodyMedium)
-                                .foregroundStyle(Color.white)
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 9)
-                                .background(Capsule().fill(ChambersEditorialTheme.accent))
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 12) {
+                            newOpinionPDFButton
+                            pullPublicCaseButton
+                            Button("Ask Earl Grey") {
+                                store.selectedTab = .ask
+                            }
+                            .font(ScholarType.bodyMedium)
+                            .foregroundStyle(ChambersEditorialTheme.inkSecondary)
                         }
-                        .buttonStyle(.plain)
-
-                        Button {
-                            store.showCaseLawSearchSheet = true
-                        } label: {
-                            Label("Pull Public Case", systemImage: "building.columns")
-                                .font(ScholarType.bodyMedium)
-                                .foregroundStyle(ChambersEditorialTheme.accent)
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 9)
-                                .background(Capsule().strokeBorder(ChambersEditorialTheme.accent.opacity(0.6), lineWidth: 1))
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack(spacing: 10) {
+                                newOpinionPDFButton
+                                pullPublicCaseButton
+                            }
+                            Button("Ask Earl Grey") {
+                                store.selectedTab = .ask
+                            }
+                            .font(ScholarType.bodyMedium)
+                            .foregroundStyle(ChambersEditorialTheme.inkSecondary)
                         }
-                        .buttonStyle(.plain)
-
-                        Button("Ask Earl Grey") {
-                            store.selectedTab = .ask
-                        }
-                        .font(ScholarType.bodyMedium)
-                        .foregroundStyle(ChambersEditorialTheme.inkSecondary)
                     }
                     .padding(.top, 4)
                 }
@@ -2012,6 +2099,135 @@ public struct CharlesProAppleRootView: View {
         }
         #if os(macOS)
         .frame(minWidth: 520, minHeight: 480)
+        #endif
+    }
+
+    // MARK: - Native Apple Calendar & Legal Deadlines Sheet
+
+    private var calendarDeadlinesSheet: some View {
+        NavigationStack {
+            ZStack {
+                ScholarBackdrop(style: store.backdropStyle)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 14) {
+                        ScholarCard(padding: 14) {
+                            VStack(alignment: .leading, spacing: 10) {
+                                ScholarEyebrow(text: "Add to Apple Calendar")
+                                Text("Save LSAT/Bar exam dates, class assignments, or hearings directly into Apple Calendar so you get one unified reminder without duplicate notifications.")
+                                    .font(ScholarType.caption)
+                                    .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+
+                                Picker("Category", selection: $uiState.deadlineCategory) {
+                                    ForEach(ChambersDeadlineCategory.allCases) { cat in
+                                        Text(cat.rawValue).tag(cat)
+                                    }
+                                }
+                                .pickerStyle(.menu)
+                                .tint(ChambersEditorialTheme.accent)
+
+                                TextField("Title (e.g., LSAT Exam, Torts Brief Due, Oral Argument)", text: $uiState.deadlineTitle)
+                                    .font(ScholarType.body)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 9)
+                                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(ChambersEditorialTheme.notesCanvasFill))
+
+                                DatePicker("Date & Time", selection: $uiState.deadlineDate)
+                                    .font(ScholarType.subhead)
+                                    .tint(ChambersEditorialTheme.accent)
+
+                                TextField("Location / Room (optional)", text: $uiState.deadlineLocation)
+                                    .font(ScholarType.caption)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 8)
+                                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(ChambersEditorialTheme.notesCanvasFill))
+
+                                TextField("Notes (optional)", text: $uiState.deadlineNotes, axis: .vertical)
+                                    .font(ScholarType.caption)
+                                    .lineLimit(2...4)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 8)
+                                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(ChambersEditorialTheme.notesCanvasFill))
+
+                                Picker("Alert", selection: $uiState.deadlineReminderMinutes) {
+                                    Text("No Alert").tag(0)
+                                    Text("30 min before").tag(30)
+                                    Text("1 hour before").tag(60)
+                                    Text("1 day before").tag(1440)
+                                }
+                                .pickerStyle(.menu)
+                                .tint(ChambersEditorialTheme.inkSecondary)
+
+                                Button {
+                                    Task {
+                                        let reminder = uiState.deadlineReminderMinutes > 0 ? uiState.deadlineReminderMinutes : nil
+                                        let saved = await calendarService.saveDeadlineToAppleCalendar(
+                                            title: uiState.deadlineTitle,
+                                            category: uiState.deadlineCategory,
+                                            startDate: uiState.deadlineDate,
+                                            location: uiState.deadlineLocation,
+                                            notes: uiState.deadlineNotes,
+                                            reminderMinutesBefore: reminder
+                                        )
+                                        if saved {
+                                            uiState.deadlineTitle = ""
+                                            uiState.deadlineLocation = ""
+                                            uiState.deadlineNotes = ""
+                                        }
+                                    }
+                                } label: {
+                                    Label("Save to Apple Calendar", systemImage: "calendar.badge.plus")
+                                        .font(ScholarType.bodyMedium)
+                                        .foregroundStyle(Color.white)
+                                        .frame(maxWidth: .infinity)
+                                        .padding(.vertical, 10)
+                                        .background(Capsule().fill(ChambersEditorialTheme.accent))
+                                }
+                                .buttonStyle(.plain)
+
+                                if let status = calendarService.statusMessage {
+                                    Text(status)
+                                        .font(ScholarType.caption)
+                                        .foregroundStyle(ChambersEditorialTheme.verified)
+                                }
+                                if let err = calendarService.errorMessage {
+                                    Text(err)
+                                        .font(ScholarType.caption)
+                                        .foregroundStyle(ChambersEditorialTheme.caution)
+                                }
+                            }
+                        }
+
+                        if !calendarService.upcomingEvents.isEmpty {
+                            ScholarCard(padding: 14) {
+                                VStack(alignment: .leading, spacing: 8) {
+                                    ScholarEyebrow(text: "Upcoming in Apple Calendar")
+                                    ForEach(calendarService.upcomingEvents) { ev in
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(ev.title)
+                                                .font(ScholarType.subhead)
+                                                .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                                            Text(ev.startDate.formatted(date: .abbreviated, time: .shortened))
+                                                .font(ScholarType.caption)
+                                                .foregroundStyle(ChambersEditorialTheme.accent)
+                                        }
+                                        .padding(.vertical, 3)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    .padding(16)
+                }
+            }
+            .navigationTitle("Calendar & Deadlines")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Done") { uiState.showCalendarSheet = false }
+                }
+            }
+        }
+        #if os(macOS)
+        .frame(minWidth: 520, minHeight: 520)
         #endif
     }
 

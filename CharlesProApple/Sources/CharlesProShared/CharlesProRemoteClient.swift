@@ -551,7 +551,7 @@ public final class CharlesProMobileStore: ObservableObject {
         }
 
         let pdfURL = guidedBriefStore.pdfURL(for: brief)
-        let chunks = PDFChunkExtractor.extractChunks(from: pdfURL)
+        let chunks = PDFChunkExtractor.extractBalancedChunks(from: pdfURL, maxTotalChunks: 16)
         guard !chunks.isEmpty else {
             sterlingBreakdownError = "No selectable text found in this PDF. Brief manually or run OCR before asking Earl Grey."
             sterlingBreakdownStatus = "No selectable text."
@@ -560,7 +560,7 @@ public final class CharlesProMobileStore: ObservableObject {
 
         isBreakingDownOpinion = true
         sterlingBreakdownError = nil
-        sterlingBreakdownStatus = "Earl Grey is reading \(chunks.count) page-indexed chunks via \(target.label)..."
+        sterlingBreakdownStatus = "Earl Grey is reading \(chunks.count) key sections via \(target.label)..."
 
         let prompt = SterlingChunkVerifier.buildPrompt(
             caseTitle: brief.document.title,
@@ -574,7 +574,8 @@ public final class CharlesProMobileStore: ObservableObject {
                 token: config.bearerToken,
                 systemPrompt: prompt.system,
                 userPrompt: prompt.user,
-                maxTokens: 2200
+                maxTokens: 2200,
+                timeoutInterval: 180
             )
             let verified = SterlingChunkVerifier.verify(
                 rawResponse: raw,
@@ -1361,6 +1362,17 @@ public final class CharlesProMobileStore: ObservableObject {
             if !brief.teachExplanation.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 contextParts.append("STUDENT OWN-WORDS SYNTHESIS:\n\(brief.teachExplanation)")
             }
+            if contextParts.isEmpty {
+                let excerpts = PDFChunkExtractor.extractBalancedChunks(
+                    from: guidedBriefStore.pdfURL(for: brief),
+                    maxCharactersPerChunk: 700,
+                    maxTotalChunks: 5
+                )
+                if !excerpts.isEmpty {
+                    let excerptLines = excerpts.map { "[p. \($0.pageNumber) · \($0.sectionHint.rawValue)]\n\($0.text)" }
+                    contextParts.append("OPINION EXCERPTS:\n" + excerptLines.joined(separator: "\n\n"))
+                }
+            }
             if !contextParts.isEmpty {
                 systemPrompt += "\n\nACTIVE CASE DESK CONTEXT (\(brief.document.title)):\n" + contextParts.joined(separator: "\n\n")
             } else {
@@ -1512,6 +1524,37 @@ public final class CharlesProMobileStore: ObservableObject {
         )
     }
 
+    public func requestEarlGreyCompletion(
+        systemPrompt: String,
+        userPrompt: String,
+        maxTokens: Int = 1400,
+        timeoutInterval: TimeInterval = 120
+    ) async throws -> String {
+        guard workspacePolicy != .strictNoAI else {
+            throw NSError(
+                domain: "CharlesPro",
+                code: 403,
+                userInfo: [NSLocalizedDescriptionKey: CoursePolicyGate.evaluate(action: .directAsk, activeRecordPolicyRaw: nil, workspacePolicy: workspacePolicy, isCaseAssociated: false, contextLabel: nil).blockedMessage ?? "Blocked by Strict No AI policy."]
+            )
+        }
+        guard let target = config.activeInferenceTarget else {
+            throw NSError(
+                domain: "CharlesPro",
+                code: -1,
+                userInfo: [NSLocalizedDescriptionKey: "Configure your AI Server URL in Settings first."]
+            )
+        }
+        return try await queryChatCompletions(
+            baseURLString: target.url,
+            model: target.model,
+            token: config.bearerToken,
+            systemPrompt: systemPrompt,
+            userPrompt: userPrompt,
+            maxTokens: maxTokens,
+            timeoutInterval: timeoutInterval
+        )
+    }
+
     private func queryChatCompletions(
         baseURLString: String,
         model: String,
@@ -1520,7 +1563,8 @@ public final class CharlesProMobileStore: ObservableObject {
         historyMessages: [DirectDeskMessage] = [],
         userPrompt: String,
         userImageData: Data? = nil,
-        maxTokens: Int = 1200
+        maxTokens: Int = 1200,
+        timeoutInterval: TimeInterval = 90
     ) async throws -> String {
         let resolved = try await resolveInferenceBackend(
             baseURLString: baseURLString,
@@ -1537,7 +1581,7 @@ public final class CharlesProMobileStore: ObservableObject {
             userPrompt: userPrompt,
             userImageData: userImageData,
             maxTokens: maxTokens,
-            timeoutInterval: 90
+            timeoutInterval: timeoutInterval
         )
     }
 

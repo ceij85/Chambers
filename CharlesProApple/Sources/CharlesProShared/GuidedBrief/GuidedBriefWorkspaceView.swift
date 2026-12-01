@@ -504,8 +504,8 @@ public struct GuidedBriefWorkspaceView: View {
                         isLockedByPolicy
                             ? "Locked under Strict No AI — offline briefing & PDF quoting remain active."
                             : (isSterlingAvailable
-                                ? "Break down this opinion on the fly from page-indexed chunks."
-                                : "Connect HP OMEN in Settings to run Earl Grey on this PDF.")
+                                ? "Break down this opinion on the fly from page-indexed sections."
+                                : "Connect your AI server in Settings to run Earl Grey on this PDF.")
                     )
                     .font(ChambersEditorialTheme.captionFont)
                     .foregroundStyle(isLockedByPolicy ? ChambersEditorialTheme.caution : ChambersEditorialTheme.inkSecondary)
@@ -1133,7 +1133,7 @@ public struct GuidedBriefWorkspaceView: View {
                                     ? "Paused under Strict No AI — offline reasoning checks below remain active."
                                     : (isSterlingAvailable
                                         ? "Earl Grey uses your current brief and analysis to cross-examine your logic—no need to re-read the PDF."
-                                        : "Connect HP OMEN in Settings to run live Socratic cross-examination.")
+                                        : "Connect your AI server in Settings to run live Socratic cross-examination.")
                             )
                             .font(ChambersEditorialTheme.captionFont)
                             .foregroundStyle(isLockedByPolicy ? ChambersEditorialTheme.caution : ChambersEditorialTheme.inkSecondary)

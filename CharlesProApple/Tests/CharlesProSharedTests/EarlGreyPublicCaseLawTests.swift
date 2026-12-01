@@ -318,4 +318,61 @@ struct EarlGreyPublicCaseLawTests {
         let reloaded = CharlesProMobileStore(requestLoader: loader, sessionsDirectory: tempDir, initialWorkspacePolicy: .studyOnly)
         #expect(reloaded.savedScheduleCourses.first?.courseName == "Legal Writing")
     }
+
+    @Test("Balanced chunk selection preserves opening pages and dissent within compact 16-chunk budget")
+    func balancedChunkSelectionPreservesDissent() {
+        var chunks: [PDFPageChunk] = []
+        for i in 1...30 {
+            let hint: PDFChunkSectionHint = (i == 28 || i == 29) ? .dissent : .majority
+            chunks.append(PDFPageChunk(chunkId: "P\(i)-C1", pageNumber: i, pageIndex: i - 1, sectionHint: hint, text: "Paragraph \(i)"))
+        }
+        let balanced = PDFChunkExtractor.balanceChunks(chunks, maxTotalChunks: 16)
+        #expect(balanced.count == 16)
+        #expect(balanced.contains { $0.pageNumber == 1 })
+        #expect(balanced.contains { $0.sectionHint == .dissent })
+    }
+
+    @Test("LSAT generator parser validates 5-choice questions and Zen closed-loop persistence round-trips")
+    func lsatGeneratorAndZenLoopPersistence() throws {
+        let rawLSAT = """
+        ```json
+        {
+          "type": "Flaw",
+          "difficulty": "Challenge",
+          "stimulus": "Every senator who voted for the bill is a lawyer. Pat is a lawyer. Therefore, Pat voted for the bill.",
+          "stem": "The reasoning in the argument is most vulnerable to criticism because it:",
+          "choices": [
+            "Treats a necessary condition as sufficient",
+            "Relies on an unrepresentative sample",
+            "Appeals to an unqualified authority",
+            "Confuses correlation with causation",
+            "Equivocates on a key legal term"
+          ],
+          "answer_index": 0,
+          "explanations": ["Correct: reversing conditional logic.", "Incorrect.", "Incorrect.", "Incorrect.", "Incorrect."]
+        }
+        ```
+        """
+        let parsed = LSATBankLoader.parseGeneratedQuestion(from: rawLSAT, fallbackType: "Flaw", fallbackDifficulty: "Challenge")
+        let q = try #require(parsed)
+        #expect(q.choices.count == 5)
+        #expect(q.answerIndex == 0)
+        #expect(q.type == "Flaw")
+
+        let tempFile = FileManager.default.temporaryDirectory.appendingPathComponent("ZenLoopTest-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: tempFile) }
+
+        let loop = ZenClosedLoopRecord(
+            stoppedAt: "Finished Cardozo majority on p. 4",
+            nextMicroStep: "Read Andrews dissent p. 5 and pin 1 quote",
+            parkedThought: "Email registrar about transcript",
+            focusMinutes: 25,
+            refocusCount: 1
+        )
+        ZenLoopPersistence.saveLoops([loop], to: tempFile)
+        let loaded = ZenLoopPersistence.loadLoops(from: tempFile)
+        #expect(loaded.count == 1)
+        #expect(loaded.first?.nextMicroStep == "Read Andrews dissent p. 5 and pin 1 quote")
+        #expect(InferenceHostBackend.omen.label == "Primary AI Server")
+    }
 }

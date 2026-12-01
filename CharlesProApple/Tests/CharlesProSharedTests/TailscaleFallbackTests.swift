@@ -143,8 +143,8 @@ struct TailscaleFallbackTests {
         await store.sendDirectAsk("What does Rule 37(e) require?")
         let assistantReply = store.directMessages.last(where: { !$0.isUser })
         #expect(assistantReply?.text == "Rule 37(e) requires reasonable steps to preserve ESI.")
-        #expect(assistantReply?.engineLabel == "Earl Grey (HP OMEN)")
-        #expect(store.statusMessage == "Responded via Earl Grey (HP OMEN).")
+        #expect(assistantReply?.engineLabel == "Earl Grey")
+        #expect(store.statusMessage == "Responded via Earl Grey.")
         #expect(store.errorMessage == nil)
         #expect(recorder.urls.allSatisfy { $0.host == "omen.local" })
     }
@@ -174,7 +174,7 @@ struct TailscaleFallbackTests {
 
         await store.sendDirectAsk("Test when OMEN is stopped")
         #expect(recorder.urls.allSatisfy { $0.host == "omen.local" })
-        #expect(store.errorMessage?.contains("Earl Grey (HP OMEN) unavailable") == true)
+        #expect(store.errorMessage?.contains("Earl Grey unavailable") == true)
         #expect(store.errorMessage?.contains("HTTP 503") == true)
         #expect(store.errorMessage?.contains("offline") == true)
     }
@@ -258,7 +258,7 @@ struct TailscaleFallbackTests {
         )
 
         await store.testConnection()
-        #expect(store.connectionStatus == "Earl Grey (HP OMEN): Live generation verified (charles---law-assistant)")
+        #expect(store.connectionStatus == "Earl Grey: Live generation verified (charles---law-assistant)")
         #expect(recorder.urls.contains { $0.path == "/v1/models" })
         #expect(recorder.urls.contains { $0.path == "/api/models" })
         #expect(recorder.urls.contains { $0.path == "/api/chat/completions" })

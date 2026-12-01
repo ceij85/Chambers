@@ -58,8 +58,8 @@ struct SterlingVoiceTests {
         )
 
         await voice.testVoiceConnection()
-        #expect(voice.statusMessage?.contains("MacBook Pro Voice: Ready (faster-qwen3-tts-icl-v2-locked)") == true)
-        #expect(voice.statusMessage?.contains("OMEN Voice: Ready (faster-qwen3-tts-icl-v2-locked)") == true)
+        #expect(voice.statusMessage?.contains("Primary Voice: Ready (faster-qwen3-tts-icl-v2-locked)") == true)
+        #expect(voice.statusMessage?.contains("Backup Voice: Ready (faster-qwen3-tts-icl-v2-locked)") == true)
     }
 
     @Test("Fails over from offline primary to OMEN /parallm-voice and plays WAV at 1.06x")

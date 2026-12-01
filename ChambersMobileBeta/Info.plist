@@ -22,6 +22,10 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Chambers saves your exam dates, class schedules, and assignment deadlines directly to Apple Calendar so you receive unified reminders without duplicate notifications.</string>
+	<key>NSCalendarsWriteOnlyAccessUsageDescription</key>
+	<string>Chambers adds exam dates, class schedules, and assignment deadlines to Apple Calendar.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>

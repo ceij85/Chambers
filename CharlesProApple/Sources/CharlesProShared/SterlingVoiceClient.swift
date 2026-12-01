@@ -184,12 +184,12 @@ public final class SterlingVoiceClient: NSObject, ObservableObject {
     public func testVoiceConnection() async {
         saveConfig()
         let candidates: [(url: String, label: String)] = [
-            (config.primaryVoiceURL, "MacBook Pro Voice"),
-            (config.fallbackVoiceURL, "OMEN Voice")
+            (config.primaryVoiceURL, "Primary Voice"),
+            (config.fallbackVoiceURL, "Backup Voice")
         ].filter { !$0.url.isEmpty }
 
         guard !candidates.isEmpty else {
-            statusMessage = "Enter your Tailscale /parallm-voice HTTPS URL first."
+            statusMessage = "Enter a voice server URL first."
             return
         }
 
@@ -331,12 +331,12 @@ public final class SterlingVoiceClient: NSObject, ObservableObject {
         }
 
         let candidates: [(url: String, label: String)] = [
-            (config.primaryVoiceURL.trimmingCharacters(in: .whitespacesAndNewlines), "MacBook Pro Voice"),
-            (config.fallbackVoiceURL.trimmingCharacters(in: .whitespacesAndNewlines), "OMEN Voice")
+            (config.primaryVoiceURL.trimmingCharacters(in: .whitespacesAndNewlines), "Primary Voice"),
+            (config.fallbackVoiceURL.trimmingCharacters(in: .whitespacesAndNewlines), "Backup Voice")
         ].filter { !$0.url.isEmpty }
 
         guard !candidates.isEmpty else {
-            errorMessage = "Configure your /parallm-voice HTTPS URL in Settings → Earl Grey's Voice first."
+            errorMessage = "Configure a voice server URL in Settings → Earl Grey's Voice first."
             statusMessage = "No voice host configured."
             return
         }

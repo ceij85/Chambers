@@ -12,8 +12,8 @@ public enum InferenceHostBackend: String, CaseIterable, Codable, Identifiable, S
 
     public var label: String {
         switch self {
-        case .omen: return "HP OMEN (Primary)"
-        case .custom: return "Custom Private Host"
+        case .omen: return "Primary AI Server"
+        case .custom: return "Secondary AI Server"
         }
     }
 }
@@ -92,11 +92,11 @@ public struct CharlesProEndpointConfig: Codable, Equatable, Sendable {
             let resolvedModel = omenModel.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 ? fallbackModel
                 : omenModel
-            return (resolvedURL, resolvedModel, "Earl Grey (HP OMEN)")
+            return (resolvedURL, resolvedModel, "Earl Grey")
         case .custom:
             let resolvedURL = primaryURL.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !resolvedURL.isEmpty else { return nil }
-            return (resolvedURL, primaryModel, "Earl Grey (Custom Host)")
+            return (resolvedURL, primaryModel, "Earl Grey (Secondary)")
         }
     }
 }
