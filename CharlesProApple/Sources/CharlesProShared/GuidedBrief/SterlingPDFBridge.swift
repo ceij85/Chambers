@@ -146,6 +146,8 @@ public struct SterlingBreakdownResult: Codable, Equatable, Sendable {
     public let createdAt: Date
     public let engineLabel: String
     public let overview: String
+    public let speakingPoints: [String]?
+    public let counterarguments: [String]?
     public let steps: [GuidedBriefStep: String]
     public let citedChunks: [SterlingCitedChunk]
     public let humanReviewFlags: [SterlingReviewFlag]
@@ -156,6 +158,8 @@ public struct SterlingBreakdownResult: Codable, Equatable, Sendable {
         createdAt: Date = Date(),
         engineLabel: String,
         overview: String,
+        speakingPoints: [String]? = nil,
+        counterarguments: [String]? = nil,
         steps: [GuidedBriefStep: String],
         citedChunks: [SterlingCitedChunk],
         humanReviewFlags: [SterlingReviewFlag],
@@ -165,6 +169,8 @@ public struct SterlingBreakdownResult: Codable, Equatable, Sendable {
         self.createdAt = createdAt
         self.engineLabel = engineLabel
         self.overview = overview
+        self.speakingPoints = speakingPoints
+        self.counterarguments = counterarguments
         self.steps = steps
         self.citedChunks = citedChunks
         self.humanReviewFlags = humanReviewFlags
@@ -343,13 +349,19 @@ public enum SterlingChunkVerifier {
         chunks: [PDFPageChunk]
     ) -> (system: String, user: String) {
         let system = """
-        You are Sterling, a rigorous, British-voiced legal tutor inside Chambers.
+        You are Earl Grey, a warm, articulate, British-voiced legal tutor inside Chambers helping pre-law and first-year law students understand judicial opinions deeply and speak knowledgeably in class.
         Break down the supplied judicial opinion strictly from the provided page-indexed PDF chunks.
         Never invent outside holdings, citations, or facts not present in the chunks.
         Every cited quote MUST be copied verbatim from one of the supplied chunks, with its exact chunk_id and 1-based page number.
         Return ONLY valid JSON matching this schema:
         {
-          "overview": "2-3 sentence doctrinal summary",
+          "overview": "2-3 clear, plain-English sentences explaining what happened, what the court decided, and why it matters",
+          "speaking_points": [
+            "3-4 concise oral talking points so a student can explain the case clearly and confidently in seminar or cold-call discussion"
+          ],
+          "counterarguments": [
+            "1-2 key counterarguments, limiting principles, or dissenting tensions to anticipate if pressed by a professor"
+          ],
           "steps": {
             "proceduralPosture": "...",
             "facts": "...",
@@ -405,6 +417,8 @@ public enum SterlingChunkVerifier {
     ) -> SterlingBreakdownResult {
         let cleaned = stripReasoningAndFences(rawResponse)
         var overview = ""
+        var speakingPoints: [String] = []
+        var counterarguments: [String] = []
         var steps: [GuidedBriefStep: String] = [:]
         var verifiedCitations: [SterlingCitedChunk] = []
         var reviewFlags: [SterlingReviewFlag] = []
@@ -425,6 +439,16 @@ public enum SterlingChunkVerifier {
 
         if let jsonObj = extractJSONObject(from: cleaned) {
             overview = (jsonObj["overview"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            if let rawPoints = jsonObj["speaking_points"] as? [String] {
+                speakingPoints = rawPoints
+                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    .filter { !$0.isEmpty }
+            }
+            if let rawCounters = jsonObj["counterarguments"] as? [String] {
+                counterarguments = rawCounters
+                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    .filter { !$0.isEmpty }
+            }
 
             if let rawSteps = jsonObj["steps"] as? [String: Any] {
                 for step in GuidedBriefStep.allCases {
@@ -474,7 +498,7 @@ public enum SterlingChunkVerifier {
                         status = .pageMismatch
                         verifiedPage = match.chunk.pageNumber
                         needsReview = true
-                        reviewReasons.append("Sterling cited p. \(claimedPage), but verbatim text appears on p. \(match.chunk.pageNumber).")
+                        reviewReasons.append("Earl Grey cited p. \(claimedPage), but verbatim text appears on p. \(match.chunk.pageNumber).")
                         if match.chunk.sectionHint.warrantsHumanReview {
                             reviewReasons.append("\(match.chunk.sectionHint.rawValue) span — confirm binding weight.")
                         }
@@ -540,7 +564,7 @@ public enum SterlingChunkVerifier {
                 SterlingReviewFlag(
                     area: "Unstructured Response",
                     pageNumber: 1,
-                    reason: "Sterling returned prose instead of structured chunk JSON. Review directly against the opinion PDF."
+                    reason: "Earl Grey returned prose instead of structured chunk JSON. Review directly against the opinion PDF."
                 )
             )
         }
@@ -563,6 +587,8 @@ public enum SterlingChunkVerifier {
         return SterlingBreakdownResult(
             engineLabel: engineLabel,
             overview: overview,
+            speakingPoints: speakingPoints.isEmpty ? nil : speakingPoints,
+            counterarguments: counterarguments.isEmpty ? nil : counterarguments,
             steps: steps,
             citedChunks: verifiedCitations,
             humanReviewFlags: reviewFlags,

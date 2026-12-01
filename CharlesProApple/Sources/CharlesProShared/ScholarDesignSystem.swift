@@ -228,7 +228,7 @@ public struct ChambersBrandHeader: View {
                     .foregroundStyle(ChambersEditorialTheme.inkPrimary)
                     .lineLimit(1)
                     .fixedSize(horizontal: true, vertical: false)
-                Text("Legal Study & Sterling")
+                Text("Legal Study & Earl Grey")
                     .font(large ? ScholarType.subhead : ScholarType.caption)
                     .foregroundStyle(ChambersEditorialTheme.accent)
                     .lineLimit(1)

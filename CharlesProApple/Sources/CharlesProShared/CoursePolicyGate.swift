@@ -69,7 +69,7 @@ public enum CoursePolicyAction: String, Sendable {
     public var displayName: String {
         switch self {
         case .caseAnalysis: return "Case analysis (Do → Teach)"
-        case .directAsk: return "Ask Charles Directly"
+        case .directAsk: return "Ask Earl Grey"
         case .socraticEvaluation: return "Socratic evaluation"
         case .hypotheticalGeneration: return "Fresh hypothetical generation"
         case .manualNoteSave: return "Manual note saving"

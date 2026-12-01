@@ -31,11 +31,11 @@ public struct CharlesProEndpointConfig: Codable, Equatable, Sendable {
     public init(
         selectedBackend: InferenceHostBackend = .omen,
         omenURL: String = "",
-        omenModel: String = "Qwen3-8B-4bit",
+        omenModel: String = "Qwen3-8B",
         primaryURL: String = "",
-        primaryModel: String = "Qwen3-30B-A3B-MLX-4bit",
+        primaryModel: String = "Qwen3-30B-A3B",
         fallbackURL: String = "",
-        fallbackModel: String = "Qwen3-8B-4bit",
+        fallbackModel: String = "Qwen3-8B",
         bearerToken: String = ""
     ) {
         self.selectedBackend = selectedBackend
@@ -64,7 +64,7 @@ public struct CharlesProEndpointConfig: Codable, Equatable, Sendable {
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let decodedFallbackURL = try c.decodeIfPresent(String.self, forKey: .fallbackURL) ?? ""
-        let decodedFallbackModel = try c.decodeIfPresent(String.self, forKey: .fallbackModel) ?? "Qwen3-8B-4bit"
+        let decodedFallbackModel = try c.decodeIfPresent(String.self, forKey: .fallbackModel) ?? "Qwen3-8B"
         let decodedOMENURL = try c.decodeIfPresent(String.self, forKey: .omenURL) ?? ""
         let decodedOMENModel = try c.decodeIfPresent(String.self, forKey: .omenModel) ?? decodedFallbackModel
 
@@ -74,7 +74,7 @@ public struct CharlesProEndpointConfig: Codable, Equatable, Sendable {
             : decodedOMENURL.trimmingCharacters(in: .whitespacesAndNewlines)
         self.omenModel = decodedOMENModel
         self.primaryURL = try c.decodeIfPresent(String.self, forKey: .primaryURL) ?? ""
-        self.primaryModel = try c.decodeIfPresent(String.self, forKey: .primaryModel) ?? "Qwen3-30B-A3B-MLX-4bit"
+        self.primaryModel = try c.decodeIfPresent(String.self, forKey: .primaryModel) ?? "Qwen3-30B-A3B"
         self.fallbackURL = decodedFallbackURL
         self.fallbackModel = decodedFallbackModel
         self.bearerToken = try c.decodeIfPresent(String.self, forKey: .bearerToken) ?? ""
@@ -106,7 +106,7 @@ public enum MobileWorkspaceTab: String, CaseIterable, Identifiable {
     case brief = "Case Desk"
     case teach = "Own Words"
     case challenge = "Socratic Drill"
-    case ask = "Ask Sterling"
+    case ask = "Ask Earl Grey"
     case lsat = "LSAT Lab"
     case zen = "Zen Studio"
     case desk = "Settings"
@@ -127,11 +127,12 @@ public enum MobileWorkspaceTab: String, CaseIterable, Identifiable {
     }
 }
 
-public struct DirectDeskMessage: Identifiable, Codable, Equatable {
+public struct DirectDeskMessage: Identifiable, Codable, Equatable, Sendable {
     public let id: UUID
     public let isUser: Bool
     public let text: String
     public let engineLabel: String?
+    public let attachmentLabel: String?
     public let timestamp: Date
 
     public init(
@@ -139,13 +140,74 @@ public struct DirectDeskMessage: Identifiable, Codable, Equatable {
         isUser: Bool,
         text: String,
         engineLabel: String? = nil,
+        attachmentLabel: String? = nil,
         timestamp: Date = Date()
     ) {
         self.id = id
         self.isUser = isUser
         self.text = text
         self.engineLabel = engineLabel
+        self.attachmentLabel = attachmentLabel
         self.timestamp = timestamp
+    }
+}
+
+public struct EarlConversationThread: Identifiable, Codable, Equatable, Sendable {
+    public let id: UUID
+    public var title: String
+    public var contextLabel: String
+    public let createdAt: Date
+    public var updatedAt: Date
+    public var messages: [DirectDeskMessage]
+
+    public init(
+        id: UUID = UUID(),
+        title: String = "New Conversation",
+        contextLabel: String = "General Legal Study",
+        createdAt: Date = Date(),
+        updatedAt: Date = Date(),
+        messages: [DirectDeskMessage] = []
+    ) {
+        self.id = id
+        self.title = title
+        self.contextLabel = contextLabel
+        self.createdAt = createdAt
+        self.updatedAt = updatedAt
+        self.messages = messages
+    }
+}
+
+public struct AcademicScheduleCourse: Identifiable, Codable, Equatable, Sendable {
+    public let id: UUID
+    public var courseName: String
+    public var courseCode: String
+    public var days: String
+    public var startTime: String
+    public var endTime: String
+    public var location: String
+    public var deliveryFormat: String
+    public var uncertaintyNote: String
+
+    public init(
+        id: UUID = UUID(),
+        courseName: String,
+        courseCode: String = "",
+        days: String = "",
+        startTime: String = "",
+        endTime: String = "",
+        location: String = "",
+        deliveryFormat: String = "",
+        uncertaintyNote: String = ""
+    ) {
+        self.id = id
+        self.courseName = courseName
+        self.courseCode = courseCode
+        self.days = days
+        self.startTime = startTime
+        self.endTime = endTime
+        self.location = location
+        self.deliveryFormat = deliveryFormat
+        self.uncertaintyNote = uncertaintyNote
     }
 }
 

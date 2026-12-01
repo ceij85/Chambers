@@ -216,6 +216,11 @@ public struct CaseDocumentMetadata: Codable, Equatable, Identifiable, Sendable {
     public let pageCount: Int
     public let hasSelectableTextLayer: Bool
     public let importedAt: Date
+    public var citation: String?
+    public var courtName: String?
+    public var decisionDate: String?
+    public var sourceURL: String?
+    public var sourceOrigin: String?
 
     public init(
         id: UUID = UUID(),
@@ -226,7 +231,12 @@ public struct CaseDocumentMetadata: Codable, Equatable, Identifiable, Sendable {
         sourceSha256: String,
         pageCount: Int,
         hasSelectableTextLayer: Bool,
-        importedAt: Date = Date()
+        importedAt: Date = Date(),
+        citation: String? = nil,
+        courtName: String? = nil,
+        decisionDate: String? = nil,
+        sourceURL: String? = nil,
+        sourceOrigin: String? = nil
     ) {
         self.id = id
         self.title = title
@@ -237,6 +247,11 @@ public struct CaseDocumentMetadata: Codable, Equatable, Identifiable, Sendable {
         self.pageCount = max(0, pageCount)
         self.hasSelectableTextLayer = hasSelectableTextLayer
         self.importedAt = importedAt
+        self.citation = citation
+        self.courtName = courtName
+        self.decisionDate = decisionDate
+        self.sourceURL = sourceURL
+        self.sourceOrigin = sourceOrigin
     }
 }
 
@@ -530,25 +545,51 @@ public final class GuidedBriefLocalStore: Sendable {
         subjectTag: String = "",
         policyMode: CoursePolicyMode = .studyOnly
     ) throws -> GuidedCaseBrief {
-        try ensureDirectoriesExist()
-
         let didAccess = sourceURL.startAccessingSecurityScopedResource()
         defer {
             if didAccess { sourceURL.stopAccessingSecurityScopedResource() }
         }
 
         let rawData = try Data(contentsOf: sourceURL)
+        let rawStem = sourceURL.deletingPathExtension().lastPathComponent
+        let cleanTitle = Self.prettifyCaseTitle(rawStem)
+        return try importPDFData(
+            rawData,
+            title: cleanTitle,
+            originalFileName: sourceURL.lastPathComponent,
+            subjectTag: subjectTag,
+            policyMode: policyMode,
+            sourceOrigin: "Local PDF"
+        )
+    }
+
+    /// Imports raw PDF bytes into `Opinions/`, computes SHA-256, verifies text layer,
+    /// and creates a read-only `GuidedCaseBrief` with optional public-reporter provenance.
+    public func importPDFData(
+        _ rawData: Data,
+        title: String,
+        originalFileName: String,
+        subjectTag: String = "",
+        policyMode: CoursePolicyMode = .studyOnly,
+        citation: String? = nil,
+        courtName: String? = nil,
+        decisionDate: String? = nil,
+        sourceURL: String? = nil,
+        sourceOrigin: String? = nil
+    ) throws -> GuidedCaseBrief {
+        try ensureDirectoriesExist()
+
         let sha = SHA256.hash(data: rawData).map { String(format: "%02x", $0) }.joined()
 
         #if canImport(PDFKit)
         guard let pdf = PDFDocument(data: rawData) else {
-            throw GuidedBriefStorageError.unreadablePDF(sourceURL.lastPathComponent)
+            throw GuidedBriefStorageError.unreadablePDF(originalFileName)
         }
         if pdf.isLocked {
-            throw GuidedBriefStorageError.encryptedPDF(sourceURL.lastPathComponent)
+            throw GuidedBriefStorageError.encryptedPDF(originalFileName)
         }
         guard pdf.pageCount > 0 else {
-            throw GuidedBriefStorageError.emptyPDF(sourceURL.lastPathComponent)
+            throw GuidedBriefStorageError.emptyPDF(originalFileName)
         }
         let pageCount = pdf.pageCount
         var hasText = false
@@ -569,17 +610,21 @@ public final class GuidedBriefLocalStore: Sendable {
         let destPDF = pdfsDirectory.appendingPathComponent(storedFileName)
         try rawData.write(to: destPDF, options: .atomic)
 
-        let rawStem = sourceURL.deletingPathExtension().lastPathComponent
-        let cleanTitle = Self.prettifyCaseTitle(rawStem)
+        let resolvedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
         let metadata = CaseDocumentMetadata(
             id: id,
-            title: cleanTitle.isEmpty ? "Untitled Opinion" : cleanTitle,
+            title: resolvedTitle.isEmpty ? "Untitled Opinion" : resolvedTitle,
             subjectTag: subjectTag,
             storedPDFFileName: storedFileName,
-            originalFileName: sourceURL.lastPathComponent,
+            originalFileName: originalFileName,
             sourceSha256: sha,
             pageCount: pageCount,
-            hasSelectableTextLayer: hasText
+            hasSelectableTextLayer: hasText,
+            citation: citation,
+            courtName: courtName,
+            decisionDate: decisionDate,
+            sourceURL: sourceURL,
+            sourceOrigin: sourceOrigin
         )
 
         let brief = GuidedCaseBrief(document: metadata, policyMode: policyMode.rawValue)

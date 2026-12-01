@@ -244,6 +244,29 @@ public struct GuidedBriefWorkspaceView: View {
 
     private var leftPDFPane: some View {
         VStack(spacing: 0) {
+            if let origin = brief.document.sourceOrigin, origin == "CourtListener" {
+                HStack(spacing: 8) {
+                    Image(systemName: "building.columns")
+                        .foregroundStyle(ChambersEditorialTheme.accent)
+                    let metaParts = [brief.document.citation, brief.document.courtName, brief.document.decisionDate]
+                        .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+                        .filter { !$0.isEmpty }
+                    Text(metaParts.isEmpty ? "Public Reporter (CourtListener)" : metaParts.joined(separator: " · "))
+                        .font(ChambersEditorialTheme.captionFont)
+                        .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                        .lineLimit(1)
+                    Spacer()
+                    if let urlString = brief.document.sourceURL, let url = URL(string: urlString) {
+                        Link("Source", destination: url)
+                            .font(ChambersEditorialTheme.captionFont.weight(.semibold))
+                            .foregroundStyle(ChambersEditorialTheme.accent)
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(ChambersEditorialTheme.paperSubtle)
+            }
+
             if !brief.document.hasSelectableTextLayer {
                 HStack(spacing: 8) {
                     Image(systemName: "doc.viewfinder")
@@ -473,7 +496,7 @@ public struct GuidedBriefWorkspaceView: View {
         return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Sterling Bridge")
+                    Text("Earl Grey Analysis")
                         .font(ChambersEditorialTheme.proseMediumFont)
                         .foregroundStyle(ChambersEditorialTheme.inkPrimary)
                         .lineLimit(1)
@@ -482,7 +505,7 @@ public struct GuidedBriefWorkspaceView: View {
                             ? "Locked under Strict No AI — offline briefing & PDF quoting remain active."
                             : (isSterlingAvailable
                                 ? "Break down this opinion on the fly from page-indexed chunks."
-                                : "Connect your Mac or OMEN in Settings to run Sterling on this PDF.")
+                                : "Connect HP OMEN in Settings to run Earl Grey on this PDF.")
                     )
                     .font(ChambersEditorialTheme.captionFont)
                     .foregroundStyle(isLockedByPolicy ? ChambersEditorialTheme.caution : ChambersEditorialTheme.inkSecondary)
@@ -500,7 +523,7 @@ public struct GuidedBriefWorkspaceView: View {
                             } else {
                                 Image(systemName: isLockedByPolicy ? "lock.shield.fill" : "text.magnifyingglass")
                             }
-                            Text(isBreakingDown ? "Reading..." : (brief.sterlingBreakdown == nil ? "Ask Sterling" : "Refresh"))
+                            Text(isBreakingDown ? "Reading..." : (brief.sterlingBreakdown == nil ? "Analyze Case" : "Refresh"))
                                 .lineLimit(1)
                                 .fixedSize(horizontal: true, vertical: false)
                         }
@@ -589,6 +612,47 @@ public struct GuidedBriefWorkspaceView: View {
                     .font(ChambersEditorialTheme.promptFont)
                     .foregroundStyle(ChambersEditorialTheme.inkPrimary)
                     .lineSpacing(3)
+            }
+
+            if let points = breakdown.speakingPoints, !points.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Speak Knowledgeably in Class")
+                        .font(ChambersEditorialTheme.captionFont.weight(.semibold))
+                        .foregroundStyle(ChambersEditorialTheme.accent)
+                    ForEach(points, id: \.self) { point in
+                        HStack(alignment: .top, spacing: 6) {
+                            Text("•")
+                                .font(ChambersEditorialTheme.promptFont)
+                                .foregroundStyle(ChambersEditorialTheme.accent)
+                            Text(point)
+                                .font(ChambersEditorialTheme.promptFont)
+                                .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                                .lineSpacing(2)
+                        }
+                    }
+                }
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(ChambersEditorialTheme.paperSubtle, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            }
+
+            if let counters = breakdown.counterarguments, !counters.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Counterarguments & Analytical Tension")
+                        .font(ChambersEditorialTheme.captionFont.weight(.semibold))
+                        .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                    ForEach(counters, id: \.self) { counter in
+                        HStack(alignment: .top, spacing: 6) {
+                            Text("•")
+                                .font(ChambersEditorialTheme.captionFont)
+                                .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                            Text(counter)
+                                .font(ChambersEditorialTheme.captionFont)
+                                .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                                .lineSpacing(2)
+                        }
+                    }
+                }
             }
 
             if !breakdown.citedChunks.isEmpty {
@@ -1049,10 +1113,10 @@ public struct GuidedBriefWorkspaceView: View {
         let isLockedByPolicy = brief.resolvedPolicyMode == .strictNoAI
         return VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Sterling's Socratic Cross-Examination")
+                Text("Earl Grey's Socratic Cross-Examination")
                     .font(ChambersEditorialTheme.stepHeadingFont)
                     .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                Text("Sterling challenges your legal reasoning and logic—testing whether your facts satisfy every element of the rule and whether your holding holds up under pressure.")
+                Text("Earl Grey challenges your legal reasoning and logic—testing whether your facts satisfy every element of the rule and whether your holding holds up under pressure.")
                     .font(ChambersEditorialTheme.promptFont)
                     .foregroundStyle(ChambersEditorialTheme.inkSecondary)
             }
@@ -1061,15 +1125,15 @@ public struct GuidedBriefWorkspaceView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(alignment: .center, spacing: 10) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Live Socratic Cold-Call with Sterling")
+                            Text("Live Socratic Cold-Call with Earl Grey")
                                 .font(ChambersEditorialTheme.proseMediumFont)
                                 .foregroundStyle(ChambersEditorialTheme.inkPrimary)
                             Text(
                                 isLockedByPolicy
                                     ? "Paused under Strict No AI — offline reasoning checks below remain active."
                                     : (isSterlingAvailable
-                                        ? "Sterling uses your current brief and breakdown to cross-examine your logic—no need to re-read the PDF."
-                                        : "Connect your Mac or OMEN in Settings to run live Socratic cross-examination.")
+                                        ? "Earl Grey uses your current brief and analysis to cross-examine your logic—no need to re-read the PDF."
+                                        : "Connect HP OMEN in Settings to run live Socratic cross-examination.")
                             )
                             .font(ChambersEditorialTheme.captionFont)
                             .foregroundStyle(isLockedByPolicy ? ChambersEditorialTheme.caution : ChambersEditorialTheme.inkSecondary)

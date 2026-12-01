@@ -98,10 +98,25 @@ public final class SterlingVoiceClient: NSObject, ObservableObject {
             self.config = initialConfig
         } else if persistToDefaults,
                   let data = UserDefaults.standard.data(forKey: Self.configKey),
-                  let decoded = try? JSONDecoder().decode(SterlingVoiceConfig.self, from: data) {
+                  var decoded = try? JSONDecoder().decode(SterlingVoiceConfig.self, from: data) {
+            if let keychainToken = ChambersKeychain.read(.voiceBridgeToken), !keychainToken.isEmpty {
+                decoded.voiceToken = keychainToken
+            } else if !decoded.voiceToken.isEmpty {
+                _ = ChambersKeychain.save(decoded.voiceToken, for: .voiceBridgeToken)
+                var scrubbed = decoded
+                scrubbed.voiceToken = ""
+                if let scrubbedData = try? JSONEncoder().encode(scrubbed) {
+                    UserDefaults.standard.set(scrubbedData, forKey: Self.configKey)
+                }
+            }
             self.config = decoded
         } else {
-            self.config = SterlingVoiceConfig()
+            var fresh = SterlingVoiceConfig()
+            if persistToDefaults,
+               let keychainToken = ChambersKeychain.read(.voiceBridgeToken) {
+                fresh.voiceToken = keychainToken
+            }
+            self.config = fresh
         }
         super.init()
     }
@@ -154,10 +169,15 @@ public final class SterlingVoiceClient: NSObject, ObservableObject {
         config.voiceToken = config.voiceToken.trimmingCharacters(in: .whitespacesAndNewlines)
         config.playbackRate = min(max(config.playbackRate, 0.75), 1.50)
 
-        if persistToDefaults, let data = try? JSONEncoder().encode(config) {
+        var persistedConfig = config
+        if persistToDefaults {
+            _ = ChambersKeychain.save(config.voiceToken, for: .voiceBridgeToken)
+            persistedConfig.voiceToken = ""
+        }
+        if persistToDefaults, let data = try? JSONEncoder().encode(persistedConfig) {
             UserDefaults.standard.set(data, forKey: Self.configKey)
         }
-        statusMessage = "Saved Sterling voice settings."
+        statusMessage = "Saved Earl Grey voice settings."
         errorMessage = nil
     }
 
@@ -316,7 +336,7 @@ public final class SterlingVoiceClient: NSObject, ObservableObject {
         ].filter { !$0.url.isEmpty }
 
         guard !candidates.isEmpty else {
-            errorMessage = "Configure your /parallm-voice HTTPS URL in Settings → Sterling's Voice first."
+            errorMessage = "Configure your /parallm-voice HTTPS URL in Settings → Earl Grey's Voice first."
             statusMessage = "No voice host configured."
             return
         }
@@ -340,7 +360,7 @@ public final class SterlingVoiceClient: NSObject, ObservableObject {
                 if Task.isCancelled { return }
                 let segNum = index + 1
                 self.state = .synthesizing(segmentIndex: segNum, totalSegments: segments.count)
-                self.statusMessage = "Sterling is preparing segment \(segNum) of \(segments.count)..."
+                self.statusMessage = "Earl Grey is preparing segment \(segNum) of \(segments.count)..."
 
                 do {
                     let (wavData, hostLabel) = try await self.synthesizeWithFailover(
@@ -405,7 +425,7 @@ public final class SterlingVoiceClient: NSObject, ObservableObject {
         text: String,
         candidates: [(url: String, label: String)]
     ) async throws -> (Data, String) {
-        var lastError = "Could not reach Sterling voice bridge."
+        var lastError = "Could not reach Earl Grey voice bridge."
         for candidate in candidates {
             guard let url = Self.speakEndpointURL(from: candidate.url) else {
                 lastError = "\(candidate.label): Invalid URL"

@@ -74,7 +74,7 @@ public struct CharlesProWatchRootView: View {
     private var quickVoiceAskTab: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                ScholarEyebrow(text: "Ask Sterling")
+                ScholarEyebrow(text: "Ask Earl Grey")
                 TextField("Dictate question...", text: $store.directPrompt)
                     .font(ScholarType.body)
                 Button(store.isBusy ? "Asking..." : "Send") {
