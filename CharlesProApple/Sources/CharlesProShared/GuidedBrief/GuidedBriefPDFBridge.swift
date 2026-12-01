@@ -95,20 +95,24 @@ public final class ChambersPDFCoordinator: NSObject {
         }
 
         let finalRects = rects.isEmpty ? [PDFRectBox(cgRect: selection.bounds(for: firstPage))] : rects
-        onSelectionChanged(
-            PendingPDFSelection(
-                quotedText: rawText,
-                pageIndex: pageIndex,
-                lineRects: finalRects
-            )
+        let selectionModel = PendingPDFSelection(
+            quotedText: rawText,
+            pageIndex: pageIndex,
+            lineRects: finalRects
         )
+        DispatchQueue.main.async { [weak self] in
+            self?.onSelectionChanged(selectionModel)
+        }
     }
 
     @objc private func handlePageChanged(_ notification: Notification) {
         guard let pdfView,
               let page = pdfView.currentPage,
               let doc = pdfView.document else { return }
-        onPageChanged(doc.index(for: page))
+        let idx = doc.index(for: page)
+        DispatchQueue.main.async { [weak self] in
+            self?.onPageChanged(idx)
+        }
     }
 
     func syncHighlights(anchors: [SourceAnchor], focusedAnchorID: UUID?) {

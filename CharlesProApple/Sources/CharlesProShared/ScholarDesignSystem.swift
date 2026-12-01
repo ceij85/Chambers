@@ -619,16 +619,21 @@ public extension View {
         #if os(iOS)
         if #available(iOS 26.0, *) {
             self
+                .scrollContentBackground(.hidden)
                 .scrollDismissesKeyboard(.interactively)
                 .scrollEdgeEffectStyle(.soft, for: .all)
         } else {
-            self.scrollDismissesKeyboard(.interactively)
+            self
+                .scrollContentBackground(.hidden)
+                .scrollDismissesKeyboard(.interactively)
         }
         #elseif os(macOS)
         if #available(macOS 26.0, *) {
-            self.scrollEdgeEffectStyle(.soft, for: .all)
-        } else {
             self
+                .scrollContentBackground(.hidden)
+                .scrollEdgeEffectStyle(.soft, for: .all)
+        } else {
+            self.scrollContentBackground(.hidden)
         }
         #else
         self
