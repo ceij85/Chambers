@@ -553,10 +553,9 @@ public struct ZenStudioView: View {
                     Spacer()
                     ScholarPill(
                         text: breath.sessionFinished
-                            ? "COMPLETE"
-                            : "ROUND \(breath.currentRound)/\(breath.totalRounds)",
-                        tint: breath.sessionFinished ? ChambersEditorialTheme.verified : themeAccent,
-                        monospaced: true
+                            ? "Complete"
+                            : "Round \(breath.currentRound) of \(breath.totalRounds)",
+                        tint: breath.sessionFinished ? ChambersEditorialTheme.verified : themeAccent
                     )
                 }
 
@@ -599,7 +598,8 @@ public struct ZenStudioView: View {
                             .foregroundStyle(ChambersEditorialTheme.inkPrimary)
 
                         Text(breath.sessionFinished ? "✓" : "\(breath.phaseSecondsRemaining)s")
-                            .font(.system(size: 38, weight: .light, design: .monospaced))
+                            .font(.system(size: 38, weight: .ultraLight))
+                            .monospacedDigit()
                             .foregroundStyle(themeAccent)
                     }
                 }
@@ -705,7 +705,7 @@ public struct ZenStudioView: View {
                                     .foregroundStyle(ChambersEditorialTheme.inkPrimary)
                                 Spacer()
                                 Text(strategy.cadenceBadge)
-                                    .font(ScholarType.monoBold)
+                                    .font(ScholarType.caption.weight(.semibold).monospacedDigit())
                                     .foregroundStyle(isSelected ? themeAccent : ChambersEditorialTheme.inkTertiary)
                             }
                             Text(strategy.rationale)
@@ -808,7 +808,8 @@ public struct ZenStudioView: View {
 
                     VStack(spacing: 6) {
                         Text(timer.formattedTime)
-                            .font(.system(size: 46, weight: .light, design: .monospaced))
+                            .font(.system(size: 46, weight: .ultraLight))
+                            .monospacedDigit()
                             .foregroundStyle(ChambersEditorialTheme.inkPrimary)
                         Text(timer.isRunning ? "Holding Time for You" : "Ready When You Are")
                             .font(ScholarType.caption)
@@ -1052,7 +1053,7 @@ public struct ZenStudioView: View {
     private func guideStepRow(_ number: String, _ text: String) -> some View {
         HStack(alignment: .top, spacing: 8) {
             Text(number)
-                .font(ScholarType.monoBold)
+                .font(ScholarType.caption.weight(.semibold))
                 .foregroundStyle(themeAccent)
                 .frame(width: 18, height: 18)
                 .background(Circle().fill(themeAccent.opacity(0.15)))

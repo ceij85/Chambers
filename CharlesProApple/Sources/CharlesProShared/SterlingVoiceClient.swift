@@ -1,4 +1,5 @@
 import Foundation
+import Security
 #if canImport(AVFoundation)
 import AVFoundation
 #endif
@@ -7,7 +8,7 @@ import UIKit
 #endif
 
 // MARK: - Sterling's British Voice Client (/parallm-voice on port 8792)
-// Connects over private Tailscale HTTPS to MacBook Pro primary and/or OMEN fallback:
+// Connects over private Tailscale HTTPS to the selected voice bridge:
 //   - GET  <base>/v1/health  (X-Charles-Voice-Token)
 //   - POST <base>/v1/speak   ({"text": "..."} -> audio/wav <= 12 MB)
 // Enforces STRICT_NO_AI (zero HTTP requests), splits long passages on sentence
@@ -20,7 +21,7 @@ public struct SterlingVoiceConfig: Codable, Equatable, Sendable {
     public var playbackRate: Double
 
     public init(
-        primaryVoiceURL: String = "",
+        primaryVoiceURL: String = "https://blessedbook3.taildf04a1.ts.net/parallm-voice",
         fallbackVoiceURL: String = "",
         voiceToken: String = "",
         playbackRate: Double = 1.06
@@ -85,12 +86,12 @@ public final class SterlingVoiceClient: NSObject, ObservableObject {
     }
 
     public init(
-        requestLoader: @escaping RequestLoader = { try await URLSession.shared.data(for: $0) },
+        requestLoader: RequestLoader? = nil,
         initialConfig: SterlingVoiceConfig? = nil,
         persistToDefaults: Bool = true,
         audioPlaybackHandler: AudioPlaybackHandler? = nil
     ) {
-        self.requestLoader = requestLoader
+        self.requestLoader = requestLoader ?? { try await OmenHubTransport.data(for: $0) }
         self.persistToDefaults = persistToDefaults
         self.customAudioPlayer = audioPlaybackHandler
 
@@ -119,6 +120,25 @@ public final class SterlingVoiceClient: NSObject, ObservableObject {
             self.config = fresh
         }
         super.init()
+        if persistToDefaults && self.config.voiceToken.isEmpty {
+            self.config.voiceToken = Self.readLegacyCharlesVoiceToken() ?? ""
+        }
+    }
+
+    /// Read-only compatibility with the original CharlesVoiceQA credential.
+    /// Its account, service, accessibility and value are never updated or deleted.
+    private static func readLegacyCharlesVoiceToken() -> String? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: "dev.parallm.duo.studyqa.charlesvoice",
+            kSecAttrAccount as String: "mac-voice-bridge-token",
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+              let data = result as? Data else { return nil }
+        return String(data: data, encoding: .utf8)
     }
 
     // MARK: - URL Normalization (Supports bare Tailscale host or /parallm-voice path)
@@ -205,6 +225,8 @@ public final class SterlingVoiceClient: NSObject, ObservableObject {
             var req = URLRequest(url: url)
             req.httpMethod = "GET"
             req.timeoutInterval = 8
+            req.setValue("no-store", forHTTPHeaderField: "Cache-Control")
+            req.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
             if !config.voiceToken.isEmpty {
                 req.setValue(config.voiceToken, forHTTPHeaderField: "X-Charles-Voice-Token")
             }
@@ -231,8 +253,7 @@ public final class SterlingVoiceClient: NSObject, ObservableObject {
     // MARK: - Sentence-Boundary Text Segmentation (Strict <= 2,000 char server limit)
 
     public static func stripMarkdownForSpeech(_ raw: String) -> String {
-        var text = raw
-        text = text.replacingOccurrences(of: #"<think>[\s\S]*?</think>"#, with: "", options: .regularExpression)
+        var text = HubThinkingText.finalAnswer(raw)
         text = text.replacingOccurrences(of: "```", with: "")
         text = text.replacingOccurrences(of: "**", with: "")
         text = text.replacingOccurrences(of: "__", with: "")
@@ -433,7 +454,9 @@ public final class SterlingVoiceClient: NSObject, ObservableObject {
             }
             var request = URLRequest(url: url)
             request.httpMethod = "POST"
-            request.timeoutInterval = 120
+            request.timeoutInterval = 300
+            request.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+            request.setValue("no-store", forHTTPHeaderField: "Cache-Control")
             request.setValue("application/json; charset=utf-8", forHTTPHeaderField: "Content-Type")
             let cleanToken = config.voiceToken.trimmingCharacters(in: .whitespacesAndNewlines)
             if !cleanToken.isEmpty {
@@ -451,7 +474,8 @@ public final class SterlingVoiceClient: NSObject, ObservableObject {
                     lastError = "\(candidate.label): HTTP \(http.statusCode)"
                     continue
                 }
-                guard !data.isEmpty, data.count <= Self.maxWAVBytes else {
+                guard data.count >= 12, data.count <= Self.maxWAVBytes,
+                      data.starts(with: Data("RIFF".utf8)), data[8..<12] == Data("WAVE".utf8) else {
                     lastError = "\(candidate.label): Invalid audio payload size"
                     continue
                 }

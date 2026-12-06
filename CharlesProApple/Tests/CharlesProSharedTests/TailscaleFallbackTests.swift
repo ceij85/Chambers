@@ -248,8 +248,9 @@ struct TailscaleFallbackTests {
 
         let config = CharlesProEndpointConfig(
             selectedBackend: .omen,
-            omenURL: "https://blessedbook3.taildf04a1.ts.net",
-            bearerToken: "sk-openwebui-test"
+            omenURL: "https://webui.local",
+            bearerToken: "sk-openwebui-test",
+            usePriorityRouter: false
         )
         let store = CharlesProMobileStore(
             requestLoader: loader,
@@ -303,7 +304,7 @@ struct TailscaleFallbackTests {
         #expect(store.connectionStatus?.contains("Access Token") == true)
     }
 
-    @Test("Open WebUI streamed SSE response is decoded cleanly even when stream=false was requested")
+    @Test("Open WebUI SSE response is decoded cleanly when streaming is requested")
     func openWebUISSEFallbackDecodesCleanly() async {
         let tempDir = FileManager.default.temporaryDirectory
             .appendingPathComponent("CharlesProOpenWebUISSE-\(UUID().uuidString)", isDirectory: true)

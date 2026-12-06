@@ -94,11 +94,12 @@ public enum ChambersEditorialTheme {
     public static let caseTitleFont = Font.custom("Baskerville-SemiBold", size: 24, relativeTo: .title2)
     public static let stepHeadingFont = Font.custom("Baskerville-SemiBold", size: 20, relativeTo: .title3)
     public static let quoteFont = Font.custom("Baskerville", size: 15.5, relativeTo: .subheadline)
+    public static let citationFont = Font.custom("Baskerville-SemiBold", size: 13, relativeTo: .caption)
     public static let proseFont = Font.custom("AvenirNext-Regular", size: 15.5, relativeTo: .body)
     public static let proseMediumFont = Font.custom("AvenirNext-Medium", size: 15.5, relativeTo: .body)
     public static let promptFont = Font.custom("AvenirNext-Regular", size: 14.5, relativeTo: .subheadline)
     public static let captionFont = Font.custom("AvenirNext-Medium", size: 12.5, relativeTo: .caption)
-    public static let pinMonoFont = Font.system(.caption, design: .monospaced).weight(.semibold)
+    public static let pinMonoFont = Font.custom("AvenirNext-DemiBold", size: 12, relativeTo: .caption).monospacedDigit()
 
     public static let readableMaxWidth: CGFloat = 780
 }

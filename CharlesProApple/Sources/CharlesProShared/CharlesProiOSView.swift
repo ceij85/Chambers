@@ -109,6 +109,9 @@ public struct CharlesProAppleRootView: View {
         .tint(themeAccent)
         .preferredColorScheme(store.backdropStyle.prefersLightAppearance ? .light : .dark)
         .chambersKeyboardDismissToolbar()
+        .task(id: store.config.activeInferenceTarget?.url) {
+            await store.refreshAvailableModels()
+        }
         .onChange(of: store.selectedTab) { oldTab, newTab in
             guard oldTab != newTab else { return }
             if uiState.isNavigatingBack {
@@ -144,10 +147,17 @@ public struct CharlesProAppleRootView: View {
         }
         .fileImporter(
             isPresented: $uiState.showImageImporter,
-            allowedContentTypes: [.image],
+            allowedContentTypes: [.image, .pdf, .plainText, .rtf,
+                                  UTType(filenameExtension: "docx") ?? .data,
+                                  UTType(filenameExtension: "doc") ?? .data,
+                                  UTType(filenameExtension: "md") ?? .plainText],
             allowsMultipleSelection: false
         ) { result in
             if case .success(let urls) = result, let first = urls.first {
+                if ["pdf", "txt", "md", "doc", "docx", "rtf"].contains(first.pathExtension.lowercased()) {
+                    Task { await store.uploadDocument(from: first) }
+                    return
+                }
                 let didAccess = first.startAccessingSecurityScopedResource()
                 defer { if didAccess { first.stopAccessingSecurityScopedResource() } }
                 if let raw = try? Data(contentsOf: first) {
@@ -453,7 +463,7 @@ public struct CharlesProAppleRootView: View {
                                 ScholarEyebrow(text: "Academic Schedule")
                                 Spacer()
                                 Text("\(store.savedScheduleCourses.count) \(store.savedScheduleCourses.count == 1 ? "Course" : "Courses")")
-                                    .font(ScholarType.mono)
+                                    .font(ScholarType.caption.monospacedDigit())
                                     .foregroundStyle(ChambersEditorialTheme.inkTertiary)
                             }
                             ForEach(store.savedScheduleCourses) { course in
@@ -557,14 +567,16 @@ public struct CharlesProAppleRootView: View {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            ScholarCard(accentBorder: accent.opacity(0.32), padding: 18) {
+            ScholarCard(accentBorder: accent.opacity(0.32), padding: 18, interactive: true) {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack {
                         ScholarEyebrow(text: eyebrow)
                         Spacer()
                         Image(systemName: systemImage)
-                            .font(.title3)
+                            .font(.subheadline.weight(.semibold))
                             .foregroundStyle(accent)
+                            .frame(width: 34, height: 34)
+                            .chambersGlassAction(tint: accent)
                     }
                     Text(title)
                         .font(ScholarType.sectionTitle)
@@ -575,7 +587,7 @@ public struct CharlesProAppleRootView: View {
                         .lineSpacing(3)
                         .multilineTextAlignment(.leading)
                     Spacer(minLength: 4)
-                    HStack(spacing: 4) {
+                    HStack(spacing: 5) {
                         Text("Open \(title)")
                             .font(ScholarType.caption.weight(.semibold))
                             .foregroundStyle(accent)
@@ -825,13 +837,12 @@ public struct CharlesProAppleRootView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         HStack {
                             ScholarPill(
-                                text: rec.verification.isPassed ? "SOURCE CHECK PASSED" : "DIRECT READING CHECK",
-                                tint: rec.verification.isPassed ? ChambersEditorialTheme.verified : ChambersEditorialTheme.caution,
-                                monospaced: true
+                                text: rec.verification.isPassed ? "Sources Verified" : "Review Sources",
+                                tint: rec.verification.isPassed ? ChambersEditorialTheme.verified : ChambersEditorialTheme.caution
                             )
                             Spacer()
-                            Text("\(rec.verification.citationsVerifiedCount)/\(rec.verification.citationsTotalCount) quotes")
-                                .font(ScholarType.mono)
+                            Text("\(rec.verification.citationsVerifiedCount) of \(rec.verification.citationsTotalCount) quotes")
+                                .font(ScholarType.caption.monospacedDigit())
                                 .foregroundStyle(ChambersEditorialTheme.inkTertiary)
                         }
                         if !unverified.isEmpty {
@@ -913,14 +924,7 @@ public struct CharlesProAppleRootView: View {
                     .lineLimit(3...8)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 10)
-                    .background(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(ChambersEditorialTheme.notesCanvasFill)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                    .strokeBorder(ChambersEditorialTheme.notesCanvasBorder, lineWidth: 1)
-                            )
-                    )
+                    .chambersGlassWell(cornerRadius: 12)
             }
         }
     }
@@ -972,12 +976,13 @@ public struct CharlesProAppleRootView: View {
                                     .lineLimit(1)
                                     .fixedSize(horizontal: true, vertical: false)
                             }
-                            .font(ScholarType.caption)
+                            .font(ScholarType.caption.weight(.semibold))
                             .foregroundStyle(Color.white)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
-                            .background(Capsule().fill(ChambersEditorialTheme.accent))
+                            .padding(.horizontal, 13)
+                            .padding(.vertical, 7)
+                            .chambersGlassAction(prominent: true, tint: themeAccent)
                         }
+                        .buttonStyle(.plain)
                         .disabled(store.isGeneratingHypo || store.busyQuestionId != nil)
                     }
                     .padding(.horizontal, 2)
@@ -1005,10 +1010,10 @@ public struct CharlesProAppleRootView: View {
         return ScholarCard {
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    ScholarPill(text: q.stage, tint: ChambersEditorialTheme.accent, monospaced: true)
+                    ScholarPill(text: q.stage, tint: ChambersEditorialTheme.accent)
                     Spacer()
                     Text("p. \(q.anchorPage)")
-                        .font(ScholarType.mono)
+                        .font(ScholarType.citation)
                         .foregroundStyle(ChambersEditorialTheme.inkTertiary)
                 }
 
@@ -1022,20 +1027,11 @@ public struct CharlesProAppleRootView: View {
                     .lineLimit(2...6)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 9)
-                    .background(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(ChambersEditorialTheme.notesCanvasFill)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                    .strokeBorder(ChambersEditorialTheme.notesCanvasBorder, lineWidth: 1)
-                            )
-                    )
+                    .chambersGlassWell(cornerRadius: 12)
 
                 HStack {
                     DisclosureGroup("Show Model Guidance") {
-                        Text(formattedMarkdown(q.modelGuidance))
-                            .font(ScholarType.subhead)
-                            .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                        ChambersProseView(text: q.modelGuidance)
                             .padding(.top, 4)
                     }
                     .font(ScholarType.caption)
@@ -1050,9 +1046,10 @@ public struct CharlesProAppleRootView: View {
                             .font(ScholarType.bodyMedium)
                             .foregroundStyle(Color.white)
                             .padding(.horizontal, 14)
-                            .padding(.vertical, 6)
-                            .background(Capsule().fill(ChambersEditorialTheme.accent))
+                            .padding(.vertical, 7)
+                            .chambersGlassAction(prominent: true, tint: themeAccent)
                     }
+                    .buttonStyle(.plain)
                     .disabled(
                         isSubmittingThis
                         || store.busyQuestionId != nil
@@ -1072,21 +1069,11 @@ public struct CharlesProAppleRootView: View {
                                 contextLabel: record.sourceTitle
                             )
                         }
-                        Text(formattedMarkdown(feedback))
-                            .font(ScholarType.subhead)
-                            .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                            .lineSpacing(3)
+                        ChambersProseView(text: feedback)
                     }
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(ChambersEditorialTheme.notesCanvasFill)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                    .strokeBorder(ChambersEditorialTheme.accent.opacity(0.42), lineWidth: 1)
-                            )
-                    )
+                    .chambersGlassWell(cornerRadius: 12, tint: themeAccent)
                 }
             }
         }
@@ -1104,138 +1091,39 @@ public struct CharlesProAppleRootView: View {
         return "None Open"
     }
 
+    private var activeAssistantDisplayName: String {
+        store.brainPickerModels.first(where: { $0.id == store.selectedModelID })?.name ?? "Law Assistant"
+    }
+
     private var askSterlingContent: some View {
         VStack(spacing: 12) {
-            ScholarCard(padding: 14) {
+            // Compact Floating Consultation Header
+            ScholarCard(padding: 12, cornerRadius: 20) {
                 VStack(alignment: .leading, spacing: 10) {
-                    HStack {
-                        ScholarEyebrow(text: "Earl Grey's Workspace")
-                        Spacer()
-                        if !store.conversations.isEmpty {
-                            Menu {
-                                ForEach(store.conversations) { thread in
-                                    Button {
-                                        store.selectConversation(thread.id)
-                                    } label: {
-                                        if thread.id == store.activeConversationId {
-                                            Label(thread.title, systemImage: "checkmark")
-                                        } else {
-                                            Text(thread.title)
-                                        }
-                                    }
-                                }
-                            } label: {
-                                Label("Conversations (\(store.conversations.count))", systemImage: "clock.arrow.circlepath")
-                                    .font(ScholarType.caption.weight(.semibold))
-                                    .foregroundStyle(themeAccent)
-                            }
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 10) {
+                            earlGreyIdentityHeader
+                            Spacer(minLength: 8)
+                            earlGreyToolbarControls
                         }
-                        Button {
-                            chambersDismissKeyboard()
-                            store.startNewConversation()
-                        } label: {
-                            Label("New Chat", systemImage: "square.and.pencil")
-                                .font(ScholarType.caption.weight(.semibold))
-                                .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                        VStack(alignment: .leading, spacing: 8) {
+                            earlGreyIdentityHeader
+                            earlGreyToolbarControls
                         }
-                        .buttonStyle(.plain)
                     }
 
-                    HStack(spacing: 8) {
-                        ScholarEyebrow(text: "Grounding Context")
-                            .fixedSize(horizontal: true, vertical: false)
-                        Spacer(minLength: 6)
-                        Text(store.resolvedAskContextLabel)
-                            .font(ScholarType.caption.weight(.semibold))
-                            .foregroundStyle(themeAccent)
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 4)
-                            .background(Capsule().fill(themeAccent.opacity(0.14)))
-                    }
-
-                    Toggle(isOn: $store.includeActiveCaseContext) {
-                        Text("Ground Earl Grey in a case brief or saved analysis")
-                            .font(ScholarType.subhead)
-                            .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                    }
-                    .tint(themeAccent)
-
-                    if store.includeActiveCaseContext {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text("Source")
-                                .font(ScholarType.caption)
-                                .foregroundStyle(ChambersEditorialTheme.inkSecondary)
-
-                            Menu {
-                                Button {
-                                    store.askContextTarget = .activeCaseDesk
-                                } label: {
-                                    Text("Active Case Desk (\(activeDeskDisplayTitle))")
-                                }
-                                ForEach(store.guidedBriefs) { brief in
-                                    Button {
-                                        store.askContextTarget = .guidedBrief(brief.id)
-                                    } label: {
-                                        Text(
-                                            brief.sterlingBreakdown != nil
-                                                ? "\(brief.document.title) (Saved Analysis)"
-                                                : brief.document.title
-                                        )
-                                    }
-                                }
-                                ForEach(store.records) { rec in
-                                    Button {
-                                        store.askContextTarget = .legacyRecord(rec.recordId)
-                                    } label: {
-                                        Text("\(rec.sourceTitle) (Archived)")
-                                    }
-                                }
-                                Button {
-                                    store.askContextTarget = .none
-                                } label: {
-                                    Text("General Legal Study (No Case)")
-                                }
-                            } label: {
+                    if store.resolvedAskGuidedBrief != nil || store.resolvedAskLegacyRecord != nil {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            ChambersGlassContainer(spacing: 8) {
                                 HStack(spacing: 8) {
-                                    Text(store.resolvedAskContextLabel)
-                                        .font(ScholarType.subhead)
-                                        .foregroundStyle(themeAccent)
-                                        .lineLimit(1)
-                                        .truncationMode(.tail)
-                                    Spacer()
-                                    Image(systemName: "chevron.up.chevron.down")
-                                        .font(.caption.weight(.semibold))
-                                        .foregroundStyle(themeAccent)
-                                }
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 9)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                        .fill(ChambersEditorialTheme.notesCanvasFill)
-                                        .overlay(
-                                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                                .strokeBorder(ChambersEditorialTheme.notesCanvasBorder, lineWidth: 1)
-                                        )
-                                )
-                            }
-                        }
-
-                        if store.resolvedAskGuidedBrief != nil || store.resolvedAskLegacyRecord != nil {
-                            ScrollView(.horizontal, showsIndicators: false) {
-                                ChambersGlassContainer(spacing: 8) {
-                                    HStack(spacing: 8) {
-                                        seminarPrepChip("Explain in Plain English") {
-                                            "Explain \(store.resolvedAskContextLabel) in clear, plain English for a first-year law student: what happened, what the court decided, and why it matters."
-                                        }
-                                        seminarPrepChip("Speak Knowledgeably in Class") {
-                                            "Help me speak knowledgeably about \(store.resolvedAskContextLabel) in seminar. Give me the core rule, key factual anchors, and how to articulate the court's reasoning naturally."
-                                        }
-                                        seminarPrepChip("Cold-Call Prep") {
-                                            "What are the 2 hardest cold-call questions a professor might ask about \(store.resolvedAskContextLabel), and how should I answer them?"
-                                        }
+                                    seminarPrepChip("Explain in Plain English") {
+                                        "Explain \(store.resolvedAskContextLabel) in clear, plain English for a law student: what happened, what the court decided, and why it matters."
+                                    }
+                                    seminarPrepChip("Seminar Framing") {
+                                        "Help me speak knowledgeably about \(store.resolvedAskContextLabel) in seminar. Give me the core rule, key factual anchors, and how to articulate the court's reasoning naturally."
+                                    }
+                                    seminarPrepChip("Cold-Call Prep") {
+                                        "What are the 2 hardest cold-call questions a professor might ask about \(store.resolvedAskContextLabel), and how should I approach answering them?"
                                     }
                                 }
                             }
@@ -1244,8 +1132,9 @@ public struct CharlesProAppleRootView: View {
                 }
             }
 
+            // Conversational Dialogue Stream
             ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 14) {
                     if let blocked = store.directAskPolicyDecision.blockedMessage {
                         ScholarCard(accentBorder: ChambersEditorialTheme.caution, padding: 12) {
                             HStack(alignment: .top, spacing: 8) {
@@ -1280,46 +1169,10 @@ public struct CharlesProAppleRootView: View {
                     }
 
                     if store.directMessages.isEmpty {
-                        ScholarCard(padding: 18) {
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text("Ready to explore \(store.resolvedAskContextLabel)")
-                                    .font(ScholarType.cardHeading)
-                                    .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                                Text("Ask Earl Grey to break down a rule in plain language, stress-test a cold-call answer, summarize doctrinal tension, or parse an uploaded reading schedule screenshot.")
-                                    .font(ScholarType.subhead)
-                                    .foregroundStyle(ChambersEditorialTheme.inkSecondary)
-                                    .lineSpacing(3)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        }
+                        earlGreyEmptyConsultationView
                     } else {
                         ForEach(store.directMessages) { msg in
-                            ScholarCard(accentBorder: msg.isUser ? nil : themeAccent.opacity(0.45)) {
-                                VStack(alignment: .leading, spacing: 6) {
-                                    HStack {
-                                        ScholarEyebrow(text: msg.isUser ? "You" : "Earl Grey")
-                                        if let att = msg.attachmentLabel {
-                                            ScholarPill(text: att, tint: ChambersEditorialTheme.inkSecondary)
-                                        }
-                                        Spacer()
-                                        if !msg.isUser {
-                                            let activePolicy = store.resolvedAskGuidedBrief?.resolvedPolicyMode
-                                                ?? store.resolvedAskLegacyRecord?.resolvedPolicyMode
-                                                ?? store.workspacePolicy
-                                            voiceControlButtons(
-                                                text: msg.text,
-                                                sourceID: msg.id.uuidString,
-                                                policy: activePolicy,
-                                                contextLabel: store.resolvedAskContextLabel
-                                            )
-                                        }
-                                    }
-                                    Text(formattedMarkdown(msg.text))
-                                        .font(ScholarType.body)
-                                        .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                                        .lineSpacing(3)
-                                }
-                            }
+                            conversationalTurnRow(msg)
                         }
                     }
                 }
@@ -1327,10 +1180,12 @@ public struct CharlesProAppleRootView: View {
                 .padding(.vertical, 4)
             }
             .chambersInteractiveScroll()
+            .defaultScrollAnchor(.bottom)
             .frame(maxHeight: .infinity)
 
-            ScholarCard(padding: 12) {
-                VStack(alignment: .leading, spacing: 10) {
+            // Floating Liquid Glass Composer Dock
+            ScholarCard(padding: 10, cornerRadius: 22) {
+                VStack(alignment: .leading, spacing: 8) {
                     if let label = store.pendingAttachmentLabel {
                         HStack(spacing: 8) {
                             Image(systemName: "photo")
@@ -1347,7 +1202,7 @@ public struct CharlesProAppleRootView: View {
                                     .font(ScholarType.caption.weight(.semibold))
                                     .foregroundStyle(themeAccent)
                             }
-                            .disabled(store.isExtractingSchedule)
+                            .disabled(store.isExtractingSchedule || store.isBusy)
 
                             Button {
                                 store.clearAttachedImage()
@@ -1359,43 +1214,75 @@ public struct CharlesProAppleRootView: View {
                         }
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
-                        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(ChambersEditorialTheme.paperSubtle))
+                        .chambersGlassWell(cornerRadius: 10)
                     }
 
-                    TextField("Ask Earl Grey about a case, concept, or attached screenshot...", text: $store.directPrompt, axis: .vertical)
+                    ForEach(store.pendingDocuments) { document in
+                        HStack(spacing: 8) {
+                            Image(systemName: "doc.text").foregroundStyle(themeAccent)
+                            Text(document.name).lineLimit(1)
+                            Spacer()
+                            Button { store.removePendingDocument(document.id) } label: {
+                                Image(systemName: "xmark.circle.fill")
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(store.isBusy)
+                        }
+                        .font(ScholarType.caption)
+                        .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .chambersGlassWell(cornerRadius: 10)
+                    }
+
+                    if let status = store.documentUploadStatus {
+                        HStack {
+                            Text(status)
+                                .font(ScholarType.caption)
+                                .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                            if store.isUploadingDocument {
+                                Spacer()
+                                Button("Stop") { store.cancelDocumentUpload() }
+                                    .font(ScholarType.caption)
+                            }
+                        }
+                    }
+
+                    TextField("Talk through a case, rule, or reading with Earl Grey...", text: $store.directPrompt, axis: .vertical)
                         .font(ScholarType.body)
                         .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                        .lineLimit(2...5)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 9)
-                        .background(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .fill(ChambersEditorialTheme.notesCanvasFill)
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                        .strokeBorder(ChambersEditorialTheme.notesCanvasBorder, lineWidth: 0.75)
-                                )
-                        )
+                        .lineLimit(1...5)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .chambersGlassWell(cornerRadius: 16)
 
-                    ChambersGlassContainer(spacing: 10) {
-                        HStack(spacing: 10) {
+                    ChambersGlassContainer(spacing: 8) {
+                        HStack(spacing: 8) {
                             #if canImport(PhotosUI)
                             PhotosPicker(selection: $uiState.selectedPhotoItem, matching: .images) {
                                 Label("Photo", systemImage: "photo.badge.plus")
-                                    .font(ScholarType.caption)
+                                    .font(ScholarType.caption.weight(.medium))
                                     .foregroundStyle(themeAccent)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .chambersGlassAction(tint: themeAccent)
                             }
                             .buttonStyle(.plain)
+                            .disabled(store.isBusy || store.isUploadingDocument)
                             #endif
 
                             Button {
                                 uiState.showImageImporter = true
                             } label: {
-                                Label("File", systemImage: "paperclip")
-                                    .font(ScholarType.caption)
+                                Label("Attach", systemImage: "paperclip")
+                                    .font(ScholarType.caption.weight(.medium))
                                     .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .chambersGlassAction()
                             }
                             .buttonStyle(.plain)
+                            .disabled(store.isBusy || store.isUploadingDocument)
 
                             if voice.state.isActive {
                                 Text(voice.state.label)
@@ -1403,9 +1290,9 @@ public struct CharlesProAppleRootView: View {
                                     .foregroundStyle(ChambersEditorialTheme.inkTertiary)
                                     .lineLimit(1)
                             } else if store.isBusy {
-                                Text("Earl Grey is thinking...")
+                                Text("Reviewing…")
                                     .font(ScholarType.caption)
-                                    .foregroundStyle(ChambersEditorialTheme.inkTertiary)
+                                    .foregroundStyle(themeAccent)
                                     .lineLimit(1)
                             }
 
@@ -1413,29 +1300,373 @@ public struct CharlesProAppleRootView: View {
 
                             Button {
                                 chambersDismissKeyboard()
-                                Task { await store.sendDirectAsk() }
+                                if store.isBusy { store.cancelDirectAsk() }
+                                else { Task { await store.sendDirectAsk() } }
                             } label: {
-                                Text(store.isBusy ? "Sending..." : "Ask Earl Grey")
-                                    .font(ScholarType.bodyMedium)
-                                    .foregroundStyle(Color.white)
-                                    .padding(.horizontal, 16)
-                                    .padding(.vertical, 8)
-                                    .chambersGlassAction(prominent: true, tint: themeAccent)
+                                HStack(spacing: 5) {
+                                    Image(systemName: store.isBusy ? "stop.fill" : "arrow.up")
+                                        .font(.caption.weight(.bold))
+                                    Text(store.isBusy ? "Stop" : "Send")
+                                        .font(ScholarType.subhead.weight(.semibold))
+                                }
+                                .foregroundStyle(Color.white)
+                                .padding(.horizontal, 15)
+                                .padding(.vertical, 7)
+                                .chambersGlassAction(prominent: true, tint: store.isBusy ? ChambersEditorialTheme.caution : themeAccent)
                             }
                             .buttonStyle(.plain)
-                            .disabled(store.isBusy || store.directPrompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                            .disabled(store.isUploadingDocument || (!store.isBusy && store.directPrompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
                         }
                     }
                 }
             }
         }
-        .frame(maxWidth: 1040, maxHeight: .infinity)
-        .padding(.horizontal, 24)
-        .padding(.vertical, 14)
+        .frame(maxWidth: 980, maxHeight: .infinity)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
     }
 
+    private var earlGreyIdentityHeader: some View {
+        HStack(spacing: 10) {
+            ZStack {
+                Circle()
+                    .fill(themeAccent.opacity(0.16))
+                Image(systemName: "scale.3d")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(themeAccent)
+            }
+            .frame(width: 34, height: 34)
+            .chambersGlassAction(tint: themeAccent)
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Earl Grey")
+                    .font(ScholarType.cardHeading)
+                    .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                    .lineLimit(1)
+
+                Menu {
+                    Button {
+                        store.includeActiveCaseContext = true
+                        store.askContextTarget = .activeCaseDesk
+                    } label: {
+                        Text("Active Case Desk (\(activeDeskDisplayTitle))")
+                    }
+                    ForEach(store.guidedBriefs) { brief in
+                        Button {
+                            store.includeActiveCaseContext = true
+                            store.askContextTarget = .guidedBrief(brief.id)
+                        } label: {
+                            Text(
+                                brief.sterlingBreakdown != nil
+                                    ? "\(brief.document.title) (Saved Analysis)"
+                                    : brief.document.title
+                            )
+                        }
+                    }
+                    ForEach(store.records) { rec in
+                        Button {
+                            store.includeActiveCaseContext = true
+                            store.askContextTarget = .legacyRecord(rec.recordId)
+                        } label: {
+                            Text("\(rec.sourceTitle) (Archived)")
+                        }
+                    }
+                    Divider()
+                    Button {
+                        store.includeActiveCaseContext = false
+                        store.askContextTarget = .none
+                    } label: {
+                        Text("General Legal Study (No Case)")
+                    }
+                } label: {
+                    HStack(spacing: 4) {
+                        Text(store.includeActiveCaseContext ? store.resolvedAskContextLabel : "General Legal Study")
+                            .font(ScholarType.caption)
+                            .foregroundStyle(themeAccent)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundStyle(themeAccent.opacity(0.85))
+                    }
+                }
+            }
+        }
+    }
+
+    private var earlGreyToolbarControls: some View {
+        ChambersGlassContainer(spacing: 8) {
+            HStack(spacing: 8) {
+                Menu {
+                    ForEach(store.brainPickerModels) { model in
+                        Button {
+                            store.selectModel(model.id)
+                        } label: {
+                            if model.id == store.selectedModelID {
+                                Label(model.name, systemImage: "checkmark")
+                            } else {
+                                Text(model.name)
+                            }
+                        }
+                    }
+                    Divider()
+                    Button {
+                        Task { await store.refreshAvailableModels() }
+                    } label: {
+                        Label("Refresh Available Modes", systemImage: "arrow.clockwise")
+                    }
+                    .disabled(store.isRefreshingModels || store.workspacePolicy == .strictNoAI)
+                } label: {
+                    HStack(spacing: 5) {
+                        Text(activeAssistantDisplayName)
+                            .lineLimit(1)
+                        Image(systemName: "chevron.up.chevron.down")
+                            .font(.system(size: 9, weight: .semibold))
+                    }
+                    .font(ScholarType.caption.weight(.semibold))
+                    .foregroundStyle(themeAccent)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .chambersGlassAction(tint: themeAccent)
+                }
+                .disabled(store.isBusy)
+
+                if !store.conversations.isEmpty {
+                    Menu {
+                        ForEach(store.conversations) { thread in
+                            Button {
+                                store.selectConversation(thread.id)
+                            } label: {
+                                if thread.id == store.activeConversationId {
+                                    Label(thread.title, systemImage: "checkmark")
+                                } else {
+                                    Text(thread.title)
+                                }
+                            }
+                        }
+                    } label: {
+                        Image(systemName: "clock.arrow.circlepath")
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                            .frame(width: 30, height: 30)
+                            .chambersGlassAction()
+                    }
+                    .accessibilityLabel("Past Conversations")
+                }
+
+                Button {
+                    chambersDismissKeyboard()
+                    store.startNewConversation()
+                } label: {
+                    Image(systemName: "square.and.pencil")
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                        .frame(width: 30, height: 30)
+                        .chambersGlassAction()
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("New Conversation")
+            }
+        }
+    }
+
+    private var earlGreyEmptyConsultationView: some View {
+        ScholarCard(accentBorder: themeAccent.opacity(0.24), padding: 20) {
+            VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Good to see you in Chambers.")
+                        .font(ScholarType.sectionTitle)
+                        .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                    Text("We can walk through \(store.resolvedAskContextLabel) together—plain-English case framing, cold-call rehearsals, or turning an attached reading schedule into a study plan.")
+                        .font(ScholarType.subhead)
+                        .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                        .lineSpacing(3)
+                }
+
+                ChambersGlassContainer(spacing: 8) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        starterPromptButton("Walk me through what the court actually decided and why.")
+                        starterPromptButton("How should I explain the core rule cleanly in class?")
+                        starterPromptButton("Give me a quick two-question cold-call warm-up.")
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func starterPromptButton(_ prompt: String) -> some View {
+        Button {
+            chambersDismissKeyboard()
+            Task { await store.sendDirectAsk(prompt) }
+        } label: {
+            HStack(spacing: 8) {
+                Text("“\(prompt)”")
+                    .font(ScholarType.subhead)
+                    .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                    .multilineTextAlignment(.leading)
+                Spacer()
+                Image(systemName: "arrow.up.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(themeAccent)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 9)
+            .chambersGlassAction(tint: themeAccent, cornerRadius: 14)
+        }
+        .buttonStyle(.plain)
+        .disabled(store.isBusy)
+    }
+
     @ViewBuilder
+    private func conversationalTurnRow(_ msg: DirectDeskMessage) -> some View {
+        if msg.isUser {
+            HStack {
+                Spacer(minLength: 42)
+                ScholarCard(accentBorder: themeAccent.opacity(0.35), padding: 14, cornerRadius: 20) {
+                    VStack(alignment: .trailing, spacing: 8) {
+                        if let data = msg.imageData {
+                            messageThumbnail(data)
+                        }
+                        if let att = msg.attachmentLabel {
+                            ScholarPill(text: att, tint: themeAccent)
+                        }
+                        if !msg.text.isEmpty {
+                            Text(msg.text)
+                                .font(ScholarType.body)
+                                .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                                .lineSpacing(3)
+                                .multilineTextAlignment(.leading)
+                        }
+                    }
+                }
+                .frame(maxWidth: 640, alignment: .trailing)
+            }
+        } else {
+            HStack {
+                ScholarCard(accentBorder: themeAccent.opacity(0.24), padding: 16, cornerRadius: 20) {
+                    HStack(alignment: .top, spacing: 12) {
+                        Rectangle()
+                            .fill(themeAccent.opacity(0.60))
+                            .frame(width: 2.5)
+                            .clipShape(Capsule())
+                            .padding(.vertical, 2)
+
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack(spacing: 8) {
+                                Text("Earl Grey")
+                                    .font(ScholarType.cardHeading)
+                                    .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+
+                                if let modelID = msg.modelID {
+                                    Text("· \(CharlesProMobileStore.shortModelLabel(modelID))")
+                                        .font(ScholarType.caption)
+                                        .foregroundStyle(ChambersEditorialTheme.inkTertiary)
+                                }
+
+                                Spacer()
+
+                                if (msg.completionState == nil || msg.completionState == "complete"), !msg.text.isEmpty {
+                                    let activePolicy = store.resolvedAskGuidedBrief?.resolvedPolicyMode
+                                        ?? store.resolvedAskLegacyRecord?.resolvedPolicyMode
+                                        ?? store.workspacePolicy
+                                    voiceControlButtons(
+                                        text: msg.text,
+                                        sourceID: msg.id.uuidString,
+                                        policy: activePolicy,
+                                        contextLabel: store.resolvedAskContextLabel
+                                    )
+                                }
+                            }
+
+                            if let thinking = msg.thinking, !thinking.isEmpty {
+                                DisclosureGroup("Reasoning notes") {
+                                    Text(thinking)
+                                        .font(ScholarType.caption)
+                                        .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                                        .lineSpacing(2.5)
+                                        .textSelection(.enabled)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .padding(.top, 4)
+                                }
+                                .font(ScholarType.caption)
+                                .foregroundStyle(ChambersEditorialTheme.inkTertiary)
+                                .tint(themeAccent)
+                            }
+
+                            if msg.completionState == "streaming", msg.text.isEmpty {
+                                HStack(spacing: 8) {
+                                    ProgressView().controlSize(.small)
+                                    Text("Earl Grey is considering your question…")
+                                        .font(ScholarType.subhead)
+                                        .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                                }
+                                .padding(.vertical, 4)
+                            }
+
+                            if msg.completionState == "stopped" || msg.completionState == "failed" {
+                                Text(msg.completionState == "stopped" ? "Paused · Partial note preserved" : "Connection interrupted · Partial note preserved")
+                                    .font(ScholarType.caption)
+                                    .foregroundStyle(ChambersEditorialTheme.caution)
+                            }
+
+                            if !msg.text.isEmpty {
+                                ChambersProseView(text: msg.text)
+                            }
+                        }
+                    }
+                }
+                .frame(maxWidth: 780, alignment: .leading)
+                Spacer(minLength: 18)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func messageThumbnail(_ data: Data) -> some View {
+        #if canImport(UIKit)
+        if let image = UIImage(data: data) {
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFit()
+                .frame(maxHeight: 160)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+        #elseif canImport(AppKit)
+        if let image = NSImage(data: data) {
+            Image(nsImage: image)
+                .resizable()
+                .scaledToFit()
+                .frame(maxHeight: 160)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+        #endif
+    }
+
+    @ViewBuilder
+    private var brainPicker: some View {
+        HStack(spacing: 8) {
+            Picker("Mode", selection: Binding(get: { store.selectedModelID }, set: { store.selectModel($0) })) {
+                ForEach(store.brainPickerModels) { model in
+                    Text(model.name).tag(model.id)
+                }
+            }
+            .pickerStyle(.menu)
+            .font(ScholarType.subhead)
+            .tint(themeAccent)
+            .disabled(store.isBusy)
+            Spacer()
+            Button { Task { await store.refreshAvailableModels() } } label: {
+                Image(systemName: "arrow.clockwise")
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(themeAccent)
+            .disabled(store.isRefreshingModels || store.isBusy || store.workspacePolicy == .strictNoAI)
+            .accessibilityLabel("Refresh available assistant modes")
+        }
+    }
+
     private func seminarPrepChip(_ label: String, buildPrompt: @escaping () -> String) -> some View {
         Button {
             chambersDismissKeyboard()
@@ -1496,19 +1727,15 @@ public struct CharlesProAppleRootView: View {
                     }
                 } label: {
                     Label("Listen", systemImage: "speaker.wave.2.fill")
-                        .font(ScholarType.caption)
-                        .foregroundStyle(ChambersEditorialTheme.accent)
+                        .font(ScholarType.caption.weight(.medium))
+                        .foregroundStyle(themeAccent)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 5)
+                        .chambersGlassAction(tint: themeAccent)
                 }
                 .buttonStyle(.plain)
             }
         }
-    }
-
-    private func formattedMarkdown(_ text: String) -> AttributedString {
-        let options = AttributedString.MarkdownParsingOptions(
-            interpretedSyntax: .inlineOnlyPreservingWhitespace
-        )
-        return (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
     }
 
     // MARK: - Open Opinions Card (Single New PDF Entry Point in Sidebar)
@@ -1570,8 +1797,8 @@ public struct CharlesProAppleRootView: View {
                                         .font(.caption)
                                         .foregroundStyle(themeAccent)
                                 } else {
-                                    Text("PDF")
-                                        .font(ScholarType.monoBold)
+                                    Text("Brief")
+                                        .font(ScholarType.caption.weight(.medium))
                                         .foregroundStyle(themeAccent)
                                 }
                             }
@@ -1610,6 +1837,33 @@ public struct CharlesProAppleRootView: View {
 
     @ViewBuilder
     private var settingsBlocks: some View {
+        ScholarCard {
+            VStack(alignment: .leading, spacing: 10) {
+                ScholarEyebrow(text: "About Chambers")
+                LabeledContent("Version", value: ChambersBuildInfo.current.version)
+                LabeledContent("Build", value: ChambersBuildInfo.current.build)
+                if !ChambersBuildInfo.current.releaseName.isEmpty {
+                    Text(ChambersBuildInfo.current.releaseName)
+                        .foregroundStyle(themeAccent)
+                    Text("Release: \(ChambersBuildInfo.current.releaseDate)")
+                        .font(ScholarType.caption)
+                        .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                }
+                Button("Copy Build Info") {
+                    #if canImport(UIKit)
+                    UIPasteboard.general.string = ChambersBuildInfo.current.copyDescription
+                    #elseif canImport(AppKit)
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(ChambersBuildInfo.current.copyDescription, forType: .string)
+                    #endif
+                }
+                .foregroundStyle(themeAccent)
+            }
+            .font(ScholarType.subhead)
+            .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+            .textSelection(.enabled)
+        }
+
         ScholarCard {
             VStack(alignment: .leading, spacing: 10) {
                 ScholarEyebrow(text: "Appearance & Paper Surface")
@@ -1688,8 +1942,20 @@ public struct CharlesProAppleRootView: View {
                     )
                 }
 
+                brainPicker
+                if store.config.selectedBackend == .omen {
+                    Toggle("Use OMEN priority routing", isOn: $store.config.usePriorityRouter)
+                        .font(ScholarType.subhead)
+                        .tint(themeAccent)
+                }
+                if let discovery = store.modelDiscoveryStatus {
+                    Text(discovery)
+                        .font(ScholarType.caption)
+                        .foregroundStyle(ChambersEditorialTheme.inkSecondary)
+                }
+
                 SecureField("Access Key", text: $store.config.bearerToken)
-                    .font(ScholarType.mono)
+                    .font(ScholarType.subhead)
                     .foregroundStyle(ChambersEditorialTheme.inkPrimary)
                     .autocorrectionDisabled()
                     #if os(iOS)
@@ -1697,14 +1963,7 @@ public struct CharlesProAppleRootView: View {
                     #endif
                     .padding(.horizontal, 12)
                     .padding(.vertical, 9)
-                    .background(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(ChambersEditorialTheme.notesCanvasFill)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                    .strokeBorder(ChambersEditorialTheme.notesCanvasBorder, lineWidth: 0.75)
-                            )
-                    )
+                    .chambersGlassWell(cornerRadius: 12)
 
                 HStack(spacing: 12) {
                     Button("Save Settings") {
@@ -1744,7 +2003,7 @@ public struct CharlesProAppleRootView: View {
                     isURL: true
                 )
                 SecureField("Voice Access Key (Optional)", text: $voice.config.voiceToken)
-                    .font(ScholarType.mono)
+                    .font(ScholarType.subhead)
                     .foregroundStyle(ChambersEditorialTheme.inkPrimary)
                     .autocorrectionDisabled()
                     #if os(iOS)
@@ -1752,14 +2011,7 @@ public struct CharlesProAppleRootView: View {
                     #endif
                     .padding(.horizontal, 12)
                     .padding(.vertical, 9)
-                    .background(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(ChambersEditorialTheme.notesCanvasFill)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                    .strokeBorder(ChambersEditorialTheme.notesCanvasBorder, lineWidth: 0.75)
-                            )
-                    )
+                    .chambersGlassWell(cornerRadius: 12)
 
                 Stepper(
                     value: $voice.config.playbackRate,
@@ -1860,19 +2112,12 @@ public struct CharlesProAppleRootView: View {
     @ViewBuilder
     private func styledHostField(placeholder: String, text: Binding<String>, isURL: Bool) -> some View {
         let base = TextField(placeholder, text: text)
-            .font(ScholarType.mono)
+            .font(ScholarType.subhead)
             .foregroundStyle(ChambersEditorialTheme.inkPrimary)
             .autocorrectionDisabled()
             .padding(.horizontal, 12)
             .padding(.vertical, 9)
-            .background(
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(ChambersEditorialTheme.notesCanvasFill)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .strokeBorder(ChambersEditorialTheme.notesCanvasBorder, lineWidth: 1)
-                    )
-            )
+            .chambersGlassWell(cornerRadius: 12)
         #if os(iOS)
         if isURL {
             base
@@ -2040,7 +2285,7 @@ public struct CharlesProAppleRootView: View {
                                                 .joined(separator: " · ")
                                             if !meta.isEmpty {
                                                 Text(meta)
-                                                    .font(ScholarType.mono)
+                                                    .font(ScholarType.citation)
                                                     .foregroundStyle(ChambersEditorialTheme.accent)
                                             }
 
@@ -2070,10 +2315,11 @@ public struct CharlesProAppleRootView: View {
                                                     Text(store.isImportingCaseLaw ? "Importing..." : "Import to Case Desk")
                                                         .font(ScholarType.caption.weight(.semibold))
                                                         .foregroundStyle(Color.white)
-                                                        .padding(.horizontal, 12)
-                                                        .padding(.vertical, 6)
-                                                        .background(Capsule().fill(ChambersEditorialTheme.accent))
+                                                        .padding(.horizontal, 13)
+                                                        .padding(.vertical, 7)
+                                                        .chambersGlassAction(prominent: true, tint: themeAccent)
                                                 }
+                                                .buttonStyle(.plain)
                                                 .disabled(store.isImportingCaseLaw)
                                             }
                                             .padding(.top, 2)
@@ -2126,15 +2372,11 @@ public struct CharlesProAppleRootView: View {
             Task { await store.searchPublicCaseLaw(query: query) }
         } label: {
             Text(query)
-                .font(ScholarType.mono)
+                .font(ScholarType.citation)
                 .foregroundStyle(ChambersEditorialTheme.accent)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(
-                    Capsule()
-                        .fill(ChambersEditorialTheme.notesCanvasFill)
-                        .overlay(Capsule().strokeBorder(ChambersEditorialTheme.accent.opacity(0.45), lineWidth: 1))
-                )
+                .padding(.horizontal, 11)
+                .padding(.vertical, 6)
+                .chambersGlassAction(tint: themeAccent)
         }
         .buttonStyle(.plain)
     }

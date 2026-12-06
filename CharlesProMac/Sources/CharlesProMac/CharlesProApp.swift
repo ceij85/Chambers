@@ -1,10 +1,14 @@
 import AppKit
 import CharlesProMacCore
 import SwiftUI
+import class CharlesProShared.CharlesProMobileStore
+import struct CharlesProShared.CharlesProAppleRootView
+import struct CharlesProShared.ChambersBuildInfo
 
 @main
 struct CharlesProMacApp: App {
     @StateObject private var store = CharlesProStore()
+    @StateObject private var earlStore = CharlesProMobileStore()
 
     init() {
         NSApplication.shared.setActivationPolicy(.regular)
@@ -12,12 +16,39 @@ struct CharlesProMacApp: App {
     }
 
     var body: some Scene {
-        WindowGroup("Charles Pro") {
+        WindowGroup("Charles Pro — \(ChambersBuildInfo.current.compactVersion)") {
             CharlesProRootView(store: store)
                 .frame(minWidth: 1120, minHeight: 740)
                 .preferredColorScheme(.dark)
         }
         .windowStyle(.automatic)
+        .commands {
+            EarlWorkspaceCommands()
+            CommandGroup(replacing: .appInfo) {
+                Button("About Chambers") {
+                    NSApplication.shared.orderFrontStandardAboutPanel(options: [
+                        .applicationName: "Chambers",
+                        .applicationVersion: ChambersBuildInfo.current.version,
+                        .version: ChambersBuildInfo.current.build
+                    ])
+                }
+            }
+        }
+
+        WindowGroup("Chambers — Earl Grey · \(ChambersBuildInfo.current.compactVersion)", id: "earl-grey") {
+            CharlesProAppleRootView(store: earlStore)
+                .frame(minWidth: 900, minHeight: 680)
+        }
+    }
+}
+
+private struct EarlWorkspaceCommands: Commands {
+    @Environment(\.openWindow) private var openWindow
+    var body: some Commands {
+        CommandGroup(after: .newItem) {
+            Button("Open Earl Grey Workspace") { openWindow(id: "earl-grey") }
+                .keyboardShortcut("e", modifiers: [.command, .shift])
+        }
     }
 }
 
@@ -47,6 +78,7 @@ struct CharlesProRootView: View {
 
 struct ScholarSidebarView: View {
     @ObservedObject var store: CharlesProStore
+    @Environment(\.openWindow) private var openWindow
 
     private static let isoIn: ISO8601DateFormatter = {
         let f = ISO8601DateFormatter()
@@ -80,8 +112,18 @@ struct ScholarSidebarView: View {
                     Text("Law Student & Tech Attorney Desk")
                         .font(ScholarType.subhead)
                         .foregroundStyle(ScholarPalette.inkMuted)
+                    Text(ChambersBuildInfo.current.displayVersion)
+                        .font(ScholarType.caption)
+                        .foregroundStyle(ScholarPalette.inkMuted)
                 }
                 .padding(.top, 8)
+
+                Button { openWindow(id: "earl-grey") } label: {
+                    Label("Earl Grey Workspace", systemImage: "bubble.left.and.text.bubble.right")
+                        .font(ScholarType.subhead)
+                        .foregroundStyle(ScholarPalette.brass)
+                }
+                .buttonStyle(.plain)
 
                 // Intake Card (Liquid Glass)
                 ScholarCard(padding: 15) {

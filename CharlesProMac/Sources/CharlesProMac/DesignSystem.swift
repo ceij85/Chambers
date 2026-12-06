@@ -1,55 +1,49 @@
 import SwiftUI
 
-// MARK: - Unified Modern Scholar + Native Apple Liquid Glass Palette
-// Single coherent visual language across the entire app:
-// rich atmospheric slate-and-brass backdrop + genuine macOS 26+ Liquid Glass surfaces
-// + one strict typography hierarchy. Zero random blue headers.
+// MARK: - Signature Optical Liquid Glass Design System (Native macOS Chambers)
+// Matches the shared iOS/iPadOS Chambers visual language:
+// Cobalt Skyline optical depth + architectural light caustics + Baskerville & Avenir Next +
+// Clear Liquid Glass with dual-bevel specular refraction and floating crystal elevation.
 
 enum ScholarPalette {
-    static let canvasDeep = Color(red: 0.05, green: 0.06, blue: 0.09)
-    static let canvasMid = Color(red: 0.09, green: 0.11, blue: 0.15)
-    static let canvasGlowSlate = Color(red: 0.20, green: 0.27, blue: 0.36)
-    static let canvasGlowBrass = Color(red: 0.56, green: 0.42, blue: 0.22)
-    static let canvasGlowEmerald = Color(red: 0.14, green: 0.30, blue: 0.28)
+    static let canvasDeep = Color(red: 0.045, green: 0.125, blue: 0.330)
+    static let canvasMid = Color(red: 0.095, green: 0.255, blue: 0.560)
+    static let canvasGlowSlate = Color(red: 0.16, green: 0.44, blue: 0.88)
+    static let canvasGlowBrass = Color(red: 0.28, green: 0.60, blue: 1.00)
+    static let canvasGlowEmerald = Color(red: 0.46, green: 0.72, blue: 1.00)
 
-    static let surfaceOpaque = Color(red: 0.11, green: 0.13, blue: 0.17)
-    static let hairline = Color.white.opacity(0.14)
-    static let hairlineStrong = Color.white.opacity(0.26)
+    static let surfaceOpaque = Color(red: 0.085, green: 0.105, blue: 0.145)
+    static let hairline = Color.white.opacity(0.18)
+    static let hairlineStrong = Color.white.opacity(0.32)
 
-    static let inkPrimary = Color(red: 0.96, green: 0.95, blue: 0.92)
-    static let inkSecondary = Color(red: 0.76, green: 0.78, blue: 0.82)
-    static let inkMuted = Color(red: 0.56, green: 0.59, blue: 0.65)
+    static let inkPrimary = Color(red: 0.965, green: 0.962, blue: 0.948)
+    static let inkSecondary = Color(red: 0.820, green: 0.848, blue: 0.900)
+    static let inkMuted = Color(red: 0.630, green: 0.665, blue: 0.730)
 
-    static let brass = Color(red: 0.86, green: 0.71, blue: 0.44)
-    static let brassSoft = Color(red: 0.86, green: 0.71, blue: 0.44).opacity(0.18)
+    static let brass = Color(red: 0.46, green: 0.73, blue: 1.00)
+    static let brassSoft = Color(red: 0.46, green: 0.73, blue: 1.00).opacity(0.18)
 
-    static let verified = Color(red: 0.35, green: 0.78, blue: 0.56)
-    static let warning = Color(red: 0.92, green: 0.70, blue: 0.34)
-    static let danger = Color(red: 0.90, green: 0.40, blue: 0.40)
+    static let verified = Color(red: 0.40, green: 0.81, blue: 0.64)
+    static let warning = Color(red: 0.945, green: 0.715, blue: 0.355)
+    static let danger = Color(red: 0.945, green: 0.445, blue: 0.445)
 }
-
-// MARK: - Centralized Typography Hierarchy
-// Strictly three intentional roles across every view:
-// 1. Serif (New York) for legal titles and section headings
-// 2. Sans (SF Pro) for prose, controls, and navigation
-// 3. Monospaced (SF Mono) strictly for citations, SHA-256, and page anchors
 
 enum ScholarType {
-    static let displayTitle = Font.system(size: 26, weight: .semibold, design: .serif)
-    static let sectionTitle = Font.system(size: 18, weight: .semibold, design: .serif)
-    static let cardHeading = Font.system(size: 15, weight: .semibold, design: .serif)
+    static let displayTitle = Font.custom("Baskerville-SemiBold", size: 26, relativeTo: .title2)
+    static let sectionTitle = Font.custom("Baskerville-SemiBold", size: 19, relativeTo: .title3)
+    static let cardHeading = Font.custom("Baskerville-SemiBold", size: 16, relativeTo: .headline)
 
-    static let body = Font.system(size: 13.5, weight: .regular, design: .default)
-    static let bodyMedium = Font.system(size: 13.5, weight: .medium, design: .default)
-    static let subhead = Font.system(size: 12, weight: .medium, design: .default)
-    static let caption = Font.system(size: 11, weight: .medium, design: .default)
-    static let eyebrow = Font.system(size: 10.5, weight: .semibold, design: .default)
+    static let body = Font.custom("AvenirNext-Regular", size: 14.5, relativeTo: .body)
+    static let bodyMedium = Font.custom("AvenirNext-Medium", size: 14.5, relativeTo: .body)
+    static let subhead = Font.custom("AvenirNext-Medium", size: 13, relativeTo: .subheadline)
+    static let caption = Font.custom("AvenirNext-Medium", size: 12, relativeTo: .caption)
+    static let eyebrow = Font.custom("AvenirNext-DemiBold", size: 11, relativeTo: .caption2)
 
-    static let mono = Font.system(size: 11.5, weight: .regular, design: .monospaced)
-    static let monoBold = Font.system(size: 11.5, weight: .semibold, design: .monospaced)
+    static let mono = Font.custom("AvenirNext-Medium", size: 12, relativeTo: .caption).monospacedDigit()
+    static let monoBold = Font.custom("AvenirNext-DemiBold", size: 12, relativeTo: .caption).monospacedDigit()
 }
 
-// MARK: - Atmospheric Backdrop (Engineered for Liquid Glass Refraction)
+// MARK: - Signature Optical Backdrop (Engineered for Clear Liquid Glass Refraction)
 
 struct ScholarBackdrop: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -57,37 +51,79 @@ struct ScholarBackdrop: View {
     var body: some View {
         ZStack {
             LinearGradient(
-                colors: [ScholarPalette.canvasDeep, ScholarPalette.canvasMid],
+                colors: [
+                    ScholarPalette.canvasDeep,
+                    ScholarPalette.canvasMid,
+                    Color(red: 0.035, green: 0.095, blue: 0.245)
+                ],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
 
             if !reduceTransparency {
                 RadialGradient(
-                    colors: [ScholarPalette.canvasGlowBrass.opacity(0.34), .clear],
+                    colors: [ScholarPalette.canvasGlowBrass.opacity(0.54), .clear],
                     center: .topTrailing,
-                    startRadius: 30,
-                    endRadius: 620
-                )
-                RadialGradient(
-                    colors: [ScholarPalette.canvasGlowSlate.opacity(0.42), .clear],
-                    center: .bottomLeading,
-                    startRadius: 40,
+                    startRadius: 20,
                     endRadius: 680
                 )
                 RadialGradient(
-                    colors: [ScholarPalette.canvasGlowEmerald.opacity(0.24), .clear],
-                    center: .center,
-                    startRadius: 60,
-                    endRadius: 540
+                    colors: [ScholarPalette.canvasGlowSlate.opacity(0.44), .clear],
+                    center: .bottomLeading,
+                    startRadius: 30,
+                    endRadius: 660
                 )
+                RadialGradient(
+                    colors: [ScholarPalette.canvasGlowEmerald.opacity(0.20), .clear],
+                    center: .center,
+                    startRadius: 40,
+                    endRadius: 520
+                )
+                GeometryReader { proxy in
+                    let w = proxy.size.width
+                    let h = proxy.size.height
+                    ZStack {
+                        LinearGradient(
+                            colors: [
+                                .clear,
+                                ScholarPalette.brass.opacity(0.24),
+                                Color.white.opacity(0.08),
+                                .clear
+                            ],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                        .frame(width: max(w, h) * 1.45, height: max(w, h) * 0.26)
+                        .rotationEffect(.degrees(-22))
+                        .position(x: w * 0.54, y: h * 0.34)
+                        .blur(radius: 38)
+
+                        Circle()
+                            .strokeBorder(
+                                LinearGradient(
+                                    colors: [
+                                        Color.white.opacity(0.14),
+                                        ScholarPalette.brass.opacity(0.22),
+                                        .clear
+                                    ],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottom
+                                ),
+                                lineWidth: 1.4
+                            )
+                            .frame(width: min(w, h) * 1.15, height: min(w, h) * 1.15)
+                            .position(x: w * 0.82, y: h * 0.18)
+                            .blur(radius: 2)
+                    }
+                }
+                .allowsHitTesting(false)
             }
         }
         .ignoresSafeArea()
     }
 }
 
-// MARK: - Native Apple Liquid Glass Card (with Accessibility Fallbacks)
+// MARK: - Native Apple Clear Liquid Glass Card (Double-Bevel Crystal + Fallbacks)
 
 struct ScholarCard<Content: View>: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -122,32 +158,57 @@ struct ScholarCard<Content: View>: View {
                 .padding(padding)
                 .glassEffect(
                     accentBorder != nil
-                        ? .regular.tint(accentBorder!.opacity(0.10))
-                        : .regular,
+                        ? .clear.tint(accentBorder!.opacity(0.06))
+                        : .clear,
                     in: shape
+                )
+                .overlay(
+                    shape
+                        .fill(
+                            LinearGradient(
+                                colors: [Color.white.opacity(0.095), Color.clear],
+                                startPoint: .top,
+                                endPoint: .center
+                            )
+                        )
+                        .allowsHitTesting(false)
                 )
                 .overlay(
                     shape.strokeBorder(
                         LinearGradient(
                             colors: [
-                                (accentBorder ?? Color.white).opacity(0.34),
-                                Color.white.opacity(0.06)
+                                (accentBorder ?? Color.white).opacity(0.54),
+                                Color.white.opacity(0.12),
+                                Color.white.opacity(0.05)
                             ],
                             startPoint: .topLeading,
                             endPoint: .bottomTrailing
                         ),
-                        lineWidth: 0.9
+                        lineWidth: 0.75
                     )
                 )
+                .overlay(
+                    shape.inset(by: 0.9)
+                        .strokeBorder(
+                            LinearGradient(
+                                colors: [Color.white.opacity(0.24), .clear],
+                                startPoint: .top,
+                                endPoint: .center
+                            ),
+                            lineWidth: 0.5
+                        )
+                        .allowsHitTesting(false)
+                )
+                .shadow(color: Color.black.opacity(0.26), radius: 18, x: 0, y: 9)
         } else {
             content()
                 .padding(padding)
                 .background(
                     shape
                         .fill(.ultraThinMaterial)
-                        .overlay(shape.fill(ScholarPalette.canvasMid.opacity(0.42)))
+                        .overlay(shape.fill(ScholarPalette.canvasMid.opacity(0.36)))
                 )
-                .overlay(shape.strokeBorder(borderColor, lineWidth: 1))
+                .overlay(shape.strokeBorder(borderColor, lineWidth: 0.75))
                 .shadow(color: .black.opacity(0.24), radius: 14, x: 0, y: 8)
         }
     }
@@ -165,9 +226,19 @@ struct LiquidGlassButtonModifier: ViewModifier {
             content
                 .glassEffect(
                     tint != nil
-                        ? .regular.tint(tint!.opacity(0.24)).interactive()
-                        : .regular.interactive(),
+                        ? .clear.tint(tint!.opacity(0.34)).interactive()
+                        : .clear.interactive(),
                     in: shape
+                )
+                .overlay(
+                    shape.strokeBorder(
+                        LinearGradient(
+                            colors: [Color.white.opacity(0.45), (tint ?? Color.white).opacity(0.10)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        ),
+                        lineWidth: 0.65
+                    )
                 )
         } else {
             content
@@ -196,7 +267,7 @@ struct ScholarPill: View {
 
     var body: some View {
         Text(text)
-            .font(monospaced ? ScholarType.monoBold : ScholarType.caption)
+            .font(monospaced ? ScholarType.caption.monospacedDigit() : ScholarType.caption)
             .foregroundStyle(tint)
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
@@ -204,7 +275,8 @@ struct ScholarPill: View {
                 if #available(macOS 26.0, *) {
                     Capsule()
                         .fill(.clear)
-                        .glassEffect(.regular.tint(tint.opacity(0.18)), in: Capsule())
+                        .glassEffect(.clear.tint(tint.opacity(0.14)), in: Capsule())
+                        .overlay(Capsule().strokeBorder(tint.opacity(0.32), lineWidth: 0.55))
                 } else {
                     Capsule()
                         .fill(tint.opacity(0.14))

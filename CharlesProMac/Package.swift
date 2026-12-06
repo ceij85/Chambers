@@ -10,6 +10,9 @@ let package = Package(
         .library(name: "CharlesProMacCore", targets: ["CharlesProMacCore"]),
         .executable(name: "CharlesProMac", targets: ["CharlesProMac"])
     ],
+    dependencies: [
+        .package(path: "../CharlesProApple")
+    ],
     targets: [
         .target(
             name: "CharlesProMacCore",
@@ -17,7 +20,7 @@ let package = Package(
         ),
         .executableTarget(
             name: "CharlesProMac",
-            dependencies: ["CharlesProMacCore"],
+            dependencies: ["CharlesProMacCore", .product(name: "CharlesProShared", package: "CharlesProApple")],
             path: "Sources/CharlesProMac"
         ),
         .testTarget(

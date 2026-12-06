@@ -249,11 +249,7 @@ public struct PublicLegalBrowserContainerView: View {
                                 )
                                 .padding(.horizontal, 10)
                                 .padding(.vertical, 5)
-                                .background(
-                                    Capsule()
-                                        .fill(ChambersEditorialTheme.notesCanvasFill)
-                                        .overlay(Capsule().strokeBorder(ChambersEditorialTheme.notesCanvasBorder, lineWidth: 1))
-                                )
+                                .chambersGlassAction()
                         }
                         .buttonStyle(.plain)
                     }
@@ -273,7 +269,7 @@ public struct PublicLegalBrowserContainerView: View {
                 .disabled(!model.canGoForward)
 
                 TextField("URL or search CourtListener...", text: $model.urlText)
-                    .font(ScholarType.mono)
+                    .font(ScholarType.subhead)
                     .foregroundStyle(ChambersEditorialTheme.inkPrimary)
                     .autocorrectionDisabled()
                     #if os(iOS)
@@ -283,11 +279,7 @@ public struct PublicLegalBrowserContainerView: View {
                     .onSubmit { model.navigate(to: model.urlText) }
                     .padding(.horizontal, 10)
                     .padding(.vertical, 7)
-                    .background(
-                        RoundedRectangle(cornerRadius: 9, style: .continuous)
-                            .fill(ChambersEditorialTheme.notesCanvasFill)
-                            .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(ChambersEditorialTheme.notesCanvasBorder, lineWidth: 1))
-                    )
+                    .chambersGlassWell(cornerRadius: 10)
 
                 Button {
                     model.isLoading ? model.reload() : model.navigate(to: model.urlText)

@@ -9,7 +9,7 @@ import AppKit
 #endif
 
 // MARK: - Multiplatform Chambers Store (iPhone, iPad, Mac, Apple Watch)
-// Uses private HTTPS Tailscale endpoint (MacBook Pro 30B-A3B primary, OMEN 8B fallback),
+// Uses the selected private HTTPS Tailscale endpoint (OMEN by default),
 // manages Guided Case Briefs with read-only opinion PDFs + Sterling Bridge verification,
 // and preserves legacy Deferred Learning JSON records for offline study.
 
@@ -40,6 +40,12 @@ public final class CharlesProMobileStore: ObservableObject {
     @Published public var includeActiveCaseContext: Bool = true
     @Published public var pendingAttachmentImageData: Data?
     @Published public var pendingAttachmentLabel: String?
+    @Published public var availableModels: [HubModel] = HubModel.presets
+    @Published public var isRefreshingModels = false
+    @Published public var modelDiscoveryStatus: String?
+    @Published public var pendingDocuments: [HubDocumentReference] = []
+    @Published public var isUploadingDocument = false
+    @Published public var documentUploadStatus: String?
     @Published public var showCaseLawSearchSheet: Bool = false
     @Published public var isSearchingCaseLaw: Bool = false
     @Published public var isImportingCaseLaw: Bool = false
@@ -79,6 +85,13 @@ public final class CharlesProMobileStore: ObservableObject {
     private static let backdropStyleKey = "chambers_backdrop_style_v1"
     private static let activeConversationKey = "chambers_active_earl_conversation_v1"
     private let requestLoader: RequestLoader
+    private let hubRequestLoader: RequestLoader
+    private let streamLoader: HubStreamLoader
+    private var chatTask: Task<Void, Never>?
+    private var chatOperationID: UUID?
+    private var streamingMessageID: UUID?
+    private var uploadTask: Task<Void, Never>?
+    private var lastStreamCheckpoint = Date.distantPast
     private let customSessionsDirectory: URL?
     private let userDefaults: UserDefaults
 
@@ -180,7 +193,8 @@ public final class CharlesProMobileStore: ObservableObject {
     }
 
     public init(
-        requestLoader: @escaping RequestLoader = { try await URLSession.shared.data(for: $0) },
+        requestLoader: RequestLoader? = nil,
+        streamLoader: HubStreamLoader? = nil,
         sessionsDirectory: URL? = nil,
         initialConfig: CharlesProEndpointConfig? = nil,
         initialWorkspacePolicy: CoursePolicyMode? = nil,
@@ -188,7 +202,23 @@ public final class CharlesProMobileStore: ObservableObject {
         voiceAudioHandler: SterlingVoiceClient.AudioPlaybackHandler? = nil,
         userDefaults: UserDefaults = .standard
     ) {
-        self.requestLoader = requestLoader
+        self.requestLoader = requestLoader ?? { try await URLSession.shared.data(for: $0) }
+        self.hubRequestLoader = requestLoader ?? { try await OmenHubTransport.data(for: $0) }
+        if let streamLoader {
+            self.streamLoader = streamLoader
+        } else if let requestLoader {
+            // Buffered injection is for deterministic existing fixtures only.
+            // App traffic uses URLSession.AsyncBytes in OmenHubTransport.stream.
+            self.streamLoader = { request, update in
+                let (data, response) = try await requestLoader(request)
+                try OmenHubTransport.check(response, data: data)
+                let reply = try HubSSEDecoder.buffered(data)
+                await update(reply)
+                return reply
+            }
+        } else {
+            self.streamLoader = { try await OmenHubTransport.stream($0, update: $1) }
+        }
         self.customSessionsDirectory = sessionsDirectory
         self.userDefaults = userDefaults
         if let initialWorkspacePolicy {
@@ -235,7 +265,7 @@ public final class CharlesProMobileStore: ObservableObject {
             self.backdropStyle = .cobaltSkyline
         }
         self.voice = SterlingVoiceClient(
-            requestLoader: requestLoader,
+            requestLoader: hubRequestLoader,
             initialConfig: initialVoiceConfig,
             persistToDefaults: sessionsDirectory == nil,
             audioPlaybackHandler: voiceAudioHandler
@@ -271,6 +301,7 @@ public final class CharlesProMobileStore: ObservableObject {
     }
 
     public func setWorkspacePolicy(_ policy: CoursePolicyMode) {
+        if policy == .strictNoAI { cancelDirectAsk(); cancelDocumentUpload(); voice.stop() }
         workspacePolicy = policy
         UserDefaults.standard.set(policy.rawValue, forKey: Self.workspacePolicyKey)
         statusMessage = "Workspace policy set to \(policy.label)."
@@ -318,7 +349,8 @@ public final class CharlesProMobileStore: ObservableObject {
         while trimmed.hasSuffix("/") {
             trimmed.removeLast()
         }
-        if trimmed.hasSuffix("/api/chat/completions")
+        if trimmed.contains("blessedbook3.taildf04a1.ts.net") || trimmed.contains("/greystone-router")
+            || trimmed.hasSuffix("/api/chat/completions")
             || trimmed.hasSuffix("/api/models")
             || trimmed.hasSuffix("/api") {
             return .openWebUI
@@ -435,7 +467,7 @@ public final class CharlesProMobileStore: ObservableObject {
                 token: config.bearerToken,
                 systemPrompt: "Respond concisely.",
                 userPrompt: "Reply with OK.",
-                maxTokens: 256,
+                maxTokens: resolved.modelID == "earl-deep" ? 16384 : 1024,
                 timeoutInterval: 30
             )
             if probeReply.isEmpty {
@@ -976,7 +1008,12 @@ public final class CharlesProMobileStore: ObservableObject {
         var loaded: [EarlConversationThread] = []
         for url in urls {
             if let data = try? Data(contentsOf: url),
-               let thread = try? decoder.decode(EarlConversationThread.self, from: data) {
+               var thread = try? decoder.decode(EarlConversationThread.self, from: data) {
+                // A process exit can interrupt a checkpointed stream. Keep its
+                // content readable without leaving a permanent spinner on relaunch.
+                for index in thread.messages.indices where thread.messages[index].completionState == "streaming" {
+                    thread.messages[index].completionState = "stopped"
+                }
                 loaded.append(thread)
             }
         }
@@ -1041,6 +1078,10 @@ public final class CharlesProMobileStore: ObservableObject {
     }
 
     public func startNewConversation() {
+        cancelDirectAsk()
+        cancelDocumentUpload()
+        clearAttachedImage()
+        pendingDocuments = []
         activeConversationId = nil
         directMessages = []
         userDefaults.removeObject(forKey: Self.activeConversationKey)
@@ -1049,6 +1090,10 @@ public final class CharlesProMobileStore: ObservableObject {
     }
 
     public func selectConversation(_ id: UUID) {
+        cancelDirectAsk()
+        cancelDocumentUpload()
+        clearAttachedImage()
+        pendingDocuments = []
         guard let thread = conversations.first(where: { $0.id == id }) else { return }
         activeConversationId = thread.id
         directMessages = thread.messages
@@ -1058,6 +1103,7 @@ public final class CharlesProMobileStore: ObservableObject {
     }
 
     public func deleteConversation(_ id: UUID) {
+        if activeConversationId == id { cancelDirectAsk() }
         conversations.removeAll { $0.id == id }
         let fileURL = conversationsDirectory.appendingPathComponent("\(id.uuidString).json")
         try? FileManager.default.removeItem(at: fileURL)
@@ -1071,6 +1117,10 @@ public final class CharlesProMobileStore: ObservableObject {
     }
 
     public func attachImage(_ data: Data, label: String = "Attached Image") {
+        guard data.count <= 12_000_000, Self.imageMIMEType(data) != nil else {
+            errorMessage = "Choose a JPEG, PNG, GIF, or WebP image up to 12 MB."
+            return
+        }
         pendingAttachmentImageData = data
         pendingAttachmentLabel = label
     }
@@ -1290,6 +1340,22 @@ public final class CharlesProMobileStore: ObservableObject {
     }
 
     public func sendDirectAsk(_ customPrompt: String? = nil) async {
+        guard !isBusy, !isUploadingDocument else { return }
+        isBusy = true
+        let operationID = UUID()
+        chatOperationID = operationID
+        let task = Task { await performDirectAsk(customPrompt, operationID: operationID) }
+        chatTask = task
+        await withTaskCancellationHandler(operation: { await task.value }, onCancel: { task.cancel() })
+        if chatOperationID == operationID {
+            isBusy = false
+            chatTask = nil
+            chatOperationID = nil
+            streamingMessageID = nil
+        }
+    }
+
+    private func performDirectAsk(_ customPrompt: String?, operationID: UUID) async {
         let prompt = (customPrompt ?? directPrompt).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !prompt.isEmpty else { return }
 
@@ -1307,22 +1373,36 @@ public final class CharlesProMobileStore: ObservableObject {
         }
 
         let attachedImage = pendingAttachmentImageData
-        let attachedLabel = attachedImage != nil ? (pendingAttachmentLabel ?? "Attached Image") : nil
+        let attachedDocuments = pendingDocuments
+        let server = Self.openWebUIBaseURLString(target.url)
+        let conversationDocuments = directMessages.flatMap { $0.documents ?? [] } + attachedDocuments
+        guard conversationDocuments.allSatisfy({ $0.server == server }) else {
+            errorMessage = "This conversation contains documents uploaded to a different AI server. Return to that server or start a new conversation to upload them here."
+            return
+        }
+        let labels = (attachedImage != nil ? [pendingAttachmentLabel ?? "Attached Image"] : []) + attachedDocuments.map(\.name)
+        let attachedLabel = labels.isEmpty ? nil : labels.joined(separator: ", ")
 
         if customPrompt == nil { directPrompt = "" }
 
         let priorHistory = Array(directMessages.suffix(12))
-        directMessages.append(DirectDeskMessage(isUser: true, text: prompt, attachmentLabel: attachedLabel))
+        directMessages.append(DirectDeskMessage(isUser: true, text: prompt, attachmentLabel: attachedLabel,
+                                              imageData: attachedImage, documents: attachedDocuments.isEmpty ? nil : attachedDocuments))
         persistActiveConversation(firstPromptHint: prompt)
 
-        isBusy = true
+        let replyID = UUID()
+        streamingMessageID = replyID
+        directMessages.append(DirectDeskMessage(id: replyID, isUser: false, text: "", engineLabel: target.label,
+                                              completionState: "streaming", modelID: target.model))
+        let files = directMessages.flatMap { $0.documents ?? [] }
+            .filter { $0.server == Self.openWebUIBaseURLString(target.url) }
         errorMessage = nil
         statusMessage = "Asking Earl Grey..."
 
         var systemPrompt = """
-        You are Earl Grey, a warm, articulate, scholarly British-voiced academic companion and tutor inside Chambers, helping pre-law and first-year law students understand cases deeply and speak knowledgeably in class. \
-        Speak naturally with clarity and occasional understated wit—never force a rigid IRAC format unless the student explicitly asks for IRAC. \
-        Be strictly grounded in supplied case facts or attachments, clearly separate verified source text from interpretation or uncertainty, and never invent case law, citations, or dates.
+        You are Earl Grey, a warm, articulate, scholarly British-voiced legal research assistant and study companion inside Chambers, helping pre-law and law students understand cases deeply and speak with poise in seminar. \
+        Respond conversationally in clear, flowing prose like a trusted senior associate sitting across the desk—avoid robotic AI-chatbot formatting, heavy markdown headings, or repetitive sign-off clichés. Use natural IRAC structure when the student or question calls for it, and keep explanations crisp and human. \
+        Stay strictly grounded in supplied case facts or attachments, clearly distinguish verified source text from interpretation or uncertainty, and never invent case law, citations, or dates.
         """
         if let brief = resolvedAskGuidedBrief {
             var contextParts: [String] = []
@@ -1396,17 +1476,36 @@ public final class CharlesProMobileStore: ObservableObject {
                 historyMessages: priorHistory,
                 userPrompt: prompt,
                 userImageData: attachedImage,
-                maxTokens: 2600,
-                timeoutInterval: 150
+                documents: files,
+                responseMessageID: replyID,
+                maxTokens: target.model == "earl-deep" ? 16384 : 8192,
+                timeoutInterval: 300,
+                onUpdate: { [weak self] reply in
+                    await self?.applyStreamReply(reply, messageID: replyID, operationID: operationID)
+                }
             )
-            directMessages.append(DirectDeskMessage(isUser: false, text: reply, engineLabel: target.label))
+            guard chatOperationID == operationID else { return }
+            if let index = directMessages.firstIndex(where: { $0.id == replyID }) {
+                directMessages[index].text = reply
+                directMessages[index].completionState = "complete"
+            }
             if attachedImage != nil {
                 clearAttachedImage()
             }
+            pendingDocuments.removeAll { attachedDocuments.contains($0) }
             persistActiveConversation(firstPromptHint: prompt)
             isBusy = false
             statusMessage = "Responded via \(target.label)."
         } catch {
+            guard chatOperationID == operationID else { return }
+            if error is CancellationError || (error as? URLError)?.code == .cancelled {
+                cancelDirectAsk()
+                return
+            }
+            if let index = directMessages.firstIndex(where: { $0.id == replyID }) {
+                directMessages[index].completionState = "failed"
+            }
+            persistActiveConversation(firstPromptHint: prompt)
             isBusy = false
             errorMessage = "\(target.label) unavailable: \(error.localizedDescription). Your conversation and saved readings remain intact offline."
             statusMessage = "Connection failed."
@@ -1451,7 +1550,7 @@ public final class CharlesProMobileStore: ObservableObject {
         style: InferenceAPIStyle,
         token: String
     ) async throws -> ModelProbeResult {
-        guard let url = Self.modelsEndpointURL(from: baseURLString, style: style) else {
+        guard let url = Self.modelsEndpointURL(from: Self.openWebUIBaseURLString(baseURLString), style: style) else {
             throw URLError(.badURL)
         }
 
@@ -1464,7 +1563,7 @@ public final class CharlesProMobileStore: ObservableObject {
             req.setValue("Bearer \(cleanToken)", forHTTPHeaderField: "Authorization")
         }
 
-        let (data, response) = try await requestLoader(req)
+        let (data, response) = try await hubRequestLoader(OmenHubTransport.prepare(req))
         guard let http = response as? HTTPURLResponse else {
             throw NSError(domain: "CharlesPro", code: -1, userInfo: [NSLocalizedDescriptionKey: "Invalid server response from \(url.path)."])
         }
@@ -1495,6 +1594,15 @@ public final class CharlesProMobileStore: ObservableObject {
             // Never mistake HTML or non-JSON responses for a valid OpenAI /v1/models payload.
             return .notThisAPIStyle
         }
+        if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let list = json["data"] as? [[String: Any]] {
+            var seen = Set<String>()
+            availableModels = list.compactMap { item in
+                guard let id = item["id"] as? String, !id.isEmpty, seen.insert(id).inserted else { return nil }
+                return HubModel(id: id, name: HubModel.presets.contains(where: { $0.id == id }) ? HubModel.label(id) : (item["name"] as? String ?? id))
+            }
+            if availableModels.isEmpty { availableModels = HubModel.presets }
+        }
         return ids.isEmpty ? .emptyJSONList : .matched(ids)
     }
 
@@ -1507,8 +1615,20 @@ public final class CharlesProMobileStore: ObservableObject {
         let secondaryStyle: InferenceAPIStyle = (primaryStyle == .openAICompatible) ? .openWebUI : .openAICompatible
 
         for style in [primaryStyle, secondaryStyle] {
-            switch try await probeModelsEndpoint(baseURLString: baseURLString, style: style, token: token) {
+            let probe: ModelProbeResult
+            do {
+                probe = try await probeModelsEndpoint(baseURLString: baseURLString, style: style, token: token)
+            } catch {
+                if error is CancellationError || (error as? URLError)?.code == .cancelled { throw CancellationError() }
+                if [401, 403].contains((error as NSError).code) { throw error }
+                modelDiscoveryStatus = "Using standard Brains while model discovery is unavailable."
+                continue
+            }
+            switch probe {
             case .matched(let ids):
+                if ["earl-fast", "earl-deep"].contains(preferredModel), !ids.contains(preferredModel) {
+                    throw HubError.message("\(HubModel.label(preferredModel)) is not available on this server. Refresh the Brain list and choose an available model.")
+                }
                 let chosen = Self.selectPreferredModelID(from: ids, preferredModel: preferredModel) ?? preferredModel
                 return (style, chosen)
             case .emptyJSONList:
@@ -1521,11 +1641,9 @@ public final class CharlesProMobileStore: ObservableObject {
             }
         }
 
-        throw NSError(
-            domain: "CharlesPro",
-            code: -2,
-            userInfo: [NSLocalizedDescriptionKey: "Host did not return a JSON model list at /v1/models or Open WebUI /api/models. Verify the URL and server status."]
-        )
+        // Some gateways do not expose discovery; still allow the verified presets.
+        availableModels = HubModel.presets
+        return (primaryStyle, preferredModel.isEmpty ? HubModel.lawID : preferredModel)
     }
 
     // MARK: - Organic Case-Specific Socratic Drill (Earl Grey)
@@ -1750,25 +1868,24 @@ public final class CharlesProMobileStore: ObservableObject {
         historyMessages: [DirectDeskMessage] = [],
         userPrompt: String,
         userImageData: Data? = nil,
-        maxTokens: Int = 2400,
-        timeoutInterval: TimeInterval = 140
+        documents: [HubDocumentReference] = [],
+        responseMessageID: UUID? = nil,
+        maxTokens: Int = 8192,
+        timeoutInterval: TimeInterval = 300,
+        onUpdate: @escaping HubStreamUpdate = { _ in }
     ) async throws -> String {
         let resolved = try await resolveInferenceBackend(
-            baseURLString: baseURLString,
-            preferredModel: model,
-            token: token
+            baseURLString: baseURLString, preferredModel: model, token: token
         )
+        try Task.checkCancellation()
+        if let responseMessageID, let index = directMessages.firstIndex(where: { $0.id == responseMessageID }) {
+            directMessages[index].modelID = resolved.modelID
+        }
         return try await sendChatCompletionsRequest(
-            baseURLString: baseURLString,
-            style: resolved.style,
-            model: resolved.modelID,
-            token: token,
-            systemPrompt: systemPrompt,
-            historyMessages: historyMessages,
-            userPrompt: userPrompt,
-            userImageData: userImageData,
-            maxTokens: maxTokens,
-            timeoutInterval: timeoutInterval
+            baseURLString: baseURLString, style: resolved.style, model: resolved.modelID,
+            token: token, systemPrompt: systemPrompt, historyMessages: historyMessages,
+            userPrompt: userPrompt, userImageData: userImageData, documents: documents,
+            maxTokens: maxTokens, timeoutInterval: timeoutInterval, onUpdate: onUpdate
         )
     }
 
@@ -1781,170 +1898,216 @@ public final class CharlesProMobileStore: ObservableObject {
         historyMessages: [DirectDeskMessage] = [],
         userPrompt: String,
         userImageData: Data? = nil,
+        documents: [HubDocumentReference] = [],
         maxTokens: Int,
-        timeoutInterval: TimeInterval
+        timeoutInterval: TimeInterval,
+        onUpdate: @escaping HubStreamUpdate = { _ in }
     ) async throws -> String {
-        guard let url = Self.chatCompletionsEndpointURL(from: baseURLString, style: style) else {
-            throw URLError(.badURL)
+        // /api preserves Open WebUI preset tools and file retrieval. Discovery and
+        // upload always use Open WebUI directly, even when inference uses the router.
+        let isOpenWebUI = style == .openWebUI || !documents.isEmpty
+        let actualStyle: InferenceAPIStyle = isOpenWebUI ? .openWebUI : style
+        var chatBase = baseURLString
+        if config.selectedBackend == .omen && config.usePriorityRouter {
+            chatBase = Self.openWebUIBaseURLString(baseURLString) + "/greystone-router"
         }
-
+        guard let url = Self.chatCompletionsEndpointURL(from: chatBase, style: actualStyle) else { throw URLError(.badURL) }
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
-        request.timeoutInterval = timeoutInterval
+        request.timeoutInterval = max(360, timeoutInterval)
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
+        request.setValue(model == "earl-deep" ? "specialist" : "interactive", forHTTPHeaderField: "X-Greystone-Priority")
         let cleanToken = Self.sanitizedBearerToken(token)
-        if !cleanToken.isEmpty {
-            request.setValue("Bearer \(cleanToken)", forHTTPHeaderField: "Authorization")
-        }
+        if !cleanToken.isEmpty { request.setValue("Bearer \(cleanToken)", forHTTPHeaderField: "Authorization") }
 
-        var wireMessages: [[String: Any]] = [
-            ["role": "system", "content": systemPrompt]
-        ]
-        for turn in historyMessages {
-            wireMessages.append([
-                "role": turn.isUser ? "user" : "assistant",
-                "content": turn.text
-            ])
+        var messages: [[String: Any]] = [["role": "system", "content": systemPrompt]]
+        for turn in historyMessages where !turn.text.isEmpty && turn.completionState != "streaming" {
+            messages.append(["role": turn.isUser ? "user" : "assistant",
+                             "content": Self.wireContent(text: turn.isUser ? turn.text : HubThinkingText.finalAnswer(turn.text), image: turn.isUser ? turn.imageData : nil)])
         }
-        if let userImageData {
-            let b64 = userImageData.base64EncodedString()
-            wireMessages.append([
-                "role": "user",
-                "content": [
-                    ["type": "text", "text": "\(userPrompt)\n/no_think"],
-                    ["type": "image_url", "image_url": ["url": "data:image/jpeg;base64,\(b64)"]]
-                ]
-            ])
-        } else {
-            wireMessages.append([
-                "role": "user",
-                "content": "\(userPrompt)\n/no_think"
-            ])
-        }
-
-        var body: [String: Any] = [
-            "model": model,
-            "stream": false,
-            "temperature": 0.2,
-            "max_tokens": maxTokens,
-            "messages": wireMessages
-        ]
-        if style == .openWebUI {
-            body["tools"] = [] as [[String: Any]]
+        messages.append(["role": "user", "content": Self.wireContent(text: userPrompt, image: userImageData)])
+        let outputBudget = model == "earl-deep" ? max(16384, maxTokens) : maxTokens
+        var body: [String: Any] = ["model": model, "stream": true, "max_tokens": outputBudget, "messages": messages]
+        // Leave sampling, thinking, and tools to the selected Qwen4 preset. In
+        // particular, never send /no_think or tools:[] over its saved configuration.
+        if !documents.isEmpty {
+            var seen = Set<String>()
+            body["files"] = documents.filter { seen.insert($0.id).inserted }.map { ["type": "file", "id": $0.id] }
         }
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
-
-        let (data, response) = try await requestLoader(request)
-        guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
-            let code = (response as? HTTPURLResponse)?.statusCode ?? -1
-            if code == 401 || code == 403 {
-                let serverDetail = Self.extractServerErrorDetail(from: data)
-                let message = Self.authErrorMessage(
-                    statusCode: code,
-                    style: style,
-                    cleanToken: cleanToken,
-                    serverDetail: serverDetail
-                )
-                throw NSError(domain: "CharlesPro", code: code, userInfo: [NSLocalizedDescriptionKey: message])
-            }
-            let snippet = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines).prefix(180) ?? ""
-            let detail = snippet.isEmpty ? "HTTP \(code)" : "HTTP \(code) (\(snippet))"
-            throw NSError(domain: "CharlesPro", code: code, userInfo: [NSLocalizedDescriptionKey: detail])
-        }
-
-        let rawContent = try Self.extractCompletionContent(from: data)
-        if rawContent.contains("<think>") && !rawContent.contains("</think>") {
-            throw NSError(
-                domain: "CharlesPro",
-                code: -2,
-                userInfo: [NSLocalizedDescriptionKey: "Model truncated inside <think> reasoning before emitting an answer (max_tokens=\(maxTokens))."]
-            )
-        }
-        let cleaned = rawContent.replacingOccurrences(
-            of: #"<think>[\s\S]*?</think>"#,
-            with: "",
-            options: .regularExpression
-        ).trimmingCharacters(in: .whitespacesAndNewlines)
-        if cleaned.isEmpty, let diagnostic = Self.emptyContentDiagnostic(from: data) {
-            throw NSError(
-                domain: "CharlesPro",
-                code: -2,
-                userInfo: [NSLocalizedDescriptionKey: diagnostic]
-            )
-        }
-        return cleaned
+        let reply = try await streamLoader(OmenHubTransport.prepare(request), onUpdate)
+        try Task.checkCancellation()
+        guard reply.isComplete else { throw HubError.message("Reply stream ended early. The partial answer has been kept.") }
+        return HubThinkingText.finalAnswer(reply.answer)
     }
 
-    private static func extractCompletionContent(from data: Data) throws -> String {
-        if let wire = String(data: data, encoding: .utf8) {
-            let trimmedWire = wire.trimmingCharacters(in: .whitespacesAndNewlines)
-            if trimmedWire.hasPrefix("data:") || trimmedWire.hasPrefix("event:") {
-                var accumulated = ""
-                for rawLine in trimmedWire.components(separatedBy: .newlines) {
-                    let line = rawLine.trimmingCharacters(in: .whitespaces)
-                    guard line.hasPrefix("data:") else { continue }
-                    let payload = line.dropFirst(5).trimmingCharacters(in: .whitespacesAndNewlines)
-                    if payload == "[DONE]" { continue }
-                    guard let encoded = payload.data(using: .utf8),
-                          let envelope = try? JSONSerialization.jsonObject(with: encoded) as? [String: Any],
-                          let choice = (envelope["choices"] as? [[String: Any]])?.first else { continue }
-                    let message = (choice["delta"] as? [String: Any]) ?? (choice["message"] as? [String: Any])
-                    if let content = extractMessageText(from: message?["content"]) {
-                        accumulated += content
-                    }
-                }
-                if !accumulated.isEmpty {
-                    return accumulated
-                }
-            }
-        }
-
-        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let choices = json["choices"] as? [[String: Any]],
-              let message = choices.first?["message"] as? [String: Any],
-              let content = extractMessageText(from: message["content"]) else {
-            throw NSError(domain: "CharlesPro", code: -2, userInfo: [NSLocalizedDescriptionKey: "Unexpected response format."])
-        }
-        return content
-    }
-
-    private static func extractMessageText(from raw: Any?) -> String? {
-        if let string = raw as? String {
-            return string
-        }
-        if let parts = raw as? [[String: Any]] {
-            let joined = parts.compactMap { part -> String? in
-                if let text = part["text"] as? String { return text }
-                if let nested = part["text"] as? [String: Any] { return nested["value"] as? String }
-                return nil
-            }.joined(separator: "\n")
-            return joined.isEmpty ? nil : joined
-        }
-        if let part = raw as? [String: Any] {
-            return part["text"] as? String
-        }
+    static func imageMIMEType(_ data: Data) -> String? {
+        if data.starts(with: [0xff, 0xd8, 0xff]) { return "image/jpeg" }
+        if data.starts(with: [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]) { return "image/png" }
+        if data.starts(with: Data("GIF8".utf8)) { return "image/gif" }
+        if data.count >= 12, data.starts(with: Data("RIFF".utf8)), data[8..<12] == Data("WEBP".utf8) { return "image/webp" }
         return nil
     }
 
-    private static func emptyContentDiagnostic(from data: Data) -> String? {
-        guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let choices = json["choices"] as? [[String: Any]],
-              let first = choices.first else {
-            return nil
+    private static func wireContent(text: String, image: Data?) -> Any {
+        guard let image, let mime = imageMIMEType(image) else { return text }
+        return [["type": "text", "text": text],
+                ["type": "image_url", "image_url": ["url": "data:\(mime);base64,\(image.base64EncodedString())"]]] as [[String: Any]]
+    }
+
+    static func openWebUIBaseURLString(_ raw: String) -> String {
+        var base = normalizedBaseURLString(raw)
+        if base.hasSuffix("/greystone-router") { base = String(base.dropLast("/greystone-router".count)) }
+        return base
+    }
+
+    public var selectedModelID: String { config.activeInferenceTarget?.model ?? HubModel.lawID }
+
+    public var brainPickerModels: [HubModel] {
+        var models = availableModels
+        if !models.contains(where: { $0.id == selectedModelID }) {
+            models.insert(HubModel(id: selectedModelID, name: HubModel.label(selectedModelID)), at: 0)
         }
-        let finishReason = (first["finish_reason"] as? String) ?? "unknown"
-        let message = first["message"] as? [String: Any]
-        let hasReasoning = (message?["reasoning_content"] as? String)?.isEmpty == false
-            || (message?["reasoning"] as? String)?.isEmpty == false
-        let hasToolCalls = (message?["tool_calls"] as? [[String: Any]])?.isEmpty == false
-        if hasReasoning {
-            return "Empty content with separate reasoning field (finish_reason=\(finishReason))."
+        return models
+    }
+
+    public func selectModel(_ id: String) {
+        guard !isBusy else { return }
+        if config.selectedBackend == .omen { config.omenModel = id } else { config.primaryModel = id }
+        // Changing Brains never writes Keychain, creates a thread, or resets history.
+        var saved = config
+        saved.bearerToken = ""
+        if let data = try? JSONEncoder().encode(saved) { userDefaults.set(data, forKey: Self.configKey) }
+    }
+
+    public func refreshAvailableModels() async {
+        guard !isRefreshingModels, directAskPolicyDecision.isAllowed,
+              let target = config.activeInferenceTarget else { return }
+        isRefreshingModels = true
+        availableModels = HubModel.presets
+        modelDiscoveryStatus = nil
+        defer { isRefreshingModels = false }
+        do {
+            _ = try await resolveInferenceBackend(baseURLString: target.url, preferredModel: target.model, token: config.bearerToken)
+            if modelDiscoveryStatus == nil { modelDiscoveryStatus = "Brains refreshed." }
+        } catch {
+            // Keep a successfully discovered list (e.g. the selected model was
+            // removed); only use presets when no live list was obtained.
+            if availableModels.isEmpty { availableModels = HubModel.presets }
+            modelDiscoveryStatus = "Discovery unavailable: \(error.localizedDescription)"
         }
-        if hasToolCalls {
-            return "Model returned tool_calls with empty content (finish_reason=\(finishReason))."
+    }
+
+    private func applyStreamReply(_ reply: HubReply, messageID: UUID, operationID: UUID) {
+        guard chatOperationID == operationID,
+              let index = directMessages.firstIndex(where: { $0.id == messageID }) else { return }
+        directMessages[index].text = reply.answer
+        directMessages[index].thinking = reply.thinking.isEmpty ? nil : reply.thinking
+        if Date().timeIntervalSince(lastStreamCheckpoint) >= 2 {
+            persistActiveConversation()
+            lastStreamCheckpoint = Date()
         }
-        return "Model returned empty content (finish_reason=\(finishReason))."
+    }
+
+    public func cancelDirectAsk() {
+        guard chatOperationID != nil else { return }
+        chatTask?.cancel()
+        chatTask = nil
+        chatOperationID = nil
+        if let id = streamingMessageID, let index = directMessages.firstIndex(where: { $0.id == id }) {
+            directMessages[index].completionState = "stopped"
+            persistActiveConversation()
+        }
+        streamingMessageID = nil
+        isBusy = false
+        statusMessage = "Stopped. Your partial reply has been kept."
+    }
+
+    public func cancelDocumentUpload() {
+        uploadTask?.cancel()
+    }
+
+    public func removePendingDocument(_ id: String) { pendingDocuments.removeAll { $0.id == id } }
+
+    public func uploadDocument(from url: URL) async {
+        guard !isUploadingDocument, !isBusy, directAskPolicyDecision.isAllowed,
+              let target = config.activeInferenceTarget else { return }
+        isUploadingDocument = true
+        let task = Task { await performDocumentUpload(from: url, target: target.url, token: config.bearerToken) }
+        uploadTask = task
+        await withTaskCancellationHandler(operation: { await task.value }, onCancel: { task.cancel() })
+        uploadTask = nil
+        isUploadingDocument = false
+    }
+
+    private func performDocumentUpload(from url: URL, target: String, token: String) async {
+        let access = url.startAccessingSecurityScopedResource()
+        defer { if access { url.stopAccessingSecurityScopedResource() } }
+        do {
+            let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+            guard size > 0, size <= 50_000_000 else { throw HubError.message("Choose a document between 1 byte and 50 MB.") }
+            let mimeTypes = ["pdf": "application/pdf", "txt": "text/plain", "md": "text/markdown",
+                             "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                             "doc": "application/msword", "rtf": "application/rtf"]
+            guard let mime = mimeTypes[url.pathExtension.lowercased()] else { throw HubError.message("Choose a PDF, Word, RTF, Markdown, or text document.") }
+            let data = try await Task.detached(priority: .userInitiated) {
+                try Data(contentsOf: url, options: .mappedIfSafe)
+            }.value
+            try Task.checkCancellation()
+            let base = Self.openWebUIBaseURLString(target)
+            guard let endpoint = URL(string: base + "/api/v1/files/") else { throw URLError(.badURL) }
+            let boundary = "Chambers-\(UUID().uuidString)"
+            let filename = url.lastPathComponent.replacingOccurrences(of: "\"", with: "_")
+                .replacingOccurrences(of: "\r", with: "_").replacingOccurrences(of: "\n", with: "_")
+            var body = Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"\(filename)\"\r\nContent-Type: \(mime)\r\n\r\n".utf8)
+            body.append(data)
+            body.append(Data("\r\n--\(boundary)--\r\n".utf8))
+            var request = URLRequest(url: endpoint)
+            request.httpMethod = "POST"
+            request.timeoutInterval = 300
+            request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+            request.setValue("application/json", forHTTPHeaderField: "Accept")
+            let cleanToken = Self.sanitizedBearerToken(token)
+            if !cleanToken.isEmpty { request.setValue("Bearer \(cleanToken)", forHTTPHeaderField: "Authorization") }
+            request.httpBody = body
+            documentUploadStatus = "Uploading \(url.lastPathComponent)…"
+            let (uploaded, response) = try await hubRequestLoader(OmenHubTransport.prepare(request))
+            try OmenHubTransport.check(response)
+            guard let json = try JSONSerialization.jsonObject(with: uploaded) as? [String: Any],
+                  let id = json["id"] as? String, !id.isEmpty,
+                  id.unicodeScalars.allSatisfy({ CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-_" )).contains($0) }) else {
+                throw HubError.message("Open WebUI did not return a valid file ID.")
+            }
+            documentUploadStatus = "Processing \(url.lastPathComponent) on OMEN…"
+            guard let statusURL = URL(string: base + "/api/v1/files/\(id)/process/status") else { throw URLError(.badURL) }
+            let deadline = Date().addingTimeInterval(300)
+            var completed = false
+            while Date() < deadline {
+                try Task.checkCancellation()
+                var poll = URLRequest(url: statusURL)
+                poll.timeoutInterval = 300
+                poll.setValue("application/json", forHTTPHeaderField: "Accept")
+                if !cleanToken.isEmpty { poll.setValue("Bearer \(cleanToken)", forHTTPHeaderField: "Authorization") }
+                let (statusData, statusResponse) = try await hubRequestLoader(OmenHubTransport.prepare(poll))
+                try OmenHubTransport.check(statusResponse)
+                let status = try JSONSerialization.jsonObject(with: statusData) as? [String: Any]
+                if status?["status"] as? String == "completed" { completed = true; break }
+                if status?["status"] as? String == "failed" { throw HubError.message("Document extraction failed on OMEN. Check Open WebUI's document processing settings and retry.") }
+                guard status?["status"] as? String == "pending" else { throw HubError.message("Unexpected document processing status.") }
+                try await Task.sleep(nanoseconds: 1_000_000_000)
+            }
+            try Task.checkCancellation()
+            guard completed else { throw HubError.message("Document processing exceeded 300 seconds. Retry the upload after checking OMEN.") }
+            pendingDocuments.append(HubDocumentReference(id: id, name: url.lastPathComponent, server: base))
+            documentUploadStatus = "\(url.lastPathComponent) is ready. Ask Earl Grey about it."
+        } catch {
+            if error is CancellationError || (error as? URLError)?.code == .cancelled {
+                documentUploadStatus = "Upload stopped."
+            } else {
+                documentUploadStatus = "Document unavailable: \(error.localizedDescription)"
+            }
+        }
     }
 
     private static func extractServerErrorDetail(from data: Data) -> String? {

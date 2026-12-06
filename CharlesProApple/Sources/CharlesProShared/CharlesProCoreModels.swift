@@ -27,27 +27,34 @@ public struct CharlesProEndpointConfig: Codable, Equatable, Sendable {
     public var fallbackURL: String
     public var fallbackModel: String
     public var bearerToken: String
+    public var usePriorityRouter: Bool
+    private var modelSelectionVersion: Int
 
     public init(
         selectedBackend: InferenceHostBackend = .omen,
         omenURL: String = "",
-        omenModel: String = "Qwen3-8B",
+        omenModel: String = HubModel.lawID,
         primaryURL: String = "",
-        primaryModel: String = "Qwen3-30B-A3B",
+        primaryModel: String = HubModel.lawID,
         fallbackURL: String = "",
-        fallbackModel: String = "Qwen3-8B",
-        bearerToken: String = ""
+        fallbackModel: String = HubModel.lawID,
+        bearerToken: String = "",
+        usePriorityRouter: Bool = true
     ) {
         self.selectedBackend = selectedBackend
         let trimmedOMEN = omenURL.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedFallback = fallbackURL.trimmingCharacters(in: .whitespacesAndNewlines)
-        self.omenURL = trimmedOMEN.isEmpty ? trimmedFallback : trimmedOMEN
-        self.omenModel = omenModel
+        self.omenURL = trimmedOMEN.isEmpty
+            ? (trimmedFallback.isEmpty ? "https://blessedbook3.taildf04a1.ts.net" : trimmedFallback)
+            : trimmedOMEN
+        self.omenModel = omenModel.isEmpty ? HubModel.lawID : omenModel
         self.primaryURL = primaryURL
         self.primaryModel = primaryModel
         self.fallbackURL = fallbackURL
         self.fallbackModel = fallbackModel
         self.bearerToken = bearerToken
+        self.usePriorityRouter = usePriorityRouter
+        self.modelSelectionVersion = 2
     }
 
     public enum CodingKeys: String, CodingKey {
@@ -59,12 +66,14 @@ public struct CharlesProEndpointConfig: Codable, Equatable, Sendable {
         case fallbackURL
         case fallbackModel
         case bearerToken
+        case usePriorityRouter
+        case modelSelectionVersion
     }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let decodedFallbackURL = try c.decodeIfPresent(String.self, forKey: .fallbackURL) ?? ""
-        let decodedFallbackModel = try c.decodeIfPresent(String.self, forKey: .fallbackModel) ?? "Qwen3-8B"
+        let decodedFallbackModel = try c.decodeIfPresent(String.self, forKey: .fallbackModel) ?? HubModel.lawID
         let decodedOMENURL = try c.decodeIfPresent(String.self, forKey: .omenURL) ?? ""
         let decodedOMENModel = try c.decodeIfPresent(String.self, forKey: .omenModel) ?? decodedFallbackModel
 
@@ -72,12 +81,15 @@ public struct CharlesProEndpointConfig: Codable, Equatable, Sendable {
         self.omenURL = decodedOMENURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             ? decodedFallbackURL.trimmingCharacters(in: .whitespacesAndNewlines)
             : decodedOMENURL.trimmingCharacters(in: .whitespacesAndNewlines)
-        self.omenModel = decodedOMENModel
+        let selectionVersion = try c.decodeIfPresent(Int.self, forKey: .modelSelectionVersion) ?? 1
+        self.omenModel = selectionVersion < 2 ? HubModel.migrated(decodedOMENModel) : decodedOMENModel
         self.primaryURL = try c.decodeIfPresent(String.self, forKey: .primaryURL) ?? ""
-        self.primaryModel = try c.decodeIfPresent(String.self, forKey: .primaryModel) ?? "Qwen3-30B-A3B"
+        self.primaryModel = try c.decodeIfPresent(String.self, forKey: .primaryModel) ?? HubModel.lawID
         self.fallbackURL = decodedFallbackURL
         self.fallbackModel = decodedFallbackModel
         self.bearerToken = try c.decodeIfPresent(String.self, forKey: .bearerToken) ?? ""
+        self.usePriorityRouter = try c.decodeIfPresent(Bool.self, forKey: .usePriorityRouter) ?? true
+        self.modelSelectionVersion = 2
     }
 
     /// Returns the single active inference endpoint for the selected backend.
@@ -130,10 +142,16 @@ public enum MobileWorkspaceTab: String, CaseIterable, Identifiable {
 public struct DirectDeskMessage: Identifiable, Codable, Equatable, Sendable {
     public let id: UUID
     public let isUser: Bool
-    public let text: String
+    public var text: String
     public let engineLabel: String?
     public let attachmentLabel: String?
     public let timestamp: Date
+    public var thinking: String?
+    /// Optional fields preserve decoding of every existing saved conversation.
+    public var completionState: String?
+    public var modelID: String?
+    public var imageData: Data?
+    public var documents: [HubDocumentReference]?
 
     public init(
         id: UUID = UUID(),
@@ -141,7 +159,12 @@ public struct DirectDeskMessage: Identifiable, Codable, Equatable, Sendable {
         text: String,
         engineLabel: String? = nil,
         attachmentLabel: String? = nil,
-        timestamp: Date = Date()
+        timestamp: Date = Date(),
+        thinking: String? = nil,
+        completionState: String? = nil,
+        modelID: String? = nil,
+        imageData: Data? = nil,
+        documents: [HubDocumentReference]? = nil
     ) {
         self.id = id
         self.isUser = isUser
@@ -149,6 +172,11 @@ public struct DirectDeskMessage: Identifiable, Codable, Equatable, Sendable {
         self.engineLabel = engineLabel
         self.attachmentLabel = attachmentLabel
         self.timestamp = timestamp
+        self.thinking = thinking
+        self.completionState = completionState
+        self.modelID = modelID
+        self.imageData = imageData
+        self.documents = documents
     }
 }
 

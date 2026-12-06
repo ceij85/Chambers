@@ -510,16 +510,14 @@ public struct LSATStudyLabView: View {
             if !lab.customQuestions.isEmpty {
                 ScholarPill(
                     text: "\(lab.customQuestions.count) Custom",
-                    tint: ChambersEditorialTheme.accent,
-                    monospaced: true
+                    tint: ChambersEditorialTheme.accent
                 )
             }
             if lab.answeredCount > 0 {
                 let pct = Int((Double(lab.correctCount) / Double(lab.answeredCount)) * 100.0)
                 ScholarPill(
-                    text: "\(lab.correctCount)/\(lab.answeredCount) (\(pct)%)",
-                    tint: ChambersEditorialTheme.verified,
-                    monospaced: true
+                    text: "\(lab.correctCount) of \(lab.answeredCount) · \(pct)%",
+                    tint: ChambersEditorialTheme.verified
                 )
             }
         }
@@ -551,9 +549,9 @@ public struct LSATStudyLabView: View {
         ScholarCard {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    ScholarPill(text: passage.subject.uppercased(), tint: ChambersEditorialTheme.accent, monospaced: true)
+                    ScholarPill(text: passage.subject, tint: ChambersEditorialTheme.accent)
                     if passage.isComparative {
-                        ScholarPill(text: "COMPARATIVE", tint: ChambersEditorialTheme.verified, monospaced: true)
+                        ScholarPill(text: "Comparative", tint: ChambersEditorialTheme.verified)
                     }
                     Spacer()
                 }
@@ -586,8 +584,8 @@ public struct LSATStudyLabView: View {
                     ScholarPill(text: q.type, tint: ChambersEditorialTheme.accent)
                     ScholarPill(text: q.difficulty, tint: ChambersEditorialTheme.inkSecondary)
                     Spacer()
-                    Text("\(position) / \(total)")
-                        .font(ScholarType.monoBold)
+                    Text("\(position) of \(total)")
+                        .font(ScholarType.caption.monospacedDigit())
                         .foregroundStyle(ChambersEditorialTheme.inkTertiary)
                 }
 
@@ -596,9 +594,9 @@ public struct LSATStudyLabView: View {
                         .font(ScholarType.body)
                         .foregroundStyle(ChambersEditorialTheme.inkPrimary)
                         .lineSpacing(4)
-                        .padding(12)
+                        .padding(14)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(ChambersEditorialTheme.notesCanvasFill, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .chambersGlassWell(cornerRadius: 14)
                 }
 
                 Text(q.stem)
@@ -624,7 +622,7 @@ public struct LSATStudyLabView: View {
                             VStack(alignment: .leading, spacing: 6) {
                                 HStack(alignment: .top, spacing: 10) {
                                     Text(idx < letters.count ? letters[idx] : "\(idx + 1)")
-                                        .font(ScholarType.monoBold)
+                                        .font(ScholarType.subhead.weight(.semibold))
                                         .foregroundStyle(isSelected || (isRevealed && isCorrect) ? Color.white : ChambersEditorialTheme.accent)
                                         .frame(width: 26, height: 26)
                                         .background(
