@@ -74,9 +74,13 @@ public final class CharlesProMobileStore: ObservableObject {
     @Published public var selectedTab: MobileWorkspaceTab = .home
     @Published public var showJSONImporter: Bool = false
     @Published public var showPDFImporter: Bool = false
+    @Published public var showCourtFormSearchSheet: Bool = false
+    @Published public var showCourtFormFileImporter: Bool = false
     @Published public var workspacePolicy: CoursePolicyMode
     @Published public var backdropStyle: ChambersBackdropStyle
     public let voice: SterlingVoiceClient
+    public let courtFormsStore: CourtFormsPracticeStore
+    public let ethicsRulesStore: EthicsRulesStore
 
     public typealias RequestLoader = @Sendable (URLRequest) async throws -> (Data, URLResponse)
 
@@ -269,6 +273,12 @@ public final class CharlesProMobileStore: ObservableObject {
             initialConfig: initialVoiceConfig,
             persistToDefaults: sessionsDirectory == nil,
             audioPlaybackHandler: voiceAudioHandler
+        )
+        self.courtFormsStore = CourtFormsPracticeStore(
+            baseDirectory: sessionsDirectory?.appendingPathComponent("CourtForms", isDirectory: true)
+        )
+        self.ethicsRulesStore = EthicsRulesStore(
+            baseDirectory: sessionsDirectory?.appendingPathComponent("EthicsRules", isDirectory: true)
         )
         loadLocalSessions()
         loadGuidedBriefs()
@@ -2141,6 +2151,198 @@ public final class CharlesProMobileStore: ObservableObject {
             return "Open WebUI rejected your sk-... API key (HTTP \(statusCode)\(detailSuffix)). Generate or copy an active key in Open WebUI → Settings → Account → API Keys."
         case .openAICompatible:
             return "Authentication required (HTTP \(statusCode)\(detailSuffix)). Check your Access Token in Settings."
+        }
+    }
+
+    // MARK: - Court Forms Practice & Earl Grey Coaching
+
+    public func askEarlGreyAboutForm(formId: UUID, customPrompt: String? = nil) async {
+        guard !courtFormsStore.isAskingEarlGrey,
+              var form = courtFormsStore.forms.first(where: { $0.id == formId }) else { return }
+
+        let prompt = (customPrompt ?? courtFormsStore.activePrompt).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !prompt.isEmpty else { return }
+
+        let decision = CoursePolicyGate.evaluate(
+            action: .directAsk,
+            activeRecordPolicyRaw: form.policyMode,
+            workspacePolicy: workspacePolicy,
+            isCaseAssociated: true,
+            contextLabel: form.title
+        )
+        guard decision.isAllowed else {
+            courtFormsStore.errorMessage = decision.blockedMessage
+            return
+        }
+        guard hasConfiguredRemoteHost else {
+            courtFormsStore.errorMessage = "Configure your \(config.selectedBackend.label) HTTPS URL in Settings to ask Earl Grey about this form."
+            return
+        }
+
+        if customPrompt == nil { courtFormsStore.activePrompt = "" }
+        courtFormsStore.errorMessage = nil
+        courtFormsStore.isAskingEarlGrey = true
+        defer { courtFormsStore.isAskingEarlGrey = false }
+
+        let priorTurns = form.messages.suffix(8).map { msg in
+            "\(msg.isUser ? "Student" : "Earl Grey"): \(msg.text)"
+        }.joined(separator: "\n\n")
+        form.messages.append(CourtFormMessage(isUser: true, text: prompt))
+        form.updatedAt = Date()
+        courtFormsStore.save(form)
+
+        let formText = courtFormsStore.extractFormTextSummary(for: form)
+        let fieldList = form.fields.prefix(40).map { "\($0.displayLabel) (p. \($0.page), \($0.kind.rawValue))" }.joined(separator: "; ")
+
+        let systemPrompt = """
+        You are Earl Grey, a sharp, supportive legal research assistant helping a law student or advocate examine an official court form. \
+        Speak conversationally in clear, flowing prose without robotic markdown templates. \
+        Explain procedural purpose, statutory requirements, what belongs in each section, and common drafting pitfalls concisely. Ground your answer strictly in the supplied form text and fields.
+
+        FORM TITLE: \(form.title) (\(form.pageCount) pages)
+        DETECTED FORM FIELDS: \(fieldList.isEmpty ? "None detected (flat PDF)" : fieldList)
+
+        FORM TEXT:
+        \(formText.isEmpty ? "(No selectable text extracted — rely on title and discussion.)" : formText)
+        """
+
+        let userPromptPayload = priorTurns.isEmpty
+            ? prompt
+            : "RECENT DISCUSSION:\n\(priorTurns)\n\nCURRENT QUESTION:\n\(prompt)"
+
+        do {
+            let reply = try await requestEarlGreyCompletion(
+                systemPrompt: systemPrompt,
+                userPrompt: userPromptPayload,
+                maxTokens: 2000,
+                timeoutInterval: 180
+            )
+            guard var refreshed = courtFormsStore.forms.first(where: { $0.id == formId }) else { return }
+            refreshed.messages.append(CourtFormMessage(isUser: false, text: reply))
+            refreshed.updatedAt = Date()
+            courtFormsStore.save(refreshed)
+        } catch {
+            courtFormsStore.errorMessage = error.localizedDescription
+        }
+    }
+
+    public func generateFormClassroomDrill(formId: UUID) async {
+        guard !courtFormsStore.isGeneratingDrill,
+              let form = courtFormsStore.forms.first(where: { $0.id == formId }) else { return }
+
+        let decision = CoursePolicyGate.evaluate(
+            action: .socraticEvaluation,
+            activeRecordPolicyRaw: form.policyMode,
+            workspacePolicy: workspacePolicy,
+            isCaseAssociated: true,
+            contextLabel: form.title
+        )
+        guard decision.isAllowed else {
+            courtFormsStore.errorMessage = decision.blockedMessage
+            return
+        }
+        guard hasConfiguredRemoteHost else {
+            courtFormsStore.errorMessage = "Configure your \(config.selectedBackend.label) HTTPS URL in Settings to generate scenario questions."
+            return
+        }
+
+        courtFormsStore.errorMessage = nil
+        courtFormsStore.isGeneratingDrill = true
+        defer { courtFormsStore.isGeneratingDrill = false }
+
+        let formText = courtFormsStore.extractFormTextSummary(for: form)
+        let fieldList = form.fields.prefix(40).map(\.displayLabel).joined(separator: ", ")
+
+        let systemPrompt = """
+        You are Earl Grey, creating a concise procedural scenario and issue-spotting questions for a law student analyzing ONE specific court form.
+        Return ONLY valid JSON matching this schema:
+        {
+          "scenario": "A concise 3-4 sentence procedural fact pattern with parties, court/county, and posture suited for analyzing this form.",
+          "questions": [
+            { "focus_area": "Procedural Rule", "prompt": "Specific question grounded in the form text or fields." },
+            { "focus_area": "Drafting & Fields", "prompt": "Specific question about what facts or boxes must be completed on this form." },
+            { "focus_area": "Pitfall Check", "prompt": "A sharp question examining timing, service, verification, or common procedural errors." }
+          ]
+        }
+        FORM TITLE: \(form.title)
+        FIELDS: \(fieldList.isEmpty ? "None detected" : fieldList)
+        FORM TEXT:
+        \(formText.isEmpty ? "(No selectable text extracted)" : formText)
+        """
+
+        do {
+            let raw = try await requestEarlGreyCompletion(
+                systemPrompt: systemPrompt,
+                userPrompt: "Create a concise procedural scenario and 3 issue-spotting questions for \(form.title).",
+                maxTokens: 2000,
+                timeoutInterval: 180
+            )
+            let parsed = CourtFormsPracticeStore.parseDrillResponse(from: raw)
+            guard !parsed.questions.isEmpty else {
+                courtFormsStore.errorMessage = "Could not structure scenario questions from Earl Grey's reply. Try again."
+                return
+            }
+            guard var refreshed = courtFormsStore.forms.first(where: { $0.id == formId }) else { return }
+            refreshed.scenarioSummary = parsed.scenario
+            refreshed.practiceQuestions = parsed.questions
+            refreshed.updatedAt = Date()
+            courtFormsStore.save(refreshed)
+        } catch {
+            courtFormsStore.errorMessage = error.localizedDescription
+        }
+    }
+
+    public func evaluateFormPracticeAnswer(formId: UUID, questionId: UUID) async {
+        guard courtFormsStore.evaluatingQuestionId == nil,
+              let form = courtFormsStore.forms.first(where: { $0.id == formId }),
+              let question = form.practiceQuestions.first(where: { $0.id == questionId }) else { return }
+
+        let answer = question.studentAnswer.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !answer.isEmpty else { return }
+
+        let decision = CoursePolicyGate.evaluate(
+            action: .socraticEvaluation,
+            activeRecordPolicyRaw: form.policyMode,
+            workspacePolicy: workspacePolicy,
+            isCaseAssociated: true,
+            contextLabel: form.title
+        )
+        guard decision.isAllowed else {
+            courtFormsStore.errorMessage = decision.blockedMessage
+            return
+        }
+        guard hasConfiguredRemoteHost else {
+            courtFormsStore.errorMessage = "Configure your \(config.selectedBackend.label) HTTPS URL in Settings to evaluate your answer."
+            return
+        }
+
+        courtFormsStore.errorMessage = nil
+        courtFormsStore.evaluatingQuestionId = questionId
+        defer { courtFormsStore.evaluatingQuestionId = nil }
+
+        let formText = courtFormsStore.extractFormTextSummary(for: form, maxCharacters: 8_000)
+        let systemPrompt = """
+        You are Earl Grey evaluating a student's procedural analysis of the court form "\(form.title)".
+        Respond concisely in 3-5 warm, clear sentences: confirm what is accurate, point out any procedural gap or missing element from the form, and give one sharp takeaway.
+        SCENARIO: \(form.scenarioSummary ?? "None")
+        FORM TEXT:
+        \(formText)
+        """
+
+        do {
+            let reply = try await requestEarlGreyCompletion(
+                systemPrompt: systemPrompt,
+                userPrompt: "Question (\(question.focusArea)): \(question.prompt)\n\nStudent Answer: \(answer)",
+                maxTokens: 1000,
+                timeoutInterval: 150
+            )
+            guard var refreshed = courtFormsStore.forms.first(where: { $0.id == formId }),
+                  let qIdx = refreshed.practiceQuestions.firstIndex(where: { $0.id == questionId }) else { return }
+            refreshed.practiceQuestions[qIdx].earlGreyCritique = reply
+            refreshed.updatedAt = Date()
+            courtFormsStore.save(refreshed)
+        } catch {
+            courtFormsStore.errorMessage = error.localizedDescription
         }
     }
 }

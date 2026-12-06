@@ -116,6 +116,8 @@ public struct CharlesProEndpointConfig: Codable, Equatable, Sendable {
 public enum MobileWorkspaceTab: String, CaseIterable, Identifiable {
     case home = "Home"
     case brief = "Case Desk"
+    case forms = "Court Forms"
+    case ethics = "ABA & ARDC"
     case teach = "Own Words"
     case challenge = "Socratic Drill"
     case ask = "Ask Earl Grey"
@@ -129,6 +131,8 @@ public enum MobileWorkspaceTab: String, CaseIterable, Identifiable {
         switch self {
         case .home: return "house"
         case .brief: return "doc.text.magnifyingglass"
+        case .forms: return "doc.plaintext"
+        case .ethics: return "text.book.closed"
         case .teach: return "text.quote"
         case .challenge: return "bolt.shield"
         case .ask: return "bubble.left.and.text.bubble.right"

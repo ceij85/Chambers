@@ -17,13 +17,20 @@ public struct PublicLegalBookmark: Identifiable, Hashable, Sendable {
         PublicLegalBookmark(id: "cap", title: "Harvard Case.law", urlString: "https://case.law/"),
         PublicLegalBookmark(id: "justia", title: "Justia Law", urlString: "https://law.justia.com/"),
     ]
+
+    public static let courtFormDefaults: [PublicLegalBookmark] = [
+        PublicLegalBookmark(id: "il-approved", title: "IL Approved Forms", urlString: "https://www.illinoiscourts.gov/documents-and-forms/approved-forms/"),
+        PublicLegalBookmark(id: "il-motions", title: "IL Circuit Motions", urlString: "https://www.illinoiscourts.gov/circuit-forms-motion/"),
+        PublicLegalBookmark(id: "il-all", title: "IL All Forms", urlString: "https://www.illinoiscourts.gov/documents-and-forms/"),
+        PublicLegalBookmark(id: "us-forms", title: "Federal Forms", urlString: "https://www.uscourts.gov/forms-rules/forms"),
+    ]
 }
 
 @MainActor
 public final class PublicLegalBrowserModel: NSObject, ObservableObject, WKNavigationDelegate {
-    @Published public var urlText: String = "https://www.courtlistener.com/"
-    @Published public var currentURL: URL? = URL(string: "https://www.courtlistener.com/")
-    @Published public var pageTitle: String = "CourtListener"
+    @Published public var urlText: String
+    @Published public var currentURL: URL?
+    @Published public var pageTitle: String
     @Published public var canGoBack: Bool = false
     @Published public var canGoForward: Bool = false
     @Published public var isLoading: Bool = false
@@ -32,6 +39,16 @@ public final class PublicLegalBrowserModel: NSObject, ObservableObject, WKNaviga
     @Published public var statusMessage: String?
 
     weak var webView: WKWebView?
+
+    public init(
+        initialURLString: String = "https://www.courtlistener.com/",
+        initialTitle: String = "CourtListener"
+    ) {
+        self.urlText = initialURLString
+        self.currentURL = URL(string: initialURLString)
+        self.pageTitle = initialTitle
+        super.init()
+    }
 
     public func navigate(to raw: String) {
         var trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -219,15 +236,21 @@ struct ChambersWebViewRepresentable: NSViewRepresentable {
 
 public struct PublicLegalBrowserContainerView: View {
     @ObservedObject var model: PublicLegalBrowserModel
+    public let bookmarks: [PublicLegalBookmark]
+    public let searchPlaceholder: String
     public let onImportPDFData: (Data, String, String) -> Void
     public let onError: (String) -> Void
 
     public init(
         model: PublicLegalBrowserModel,
+        bookmarks: [PublicLegalBookmark] = PublicLegalBookmark.defaults,
+        searchPlaceholder: String = "URL or search CourtListener...",
         onImportPDFData: @escaping (Data, String, String) -> Void,
         onError: @escaping (String) -> Void
     ) {
         self.model = model
+        self.bookmarks = bookmarks
+        self.searchPlaceholder = searchPlaceholder
         self.onImportPDFData = onImportPDFData
         self.onError = onError
     }
@@ -236,7 +259,7 @@ public struct PublicLegalBrowserContainerView: View {
         VStack(spacing: 8) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach(PublicLegalBookmark.defaults) { bookmark in
+                    ForEach(bookmarks) { bookmark in
                         Button {
                             model.navigate(to: bookmark.urlString)
                         } label: {
@@ -268,7 +291,7 @@ public struct PublicLegalBrowserContainerView: View {
                 }
                 .disabled(!model.canGoForward)
 
-                TextField("URL or search CourtListener...", text: $model.urlText)
+                TextField(searchPlaceholder, text: $model.urlText)
                     .font(ScholarType.subhead)
                     .foregroundStyle(ChambersEditorialTheme.inkPrimary)
                     .autocorrectionDisabled()

@@ -16,6 +16,7 @@ let package = Package(
             name: "CharlesProShared",
             path: "Sources/CharlesProShared",
             resources: [
+                // Includes LSAT, Illinois Court Forms Archive, and ABA/ARDC Ethics JSON packs
                 .process("Resources")
             ]
         ),

@@ -23,6 +23,11 @@ private enum PublicCaseLawTab: String, CaseIterable {
     case legalBrowser = "Legal Browser"
 }
 
+private enum CourtFormsSourceTab: String, CaseIterable {
+    case catalog = "Illinois Archive"
+    case webBrowser = "Web / Federal"
+}
+
 private final class ChambersRootUIState: ObservableObject {
     @Published var showAdvancedSettings: Bool = false
     @Published var splitVisibility: NavigationSplitViewVisibility = .all
@@ -31,6 +36,7 @@ private final class ChambersRootUIState: ObservableObject {
     @Published var showImageImporter: Bool = false
     @Published var caseLawQuery: String = ""
     @Published var caseLawTab: PublicCaseLawTab = .directLookup
+    @Published var courtFormsTab: CourtFormsSourceTab = .catalog
     #if canImport(PhotosUI)
     @Published var selectedPhotoItem: PhotosPickerItem? = nil
     #endif
@@ -43,6 +49,10 @@ public struct CharlesProAppleRootView: View {
     @StateObject private var voiceService = EarlGreyVoiceService()
     #if canImport(WebKit)
     @StateObject private var browserModel = PublicLegalBrowserModel()
+    @StateObject private var formsBrowserModel = PublicLegalBrowserModel(
+        initialURLString: "https://www.uscourts.gov/forms-rules/forms",
+        initialTitle: "Federal Court Forms"
+    )
     #endif
 
     #if os(iOS)
@@ -137,6 +147,21 @@ public struct CharlesProAppleRootView: View {
             }
         }
         .fileImporter(
+            isPresented: $store.showCourtFormFileImporter,
+            allowedContentTypes: [.pdf],
+            allowsMultipleSelection: false
+        ) { result in
+            if case .success(let urls) = result, let first = urls.first {
+                do {
+                    _ = try store.courtFormsStore.importFormPDF(from: first)
+                    store.selectedTab = .forms
+                    uiState.splitVisibility = .detailOnly
+                } catch {
+                    store.courtFormsStore.errorMessage = error.localizedDescription
+                }
+            }
+        }
+        .fileImporter(
             isPresented: $store.showJSONImporter,
             allowedContentTypes: [.json],
             allowsMultipleSelection: true
@@ -186,6 +211,12 @@ public struct CharlesProAppleRootView: View {
                 .tint(themeAccent)
                 .preferredColorScheme(store.backdropStyle.prefersLightAppearance ? .light : .dark)
         }
+        .sheet(isPresented: $store.showCourtFormSearchSheet) {
+            courtFormsSheet
+                .environment(\.chambersBackdropStyle, store.backdropStyle)
+                .tint(themeAccent)
+                .preferredColorScheme(store.backdropStyle.prefersLightAppearance ? .light : .dark)
+        }
         .sheet(
             isPresented: Binding(
                 get: { store.pendingScheduleReviewCourses != nil },
@@ -207,7 +238,7 @@ public struct CharlesProAppleRootView: View {
         Binding(
             get: {
                 switch store.selectedTab {
-                case .brief, .teach, .challenge: return .brief
+                case .brief, .teach, .challenge, .forms, .ethics: return .brief
                 case .zen: return .home
                 default: return store.selectedTab
                 }
@@ -277,6 +308,10 @@ public struct CharlesProAppleRootView: View {
                         } else {
                             challengeContent
                         }
+                    case .forms:
+                        CourtFormsPracticeView(store: store)
+                    case .ethics:
+                        EthicsRulesWorkspaceView(store: store)
                     case .ask:
                         askSterlingContent
                     case .lsat:
@@ -339,7 +374,7 @@ public struct CharlesProAppleRootView: View {
     // MARK: - Clean Navigation-Only Sidebar (Zero Settings Clutter, Single New PDF Action)
 
     private var sidebarDestinations: [MobileWorkspaceTab] {
-        [.home, .brief, .ask, .lsat, .zen, .desk]
+        [.home, .brief, .forms, .ethics, .ask, .lsat, .zen, .desk]
     }
 
     private var navigationSidebar: some View {
@@ -426,6 +461,34 @@ public struct CharlesProAppleRootView: View {
                     }
 
                     welcomeBranchCard(
+                        eyebrow: "Official Filings & Forms",
+                        title: "Court Forms",
+                        subtitle: store.courtFormsStore.forms.isEmpty
+                            ? "Search the Illinois court forms archive or pull Federal forms, complete fillable fields cleanly, export unmarked PDFs, and discuss procedure with Earl Grey."
+                            : "\(store.courtFormsStore.forms.count) court \(store.courtFormsStore.forms.count == 1 ? "form" : "forms") ready to read, complete, and export cleanly.",
+                        systemImage: "doc.plaintext",
+                        accent: themeAccent
+                    ) {
+                        store.selectedTab = .forms
+                        if store.courtFormsStore.selectedForm != nil {
+                            uiState.splitVisibility = .detailOnly
+                        }
+                    }
+
+                    welcomeBranchCard(
+                        eyebrow: "ABA & Illinois ARDC",
+                        title: "ABA & ARDC Rules",
+                        subtitle: store.ethicsRulesStore.hasUpdatesAvailable
+                            ? "Updates detected on live ABA or ARDC portals. Search Model Rules, Illinois Article VIII, and disciplinary standards by keyword."
+                            : "Keyword search across all ABA Model Rules, Illinois Article VIII, ARDC Rules, and Rule 711 with live update verification.",
+                        systemImage: "text.book.closed",
+                        accent: themeAccent
+                    ) {
+                        store.selectedTab = .ethics
+                        uiState.splitVisibility = .detailOnly
+                    }
+
+                    welcomeBranchCard(
                         eyebrow: "Academic Companion",
                         title: "Ask Earl Grey",
                         subtitle: "Discuss \(store.resolvedAskContextLabel), prepare to speak knowledgeably in class, or attach screenshots and readings.",
@@ -488,6 +551,7 @@ public struct CharlesProAppleRootView: View {
                             HStack(spacing: 10) {
                                 newOpinionPDFButton
                                 pullPublicCaseButton
+                                pullCourtFormButton
                                 Spacer()
                                 settingsGearButton
                             }
@@ -495,8 +559,19 @@ public struct CharlesProAppleRootView: View {
                                 HStack(spacing: 10) {
                                     newOpinionPDFButton
                                     pullPublicCaseButton
+                                    pullCourtFormButton
                                 }
                                 settingsGearButton
+                            }
+                            VStack(alignment: .leading, spacing: 10) {
+                                HStack(spacing: 10) {
+                                    newOpinionPDFButton
+                                    pullPublicCaseButton
+                                }
+                                HStack(spacing: 10) {
+                                    pullCourtFormButton
+                                    settingsGearButton
+                                }
                             }
                         }
                     }
@@ -532,12 +607,28 @@ public struct CharlesProAppleRootView: View {
         } label: {
             Label("Pull Public Case", systemImage: "building.columns")
                 .font(ScholarType.bodyMedium)
-                .foregroundStyle(themeAccent)
+                .foregroundStyle(Color.white)
                 .lineLimit(1)
                 .fixedSize(horizontal: true, vertical: false)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 9)
-                .chambersGlassAction(tint: themeAccent)
+                .chambersGlassAction(prominent: true, tint: themeAccent)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var pullCourtFormButton: some View {
+        Button {
+            store.showCourtFormSearchSheet = true
+        } label: {
+            Label("Pull Court Form", systemImage: "doc.plaintext")
+                .font(ScholarType.bodyMedium)
+                .foregroundStyle(Color.white)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
+                .chambersGlassAction(prominent: true, tint: themeAccent)
         }
         .buttonStyle(.plain)
     }
@@ -642,10 +733,15 @@ public struct CharlesProAppleRootView: View {
             ZStack {
                 ScholarBackdrop(style: store.backdropStyle)
                 VStack(spacing: 0) {
-                    if store.selectedGuidedBrief != nil || store.selectedRecord != nil {
+                    if store.selectedTab != .forms && store.selectedTab != .ethics,
+                       (store.selectedGuidedBrief != nil || store.selectedRecord != nil) {
                         caseDeskRoomBar
                     }
-                    if store.selectedGuidedBrief != nil {
+                    if store.selectedTab == .forms {
+                        CourtFormsPracticeView(store: store)
+                    } else if store.selectedTab == .ethics {
+                        EthicsRulesWorkspaceView(store: store)
+                    } else if store.selectedGuidedBrief != nil {
                         guidedBriefDetailView
                     } else if store.selectedTab == .teach {
                         teachContent
@@ -669,9 +765,35 @@ public struct CharlesProAppleRootView: View {
                             Label("Pull Public Case", systemImage: "building.columns")
                         }
                         Button {
+                            store.showCourtFormSearchSheet = true
+                        } label: {
+                            Label("Pull Court Form", systemImage: "doc.plaintext")
+                        }
+                        Button {
                             store.showPDFImporter = true
                         } label: {
                             Label("New Opinion PDF", systemImage: "doc.badge.plus")
+                        }
+                        Button {
+                            store.showCourtFormFileImporter = true
+                        } label: {
+                            Label("Import Form PDF", systemImage: "square.and.arrow.down")
+                        }
+                        Divider()
+                        Button {
+                            store.selectedTab = .brief
+                        } label: {
+                            Label("Switch to Case Desk", systemImage: "doc.text.magnifyingglass")
+                        }
+                        Button {
+                            store.selectedTab = .forms
+                        } label: {
+                            Label("Switch to Court Forms", systemImage: "doc.plaintext")
+                        }
+                        Button {
+                            store.selectedTab = .ethics
+                        } label: {
+                            Label("Switch to ABA & ARDC Rules", systemImage: "text.book.closed")
                         }
                     } label: {
                         Image(systemName: "plus")
@@ -683,6 +805,12 @@ public struct CharlesProAppleRootView: View {
     }
 
     private var activeCaseTitle: String {
+        if store.selectedTab == .forms {
+            return store.courtFormsStore.selectedForm?.title ?? "Court Forms"
+        }
+        if store.selectedTab == .ethics {
+            return "ABA & ARDC Rules"
+        }
         if let brief = store.selectedGuidedBrief {
             return brief.document.title
         }
@@ -2150,28 +2278,32 @@ public struct CharlesProAppleRootView: View {
                             HStack(spacing: 12) {
                                 newOpinionPDFButton
                                 pullPublicCaseButton
+                                pullCourtFormButton
                                 Button("Ask Earl Grey") {
                                     store.selectedTab = .ask
                                 }
                                 .font(ScholarType.bodyMedium)
-                                .foregroundStyle(ChambersEditorialTheme.inkPrimary)
+                                .foregroundStyle(Color.white)
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 9)
-                                .chambersGlassAction()
+                                .chambersGlassAction(prominent: true, tint: themeAccent)
                             }
                             VStack(alignment: .leading, spacing: 10) {
                                 HStack(spacing: 10) {
                                     newOpinionPDFButton
                                     pullPublicCaseButton
                                 }
-                                Button("Ask Earl Grey") {
-                                    store.selectedTab = .ask
+                                HStack(spacing: 10) {
+                                    pullCourtFormButton
+                                    Button("Ask Earl Grey") {
+                                        store.selectedTab = .ask
+                                    }
+                                    .font(ScholarType.bodyMedium)
+                                    .foregroundStyle(Color.white)
+                                    .padding(.horizontal, 14)
+                                    .padding(.vertical, 9)
+                                    .chambersGlassAction(prominent: true, tint: themeAccent)
                                 }
-                                .font(ScholarType.bodyMedium)
-                                .foregroundStyle(ChambersEditorialTheme.inkPrimary)
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 9)
-                                .chambersGlassAction()
                             }
                         }
                     }
@@ -2357,6 +2489,84 @@ public struct CharlesProAppleRootView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Done") { store.showCaseLawSearchSheet = false }
+                }
+            }
+        }
+        #if os(macOS)
+        .frame(minWidth: 640, minHeight: 580)
+        #endif
+    }
+
+    // MARK: - Illinois & Federal Court Forms Browser Sheet
+
+    private var courtFormsSheet: some View {
+        NavigationStack {
+            ZStack {
+                ScholarBackdrop(style: store.backdropStyle)
+                VStack(spacing: 10) {
+                    Picker("Court Forms Source", selection: $uiState.courtFormsTab) {
+                        ForEach(CourtFormsSourceTab.allCases, id: \.self) { tab in
+                            Text(tab.rawValue).tag(tab)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
+
+                    if uiState.courtFormsTab == .catalog {
+                        CourtFormsArchiveCatalogView(formsStore: store.courtFormsStore) {
+                            store.showCourtFormSearchSheet = false
+                            store.selectedTab = .forms
+                            uiState.splitVisibility = .detailOnly
+                        }
+                    } else {
+                        #if canImport(WebKit)
+                        PublicLegalBrowserContainerView(
+                            model: formsBrowserModel,
+                            bookmarks: PublicLegalBookmark.courtFormDefaults,
+                            searchPlaceholder: "URL or Federal / State court form...",
+                            onImportPDFData: { pdfData, title, sourceURL in
+                                do {
+                                    _ = try store.courtFormsStore.importFormPDFData(
+                                        pdfData,
+                                        title: title,
+                                        sourceURL: sourceURL
+                                    )
+                                    store.showCourtFormSearchSheet = false
+                                    store.selectedTab = .forms
+                                    uiState.splitVisibility = .detailOnly
+                                } catch {
+                                    store.courtFormsStore.errorMessage = error.localizedDescription
+                                    formsBrowserModel.statusMessage = error.localizedDescription
+                                }
+                            },
+                            onError: { message in
+                                store.courtFormsStore.errorMessage = message
+                                formsBrowserModel.statusMessage = message
+                            }
+                        )
+                        #else
+                        ContentUnavailableView("Web Reader Unavailable", systemImage: "safari")
+                        #endif
+                    }
+                }
+            }
+            .navigationTitle("Court Forms")
+            .chambersKeyboardDismissToolbar()
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Done") { store.showCourtFormSearchSheet = false }
+                }
+                ToolbarItem(placement: .automatic) {
+                    Button {
+                        store.showCourtFormSearchSheet = false
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                            store.showCourtFormFileImporter = true
+                        }
+                    } label: {
+                        Label("From Files", systemImage: "doc.badge.plus")
+                    }
+                    .foregroundStyle(themeAccent)
                 }
             }
         }

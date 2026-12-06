@@ -1,0 +1,1057 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "id": "aba_toc",
+      "name": "ABA Model Rules",
+      "url": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/model_rules_of_professional_conduct_table_of_contents/"
+    },
+    {
+      "id": "il_art8",
+      "name": "IL Supreme Court Art. VIII",
+      "url": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "ardc_rules",
+      "name": "Illinois ARDC Rules",
+      "url": "https://www.iardc.org/Rules"
+    }
+  ],
+  "rules": [
+    {
+      "id": "preamble_and_scope",
+      "citation": "Preamble & Scope",
+      "title": "Preamble and Scope: A Lawyer's Responsibilities",
+      "jurisdiction": "Both",
+      "category": "Foundation",
+      "keywords": [
+        "preamble",
+        "scope",
+        "officer of the legal system",
+        "self-regulation",
+        "discretion",
+        "zealous"
+      ],
+      "summary": "Defines the lawyer's overlapping roles as representative of clients, officer of the legal system, and public citizen with special responsibility for the quality of justice.",
+      "illinoisDistinction": "Illinois Article VIII Preamble tracks the ABA framing and reinforces self-regulation enforced through the Illinois Supreme Court and ARDC.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/model_rules_of_professional_conduct_preamble_scope/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_1_0",
+      "citation": "Rule 1.0",
+      "title": "Terminology",
+      "jurisdiction": "Both",
+      "category": "Foundation",
+      "keywords": [
+        "terminology",
+        "definitions",
+        "informed consent",
+        "confirmed in writing",
+        "screening",
+        "tribunal",
+        "fraud",
+        "knowledge"
+      ],
+      "summary": "Defines key ethical terms across the Rules including informed consent, confirmed in writing, firm, tribunal, reasonable belief, and timely screening.",
+      "illinoisDistinction": "Illinois Rule 1.0 adopts uniform definitions used throughout Article VIII and cross-references screening procedures under Rules 1.10, 1.11, and 1.12.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_1_0_terminology/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_1_1",
+      "citation": "Rule 1.1",
+      "title": "Competence",
+      "jurisdiction": "Both",
+      "category": "Client-Lawyer Relationship",
+      "keywords": [
+        "competence",
+        "knowledge",
+        "skill",
+        "thoroughness",
+        "preparation",
+        "technology",
+        "ai",
+        "cybersecurity",
+        "comment 8"
+      ],
+      "summary": "Requires legal knowledge, skill, thoroughness, and preparation reasonably necessary for representation, including keeping abreast of benefits and risks of relevant technology.",
+      "illinoisDistinction": "Illinois Comment [8] likewise incorporates technological competence, relevant to e-filing, electronic discovery, and legal technology/AI verification.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_1_1_competence/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_1_2",
+      "citation": "Rule 1.2",
+      "title": "Scope of Representation and Allocation of Authority",
+      "jurisdiction": "Both",
+      "category": "Client-Lawyer Relationship",
+      "keywords": [
+        "scope",
+        "objectives",
+        "means",
+        "settlement",
+        "limited scope",
+        "unbundled",
+        "crime",
+        "fraud",
+        "counseling"
+      ],
+      "summary": "Client controls objectives of representation (including settlement and plea/jury/testify choices in criminal cases); lawyer consults on means and may limit scope if reasonable with informed consent.",
+      "illinoisDistinction": "Illinois explicitly supports limited-scope appearances in civil litigation alongside Supreme Court Rule 13 notices of limited scope appearance.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_1_2_scope_of_representation_allocation_of_authority_between_client_and_lawyer/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_1_3",
+      "citation": "Rule 1.3",
+      "title": "Diligence",
+      "jurisdiction": "Both",
+      "category": "Client-Lawyer Relationship",
+      "keywords": [
+        "diligence",
+        "promptness",
+        "neglect",
+        "deadlines",
+        "procrastination",
+        "workload",
+        "solo practitioner"
+      ],
+      "summary": "Requires reasonable diligence and promptness in representing a client and avoiding neglect of entrusted legal matters.",
+      "illinoisDistinction": "Neglect under Rule 1.3 paired with failure to communicate under Rule 1.4 is one of the most frequent bases for ARDC disciplinary complaints.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_1_3_diligence/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_1_4",
+      "citation": "Rule 1.4",
+      "title": "Communications",
+      "jurisdiction": "Both",
+      "category": "Client-Lawyer Relationship",
+      "keywords": [
+        "communication",
+        "informed consent",
+        "status updates",
+        "settlement offer",
+        "consult",
+        "plea offer"
+      ],
+      "summary": "Requires promptly informing clients of decisions requiring informed consent, keeping clients reasonably informed, promptly complying with information requests, and consulting on limits.",
+      "illinoisDistinction": "ARDC discipline frequently pairs Rule 1.4 violations with missed status inquiries and failure to convey settlement offers promptly.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_1_4_communications/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_1_5",
+      "citation": "Rule 1.5",
+      "title": "Fees",
+      "jurisdiction": "Both",
+      "category": "Client-Lawyer Relationship",
+      "keywords": [
+        "fees",
+        "contingent fee",
+        "retainer",
+        "reasonableness",
+        "fee splitting",
+        "referral",
+        "writing",
+        "billing"
+      ],
+      "summary": "Prohibits unreasonable fees or expenses; requires written contingent fee agreements; regulates fee division between lawyers not in the same firm.",
+      "illinoisDistinction": "Illinois Rule 1.5(e) requires joint responsibility or proportion to services plus written client agreement, and treats flat-fee / advance payment retainers carefully (Dowling).",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_1_5_fees/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_1_6",
+      "citation": "Rule 1.6",
+      "title": "Confidentiality of Information",
+      "jurisdiction": "Both",
+      "category": "Client-Lawyer Relationship",
+      "keywords": [
+        "confidentiality",
+        "privilege",
+        "secrets",
+        "disclosure",
+        "death",
+        "bodily harm",
+        "crime",
+        "fraud",
+        "inadvertent",
+        "data security"
+      ],
+      "summary": "Protects all information relating to representation from unauthorized disclosure unless client gives informed consent, impliedly authorized, or within stated exceptions; requires reasonable data safeguards.",
+      "illinoisDistinction": "Key Illinois distinction: IL Rule 1.6(c) MANDATES disclosure to the extent reasonably necessary to prevent reasonably certain death or substantial bodily harm (ABA 1.6(b)(1) is permissive).",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_1_6_confidentiality_of_information/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_1_7",
+      "citation": "Rule 1.7",
+      "title": "Conflict of Interest: Current Clients",
+      "jurisdiction": "Both",
+      "category": "Client-Lawyer Relationship",
+      "keywords": [
+        "conflict",
+        "current client",
+        "adverse",
+        "material limitation",
+        "waiver",
+        "informed consent",
+        "confirmed in writing"
+      ],
+      "summary": "Bars representation involving concurrent conflict (directly adverse or significant risk of material limitation) unless lawyer reasonably believes competent diligent representation is possible and obtains informed consent confirmed in writing.",
+      "illinoisDistinction": "Illinois Rule 1.7 follows the ABA two-prong framework requiring written confirmation of informed consent whenever a waivable concurrent conflict exists.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_1_7_conflict_of_interest_current_clients/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_1_8",
+      "citation": "Rule 1.8",
+      "title": "Current Clients: Specific Conflict Rules",
+      "jurisdiction": "Both",
+      "category": "Client-Lawyer Relationship",
+      "keywords": [
+        "business transaction",
+        "pecuniary interest",
+        "literary rights",
+        "financial assistance",
+        "aggregate settlement",
+        "sexual relations",
+        "malpractice limitation",
+        "gift"
+      ],
+      "summary": "Regulates specific conflict scenarios: business transactions with clients, gifts, literary rights, financial assistance, aggregate settlements, limiting malpractice liability, and sexual relationships.",
+      "illinoisDistinction": "Illinois Rule 1.8 closely tracks ABA specific prohibitions, including strict independent-counsel advisement for business transactions with clients.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_1_8_conflict_of_interest_current_clients_specific_rules/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_1_9",
+      "citation": "Rule 1.9",
+      "title": "Duties to Former Clients",
+      "jurisdiction": "Both",
+      "category": "Client-Lawyer Relationship",
+      "keywords": [
+        "former client",
+        "substantially related",
+        "materially adverse",
+        "side switching",
+        "confidential information"
+      ],
+      "summary": "Prohibits representing another person in the same or substantially related matter materially adverse to a former client unless the former client gives informed consent confirmed in writing.",
+      "illinoisDistinction": "Illinois Rule 1.9 protects former client confidences and disqualifies side-switching lawyers in substantially related litigation.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_1_9_duties_to_former_clients/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_1_10",
+      "citation": "Rule 1.10",
+      "title": "Imputation of Conflicts of Interest",
+      "jurisdiction": "Both",
+      "category": "Client-Lawyer Relationship",
+      "keywords": [
+        "imputation",
+        "firm disqualification",
+        "screening",
+        "lateral hire",
+        "chinese wall",
+        "notice"
+      ],
+      "summary": "Imputes conflicts of one lawyer in a firm to all lawyers in the firm, subject to timely ethical screening when a disqualified lawyer joins from another private firm.",
+      "illinoisDistinction": "Illinois Rule 1.10 permits timely screening of laterally transferring lawyers without imputation if statutory notice and fee-exclusion requirements are satisfied.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_1_10_imputation_of_conflicts_of_interest_general_rule/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_1_11",
+      "citation": "Rule 1.11",
+      "title": "Government Officers & Employees Conflicts",
+      "jurisdiction": "Both",
+      "category": "Client-Lawyer Relationship",
+      "keywords": [
+        "government",
+        "revolving door",
+        "prosecutor",
+        "former public officer",
+        "screening",
+        "agency"
+      ],
+      "summary": "Governs conflicts when lawyers move between government service and private practice, allowing agency notice and screening around personal and substantial participation.",
+      "illinoisDistinction": "Applies to former prosecutors, assistant attorneys general, and agency counsel transitioning into Illinois private practice.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_1_11_special_conflicts_of_interest_for_former_and_current_government_officers_and_employees/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_1_12",
+      "citation": "Rule 1.12",
+      "title": "Former Judge, Arbitrator, or Mediator",
+      "jurisdiction": "Both",
+      "category": "Client-Lawyer Relationship",
+      "keywords": [
+        "judge",
+        "arbitrator",
+        "mediator",
+        "law clerk",
+        "neutral",
+        "screening"
+      ],
+      "summary": "Bars lawyers from representing anyone in matters in which they personally and substantially participated as judge, adjudicative officer, law clerk, or neutral unless all parties consent, with firm screening available.",
+      "illinoisDistinction": "Illinois Rule 1.12 mirrors judicial and clerk conflict rules and requires prompt written notice to parties and tribunal when screening.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_1_12_former_judge_arbitrator_mediator_or_other_third_party_neutral/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_1_13",
+      "citation": "Rule 1.13",
+      "title": "Organization as Client",
+      "jurisdiction": "Both",
+      "category": "Client-Lawyer Relationship",
+      "keywords": [
+        "organization",
+        "corporation",
+        "up the ladder",
+        "corporate counsel",
+        "constituents",
+        "upjohn",
+        "whistleblower"
+      ],
+      "summary": "Treats the organization itself—not individual officers or employees—as the client; requires up-the-ladder reporting when misconduct threatens substantial injury to the organization.",
+      "illinoisDistinction": "Requires clarifying identity of client under Upjohn principles whenever corporate interests may diverge from an individual officer or constituent.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_1_13_organization_as_client/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_1_14",
+      "citation": "Rule 1.14",
+      "title": "Client with Diminished Capacity",
+      "jurisdiction": "Both",
+      "category": "Client-Lawyer Relationship",
+      "keywords": [
+        "diminished capacity",
+        "minor",
+        "guardian",
+        "protective action",
+        "elder law"
+      ],
+      "summary": "Directs lawyers to maintain a normal client-lawyer relationship as far as reasonably possible and permits protective action when the client is at risk of substantial harm.",
+      "illinoisDistinction": "Relevant in probate, guardianship, juvenile, and elder law clinics under Illinois practice.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_1_14_client_with_diminished_capacity/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_1_15",
+      "citation": "Rule 1.15",
+      "title": "Safekeeping Property & IOLTA Trust Accounting",
+      "jurisdiction": "Both",
+      "category": "Client-Lawyer Relationship",
+      "keywords": [
+        "iolta",
+        "trust account",
+        "escrow",
+        "commingling",
+        "conversion",
+        "client funds",
+        "recordkeeping",
+        "reconciliation"
+      ],
+      "summary": "Requires holding client/third-party funds separate from lawyer funds in an identifiable trust account, keeping complete records, and promptly notifying and delivering property.",
+      "illinoisDistinction": "ARDC & IL Rule 1.15 detail strict 7-year recordkeeping, monthly three-way reconciliations, advance-payment vs. classic/security retainer distinctions, and IOLTA overdraft reporting.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_1_15_safekeeping_property/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_1_16",
+      "citation": "Rule 1.16",
+      "title": "Declining or Terminating Representation",
+      "jurisdiction": "Both",
+      "category": "Client-Lawyer Relationship",
+      "keywords": [
+        "withdrawal",
+        "termination",
+        "mandatory withdrawal",
+        "permissive withdrawal",
+        "refund",
+        "file return"
+      ],
+      "summary": "Mandates withdrawal if representation violates rules/law or client discharges lawyer; permits withdrawal if no material adverse effect or good cause; requires protecting client interests and refunding unearned fees.",
+      "illinoisDistinction": "ARDC cautions that lawyers cannot hold client papers or unearned retainers hostage to coerce fee payment upon termination.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_1_16_declining_or_terminating_representation/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_1_17",
+      "citation": "Rule 1.17",
+      "title": "Sale of Law Practice",
+      "jurisdiction": "Both",
+      "category": "Client-Lawyer Relationship",
+      "keywords": [
+        "sale of practice",
+        "succession",
+        "notice to clients",
+        "practice area"
+      ],
+      "summary": "Permits selling a law practice or area of practice with written notice to clients and fee protection.",
+      "illinoisDistinction": "Illinois Rule 1.17 permits partial or full practice sales under conditions safeguarding client notice and confidentiality.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_1_17_sale_of_law_practice/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_1_18",
+      "citation": "Rule 1.18",
+      "title": "Duties to Prospective Client",
+      "jurisdiction": "Both",
+      "category": "Client-Lawyer Relationship",
+      "keywords": [
+        "prospective client",
+        "intake",
+        "consultation",
+        "disqualification",
+        "significantly harmful"
+      ],
+      "summary": "Protects confidential disclosures from initial consultations; disqualifies lawyer from adverse representation only if significantly harmful information was received, with screening available.",
+      "illinoisDistinction": "Illinois practitioners use intake disclaimers and limited screening questions to preserve firm mobility under Rule 1.18.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_1_18_duties_to_prospective_client/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_2_1",
+      "citation": "Rule 2.1",
+      "title": "Advisor",
+      "jurisdiction": "Both",
+      "category": "Counselor",
+      "keywords": [
+        "advisor",
+        "candid advice",
+        "moral",
+        "economic",
+        "social",
+        "political"
+      ],
+      "summary": "Requires exercising independent professional judgment and rendering candid advice, including moral, economic, social, and political considerations relevant to the client's situation.",
+      "illinoisDistinction": "Illinois Rule 2.1 mirrors ABA Rule 2.1 in emphasizing candid, holistic counseling.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_2_1_advisor/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_2_3",
+      "citation": "Rule 2.3",
+      "title": "Evaluation for Use by Third Persons",
+      "jurisdiction": "Both",
+      "category": "Counselor",
+      "keywords": [
+        "evaluation",
+        "audit letter",
+        "opinion letter",
+        "third person",
+        "informed consent"
+      ],
+      "summary": "Permits providing an evaluation of a matter affecting a client for use by someone else if compatible with client relationship and consented to when materially adverse.",
+      "illinoisDistinction": "Governs third-party legal opinion letters and auditor response letters in commercial practice.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_2_3_evaluation_for_use_by_third_persons/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_2_4",
+      "citation": "Rule 2.4",
+      "title": "Lawyer Serving as Third-Party Neutral",
+      "jurisdiction": "Both",
+      "category": "Counselor",
+      "keywords": [
+        "mediator",
+        "arbitrator",
+        "third-party neutral",
+        "unrepresented party"
+      ],
+      "summary": "Requires third-party neutrals (mediators, arbitrators) to inform unrepresented parties that the lawyer is not representing them.",
+      "illinoisDistinction": "Crucial notice rule when attorneys act as court-annexed mediators or private neutrals in Illinois.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_2_4_lawyer_serving_as_third_party_neutral/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_3_1",
+      "citation": "Rule 3.1",
+      "title": "Meritorious Claims and Contentions",
+      "jurisdiction": "Both",
+      "category": "Advocate",
+      "keywords": [
+        "frivolous",
+        "good faith",
+        "rule 137",
+        "rule 11",
+        "sanctions",
+        "criminal defense"
+      ],
+      "summary": "Prohibits bringing or defending a proceeding unless there is a non-frivolous basis in law and fact; criminal defense counsel may require the state to establish every element.",
+      "illinoisDistinction": "Interacts closely with Illinois Supreme Court Rule 137 pleadings sanctions and federal Rule 11 duties.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_3_1_meritorious_claims_and_contentions/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_3_2",
+      "citation": "Rule 3.2",
+      "title": "Expediting Litigation",
+      "jurisdiction": "Both",
+      "category": "Advocate",
+      "keywords": [
+        "delay",
+        "expedite",
+        "dilatory tactics"
+      ],
+      "summary": "Requires making reasonable efforts to expedite litigation consistent with the interests of the client.",
+      "illinoisDistinction": "Supports judicial case-management timelines in Illinois Circuit and Appellate practice.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_3_2_expediting_litigation/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_3_3",
+      "citation": "Rule 3.3",
+      "title": "Candor Toward the Tribunal",
+      "jurisdiction": "Both",
+      "category": "Advocate",
+      "keywords": [
+        "candor",
+        "perjury",
+        "false evidence",
+        "adverse authority",
+        "ex parte",
+        "tribunal",
+        "remedial measures"
+      ],
+      "summary": "Prohibits making false statements of fact or law, failing to disclose directly adverse controlling authority in the jurisdiction, or offering false evidence; duty continues through conclusion of proceeding.",
+      "illinoisDistinction": "Candor duties under Rule 3.3 supersede confidentiality under Rule 1.6 when remedial measures for false evidence to a tribunal are required.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_3_3_candor_toward_the_tribunal/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_3_4",
+      "citation": "Rule 3.4",
+      "title": "Fairness to Opposing Party and Counsel",
+      "jurisdiction": "Both",
+      "category": "Advocate",
+      "keywords": [
+        "spoliation",
+        "discovery",
+        "witness",
+        "evidence",
+        "frivolous discovery",
+        "trial conduct"
+      ],
+      "summary": "Prohibits obstructing access to evidence, falsifying evidence, counseling witnesses to hide, disobeying tribunal rules, or alluding to inadmissible matters at trial.",
+      "illinoisDistinction": "Key Illinois litigation benchmark alongside Supreme Court Rule 219 discovery sanction standards.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_3_4_fairness_to_opposing_party_and_counsel/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_3_5",
+      "citation": "Rule 3.5",
+      "title": "Impartiality and Decorum of the Tribunal",
+      "jurisdiction": "Both",
+      "category": "Advocate",
+      "keywords": [
+        "ex parte",
+        "juror contact",
+        "decorum",
+        "disruption",
+        "jury"
+      ],
+      "summary": "Bars improper influence on judges or jurors, prohibited ex parte communications, and conduct intended to disrupt a tribunal.",
+      "illinoisDistinction": "Applies strictly to post-trial juror contact rules and judicial communications in Illinois courts.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_3_5_impartiality_and_decorum_of_the_tribunal/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_3_6",
+      "citation": "Rule 3.6",
+      "title": "Trial Publicity",
+      "jurisdiction": "Both",
+      "category": "Advocate",
+      "keywords": [
+        "media",
+        "press",
+        "trial publicity",
+        "material prejudice",
+        "safe harbor"
+      ],
+      "summary": "Prohibits extrajudicial public statements that a lawyer knows or reasonably should know will have a substantial likelihood of materially prejudicing an adjudicative proceeding, with safe-harbor disclosures.",
+      "illinoisDistinction": "Illinois Rule 3.6 enumerates specific public-record facts permitted for release and right-of-reply exceptions.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_3_6_trial_publicity/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_3_7",
+      "citation": "Rule 3.7",
+      "title": "Lawyer as Witness",
+      "jurisdiction": "Both",
+      "category": "Advocate",
+      "keywords": [
+        "witness",
+        "advocate-witness",
+        "disqualification",
+        "hardship"
+      ],
+      "summary": "Prohibits acting as advocate at trial where the lawyer is likely to be a necessary witness, subject to uncontested-issue, fee-value, or substantial-hardship exceptions.",
+      "illinoisDistinction": "Conflicts under Rule 3.7 generally do not impute automatically to other lawyers in the firm unless precluded by Rules 1.7 or 1.9.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_3_7_lawyer_as_witness/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_3_8",
+      "citation": "Rule 3.8",
+      "title": "Special Responsibilities of a Prosecutor",
+      "jurisdiction": "Both",
+      "category": "Advocate",
+      "keywords": [
+        "prosecutor",
+        "probable cause",
+        "brady",
+        "exculpatory",
+        "subpoena lawyer",
+        "innocence",
+        "post-conviction"
+      ],
+      "summary": "Requires prosecutors to refrain from prosecuting without probable cause, safeguard accused rights to counsel, disclose exculpatory/mitigating evidence, and act upon clear new evidence of wrongful conviction.",
+      "illinoisDistinction": "Illinois Rule 3.8 incorporates explicit post-conviction disclosure and investigation duties when new, credible, and material evidence of innocence emerges.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_3_8_special_responsibilities_of_a_prosecutor/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_3_9",
+      "citation": "Rule 3.9",
+      "title": "Advocate in Nonadjudicative Proceedings",
+      "jurisdiction": "Both",
+      "category": "Advocate",
+      "keywords": [
+        "legislature",
+        "administrative agency",
+        "rulemaking",
+        "representative capacity"
+      ],
+      "summary": "Requires disclosing representative capacity and observing candor rules when appearing before legislative bodies or administrative agencies in nonadjudicative proceedings.",
+      "illinoisDistinction": "Applies to municipal boards, Illinois General Assembly testimony, and administrative rulemaking.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_3_9_advocate_in_nonadjudicative_proceedings/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_4_1",
+      "citation": "Rule 4.1",
+      "title": "Truthfulness in Statements to Others",
+      "jurisdiction": "Both",
+      "category": "Transactions with Others",
+      "keywords": [
+        "truthfulness",
+        "misrepresentation",
+        "negotiation",
+        "puffery",
+        "material fact"
+      ],
+      "summary": "Prohibits knowingly making a false statement of material fact or law to a third person or failing to disclose a material fact when necessary to avoid assisting client crime or fraud (unless barred by 1.6).",
+      "illinoisDistinction": "Comment [2] draws the practical boundary between material misrepresentations and permissible negotiation conventions (like price/valuation expectations).",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_4_1_truthfulness_in_statements_to_others/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_4_2",
+      "citation": "Rule 4.2",
+      "title": "Communication with Person Represented by Counsel",
+      "jurisdiction": "Both",
+      "category": "Transactions with Others",
+      "keywords": [
+        "no contact",
+        "represented party",
+        "consent of counsel",
+        "organization employees"
+      ],
+      "summary": "Prohibits communicating about the subject of representation with a person the lawyer knows to be represented by another lawyer in the matter without counsel's consent or legal authorization.",
+      "illinoisDistinction": "In organizational disputes, applies to constituent decision-makers, managerial employees, or employees whose acts may be imputed to the organization.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_4_2_communication_with_person_represented_by_counsel/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_4_3",
+      "citation": "Rule 4.3",
+      "title": "Dealing with Unrepresented Person",
+      "jurisdiction": "Both",
+      "category": "Transactions with Others",
+      "keywords": [
+        "unrepresented",
+        "pro se",
+        "disinterested",
+        "legal advice"
+      ],
+      "summary": "Prohibits implying disinterestedness to unrepresented persons, requires clarifying role when misunderstood, and forbids giving legal advice beyond advising to secure counsel when interests conflict.",
+      "illinoisDistinction": "High-frequency rule in eviction, family, small claims, and pro se litigant settlement negotiations in Illinois.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_4_3_dealing_with_unrepresented_person/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_4_4",
+      "citation": "Rule 4.4",
+      "title": "Respect for Rights of Third Persons",
+      "jurisdiction": "Both",
+      "category": "Transactions with Others",
+      "keywords": [
+        "inadvertent disclosure",
+        "metadata",
+        "harassment",
+        "embarrass",
+        "burden",
+        "third person"
+      ],
+      "summary": "Prohibits using means having no substantial purpose other than to embarrass, delay, or burden third persons; requires promptly notifying sender upon receiving inadvertently sent documents or ESI.",
+      "illinoisDistinction": "Notice-only baseline for inadvertently received documents/metadata, leaving admissibility or privilege waiver to substantive civil/evidence law.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_4_4_respect_for_rights_of_third_persons/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_5_1",
+      "citation": "Rule 5.1",
+      "title": "Responsibilities of Partners & Supervisory Lawyers",
+      "jurisdiction": "Both",
+      "category": "Law Firms & Associations",
+      "keywords": [
+        "supervision",
+        "partner",
+        "managing lawyer",
+        "vicarious ethics",
+        "reasonable assurance"
+      ],
+      "summary": "Requires partners and managerial lawyers to put reasonable measures in place ensuring firm-wide conformity with the Rules and imposes responsibility for ordered or unmitigated known violations.",
+      "illinoisDistinction": "Frequently cited alongside Rule 1.15 supervision failures in ARDC proceedings.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_5_1_responsibilities_of_partners_managers_and_supervisory_lawyers/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_5_2",
+      "citation": "Rule 5.2",
+      "title": "Responsibilities of a Subordinate Lawyer",
+      "jurisdiction": "Both",
+      "category": "Law Firms & Associations",
+      "keywords": [
+        "subordinate",
+        "associate",
+        "following orders",
+        "arguable question"
+      ],
+      "summary": "Bound by the Rules even when acting at another's direction, unless acting in accordance with a supervisory lawyer's reasonable resolution of an arguable question of professional duty.",
+      "illinoisDistinction": "Associates and junior counsel remain personally accountable unless the ethical issue is genuinely arguable.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_5_2_responsibilities_of_a_subordinate_lawyer/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_5_3",
+      "citation": "Rule 5.3",
+      "title": "Responsibilities Regarding Nonlawyer Assistance",
+      "jurisdiction": "Both",
+      "category": "Law Firms & Associations",
+      "keywords": [
+        "paralegal",
+        "legal assistant",
+        "vendor",
+        "cloud",
+        "nonlawyer",
+        "supervision",
+        "outsourcing"
+      ],
+      "summary": "Requires managerial and supervisory lawyers to make reasonable efforts to ensure that conduct of nonlawyer staff and outside service providers (including cloud/AI vendors) is compatible with professional obligations.",
+      "illinoisDistinction": "Core rule governing paralegals, law clerks, investigators, and outside technology vendors in Illinois firms.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_5_3_responsibilities_regarding_nonlawyer_assistance/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_5_4",
+      "citation": "Rule 5.4",
+      "title": "Professional Independence of a Lawyer",
+      "jurisdiction": "Both",
+      "category": "Law Firms & Associations",
+      "keywords": [
+        "fee sharing",
+        "nonlawyer ownership",
+        "mdP",
+        "independence"
+      ],
+      "summary": "Prohibits sharing legal fees with nonlawyers or forming partnerships with nonlawyers if any firm activity consists of the practice of law (subject to narrow exceptions).",
+      "illinoisDistinction": "Note ongoing state variations nationwide; traditional prohibition remains operative under Illinois Article VIII.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_5_4_professional_independence_of_a_lawyer/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_5_5",
+      "citation": "Rule 5.5",
+      "title": "Unauthorized Practice of Law & Multijurisdictional Practice",
+      "jurisdiction": "Both",
+      "category": "Law Firms & Associations",
+      "keywords": [
+        "upl",
+        "unauthorized practice",
+        "multijurisdictional",
+        "pro hac vice",
+        "in-house",
+        "remote practice"
+      ],
+      "summary": "Bars practicing law in a jurisdiction in violation of regulation or assisting another in unauthorized practice; permits temporary practice (pro hac vice, ADR, transactional nexus) and in-house registration.",
+      "illinoisDistinction": "In Illinois, ARDC actively investigates and prosecutes UPL alongside Rule 707 pro hac vice and Rule 716 limited admission for house counsel.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_5_5_unauthorized_practice_of_law_multijurisdictional_practice_of_law/",
+      "secondaryURL": "https://www.iardc.org/Rules"
+    },
+    {
+      "id": "rule_5_6",
+      "citation": "Rule 5.6",
+      "title": "Restrictions on Right to Practice",
+      "jurisdiction": "Both",
+      "category": "Law Firms & Associations",
+      "keywords": [
+        "noncompete",
+        "restrictive covenant",
+        "settlement restriction",
+        "retirement benefits"
+      ],
+      "summary": "Prohibits partnership or employment agreements restricting a lawyer's right to practice after termination (except retirement benefits) and settlement terms restricting future representation.",
+      "illinoisDistinction": "Applies strictly to associate employment contracts and confidential settlement practice-bar clauses.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_5_6_restrictions_on_right_to_practice/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_5_7",
+      "citation": "Rule 5.7",
+      "title": "Responsibilities Regarding Law-Related Services",
+      "jurisdiction": "Both",
+      "category": "Law Firms & Associations",
+      "keywords": [
+        "ancillary services",
+        "law-related services",
+        "distinct entity"
+      ],
+      "summary": "Applies the Rules of Professional Conduct to law-related ancillary services unless provided separately with clear notice that protections of client-lawyer relationship do not apply.",
+      "illinoisDistinction": "Applies when firms offer consulting, title, lobbying, or financial compliance subsidiaries.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_5_7_responsibilities_regarding_law_related_services/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_6_1",
+      "citation": "Rule 6.1",
+      "title": "Voluntary Pro Bono Publico Service",
+      "jurisdiction": "Both",
+      "category": "Public Service",
+      "keywords": [
+        "pro bono",
+        "public service",
+        "legal aid",
+        "indigent"
+      ],
+      "summary": "Sets an aspirational standard of professional public service (50 hours/year under ABA Model Rule 6.1) focusing on persons of limited means.",
+      "illinoisDistinction": "Illinois Supreme Court Rule 756(f) requires annual mandatory pro bono reporting with registration (while keeping actual pro bono service voluntary).",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_6_1_voluntary_pro_bono_publico_service/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_6_2_and_6_5",
+      "citation": "Rule 6.2 & 6.5",
+      "title": "Appointments & Limited Legal Services Clinics",
+      "jurisdiction": "Both",
+      "category": "Public Service",
+      "keywords": [
+        "court appointment",
+        "legal clinic",
+        "hotline",
+        "short-term limited services",
+        "conflicts"
+      ],
+      "summary": "Addresses avoiding appointments without good cause (Rule 6.2) and relaxing full conflict checks in nonprofit/court-annexed short-term limited legal service clinics when lawyer has no actual conflict knowledge (Rule 6.5).",
+      "illinoisDistinction": "Facilitates law school legal clinics, Illinois Free Legal Answers, and court help-desk advice programs.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_6_5_nonprofit_and_court_annexed_limited_legal_services_programs/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_7_1",
+      "citation": "Rule 7.1",
+      "title": "Communications Concerning a Lawyer's Services",
+      "jurisdiction": "Both",
+      "category": "Legal Services",
+      "keywords": [
+        "advertising",
+        "marketing",
+        "false or misleading",
+        "testimonials",
+        "omission"
+      ],
+      "summary": "Prohibits false or misleading communications about a lawyer or the lawyer's services, including material omissions or unjustified expectations.",
+      "illinoisDistinction": "Overarching truth-in-advertising rule governing websites, firm names, badges, and social media.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_7_1_communications_concerning_a_lawyer_s_services/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_7_2_and_7_3",
+      "citation": "Rule 7.2 & 7.3",
+      "title": "Advertising & Solicitation of Clients",
+      "jurisdiction": "Both",
+      "category": "Legal Services",
+      "keywords": [
+        "solicitation",
+        "in-person",
+        "live telephone",
+        "advertising",
+        "certified specialist",
+        "referral"
+      ],
+      "summary": "Permits truthful advertising across media while barring live person-to-person pecuniary solicitation of non-lawyers/non-family, coercion, or unapproved referral payments.",
+      "illinoisDistinction": "Illinois Rule 7.3 includes specific notice/labeling considerations for targeted written solicitations and strict anti-harassment rules.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_7_3_solicitation_of_clients/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_8_1",
+      "citation": "Rule 8.1",
+      "title": "Bar Admission and Disciplinary Matters",
+      "jurisdiction": "Both",
+      "category": "Integrity of Profession",
+      "keywords": [
+        "bar admission",
+        "character and fitness",
+        "candor",
+        "ardc",
+        "disciplinary inquiry"
+      ],
+      "summary": "Prohibits knowingly making false statements of material fact or failing to disclose facts necessary to correct a misapprehension or respond to a lawful demand in bar admission or disciplinary matters.",
+      "illinoisDistinction": "Failure to cooperate with an ARDC investigation or candor omissions on Illinois Character & Fitness applications can independently trigger discipline or denial.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_8_1_bar_admission_and_disciplinary_matters/",
+      "secondaryURL": "https://www.iardc.org/Rules"
+    },
+    {
+      "id": "rule_8_2",
+      "citation": "Rule 8.2",
+      "title": "Judicial and Legal Officials",
+      "jurisdiction": "Both",
+      "category": "Integrity of Profession",
+      "keywords": [
+        "judicial criticism",
+        "judicial candidate",
+        "reckless disregard",
+        "integrity"
+      ],
+      "summary": "Prohibits statements knowing to be false or with reckless disregard for truth concerning qualifications or integrity of a judge, adjudicatory officer, or public legal officer.",
+      "illinoisDistinction": "Also requires judicial candidates to comply with applicable provisions of the Illinois Code of Judicial Conduct.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_8_2_judicial_and_legal_officials/",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "rule_8_3",
+      "citation": "Rule 8.3",
+      "title": "Reporting Professional Misconduct (In re Himmel)",
+      "jurisdiction": "Both",
+      "category": "Integrity of Profession",
+      "keywords": [
+        "himmel",
+        "reporting misconduct",
+        "ardc",
+        "snitch rule",
+        "fraud",
+        "dishonesty",
+        "trustworthiness"
+      ],
+      "summary": "Requires reporting another lawyer's violation raising a substantial question as to honesty, trustworthiness, or fitness, unless protected by Rule 1.6.",
+      "illinoisDistinction": "Critical Illinois precedent: In re Himmel (1988) enforced strict suspension for failure to report unprivileged knowledge of another attorney's conversion to the ARDC even when client asked not to report.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_8_3_reporting_professional_misconduct/",
+      "secondaryURL": "https://www.iardc.org/Rules"
+    },
+    {
+      "id": "rule_8_4",
+      "citation": "Rule 8.4",
+      "title": "Misconduct",
+      "jurisdiction": "Both",
+      "category": "Integrity of Profession",
+      "keywords": [
+        "misconduct",
+        "dishonesty",
+        "fraud",
+        "deceit",
+        "criminal act",
+        "harassment",
+        "discrimination",
+        "prejudicial to justice"
+      ],
+      "summary": "Defines professional misconduct including rule violations, criminal acts reflecting adversely on fitness, dishonesty/fraud/deceit/misrepresentation, conduct prejudicial to administration of justice, and harassment/discrimination.",
+      "illinoisDistinction": "Illinois Rule 8.4(j) governs discriminatory acts violating federal/state/local statute or ordinance; 8.4(a)-(d) drive most ARDC formal complaints.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_8_4_misconduct/",
+      "secondaryURL": "https://www.iardc.org/Rules"
+    },
+    {
+      "id": "rule_8_5",
+      "citation": "Rule 8.5",
+      "title": "Disciplinary Authority & Choice of Law",
+      "jurisdiction": "Both",
+      "category": "Integrity of Profession",
+      "keywords": [
+        "choice of law",
+        "disciplinary jurisdiction",
+        "predominant effect"
+      ],
+      "summary": "Subjects admitted or temporarily practicing lawyers to disciplinary authority and selects governing ethics rules by tribunal location (for court matters) or where conduct/predominant effect occurs.",
+      "illinoisDistinction": "Illinois ARDC exercises jurisdiction over Illinois-licensed attorneys wherever conduct occurs and over out-of-state attorneys providing legal services in Illinois.",
+      "sourceURL": "https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_8_5_disciplinary_authority_choice_of_law/",
+      "secondaryURL": "https://www.iardc.org/Rules"
+    },
+    {
+      "id": "ardc_portal_and_art__vii",
+      "citation": "ARDC Portal & Art. VII",
+      "title": "Illinois ARDC Rules on Admission & Discipline of Attorneys",
+      "jurisdiction": "Illinois ARDC",
+      "category": "ARDC & Discipline",
+      "keywords": [
+        "ardc",
+        "article vii",
+        "rule 751",
+        "rule 753",
+        "rule 756",
+        "registration",
+        "mcle",
+        "inquiry board",
+        "hearing board",
+        "review board"
+      ],
+      "summary": "Governs attorney registration (Rule 756), ARDC Inquiry/Hearing/Review Board disciplinary proceedings, suspension, disbarment on consent (Rule 762), and reinstatement (Rule 767).",
+      "illinoisDistinction": "Official ARDC Rules page tracks all Supreme Court Article VII procedural rules, malpractice insurance/self-assessment (PMBR), and IOLTA compliance.",
+      "sourceURL": "https://www.iardc.org/Rules",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "il_s_ct__rule_711",
+      "citation": "IL S.Ct. Rule 711",
+      "title": "Representation by Supervised Law Students & Graduates",
+      "jurisdiction": "Illinois ARDC",
+      "category": "ARDC & Discipline",
+      "keywords": [
+        "711",
+        "rule 711",
+        "student practice",
+        "clinical",
+        "externship",
+        "temporary licensing"
+      ],
+      "summary": "Authorizes eligible law students (who have completed half of required credits) and recent graduates to perform supervised legal work and appear in Illinois courts for legal aid, clinics, and government offices.",
+      "illinoisDistinction": "Essential Illinois Supreme Court Article VII rule for law student externships, legal clinics, and public-interest practice prior to bar admission.",
+      "sourceURL": "https://www.iardc.org/Rules",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    },
+    {
+      "id": "il_code_of_judicial_conduct",
+      "citation": "IL Code of Judicial Conduct",
+      "title": "Illinois Code of Judicial Conduct (2023 Canon Revisions)",
+      "jurisdiction": "Illinois ARDC",
+      "category": "ARDC & Discipline",
+      "keywords": [
+        "judicial conduct",
+        "canon",
+        "recusal",
+        "disqualification",
+        "ex parte",
+        "gifts",
+        "rule 63"
+      ],
+      "summary": "Establishes standards for Illinois judges covering independence, impartiality, recusal, ex parte communications, and extrajudicial activities.",
+      "illinoisDistinction": "Hosted on the ARDC Rules portal alongside Article VIII and Article VII disciplinary provisions.",
+      "sourceURL": "https://www.iardc.org/Rules",
+      "secondaryURL": "https://www.illinoiscourts.gov/rules/supreme-court-rules?a=viii"
+    }
+  ]
+}

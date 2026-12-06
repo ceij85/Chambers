@@ -8,14 +8,14 @@ import AppKit
 // MARK: - Chambers Optical Liquid Glass & Archival Paper Design System
 // Shared across iOS, iPadOS, macOS, and watchOS.
 // Typography: Baskerville (legible editorial legal headings & quotes) + Avenir Next (crisp UI & prose).
-// Themes: Cobalt Skyline, Dark Archival Paper, Archival Paper, Obsidian Glass, and Midnight Ink.
+// Themes: Cobalt Skyline, Emerald Aurora, Amethyst Dusk, Dark Archival Paper, and Archival Paper.
 
 public enum ChambersBackdropStyle: String, CaseIterable, Identifiable, Codable, Sendable {
     case cobaltSkyline = "Cobalt Skyline"
+    case emeraldAurora = "Emerald Aurora"
+    case amethystDusk = "Amethyst Dusk"
     case darkArchivalPaper = "Dark Archival Paper"
     case archivalPaper = "Archival Paper"
-    case obsidianGlass = "Obsidian Glass"
-    case midnightInk = "Midnight Ink"
 
     public var id: String { rawValue }
 
@@ -30,30 +30,30 @@ public enum ChambersBackdropStyle: String, CaseIterable, Identifiable, Codable, 
     public var themeAccent: Color {
         switch self {
         case .cobaltSkyline:
-            return Color(red: 0.44, green: 0.73, blue: 1.00)
+            return Color(red: 0.45, green: 0.78, blue: 1.00)
+        case .emeraldAurora:
+            return Color(red: 0.36, green: 0.88, blue: 0.72)
+        case .amethystDusk:
+            return Color(red: 0.80, green: 0.67, blue: 1.00)
         case .darkArchivalPaper:
-            return Color(red: 0.56, green: 0.75, blue: 0.99)
+            return Color(red: 0.86, green: 0.79, blue: 0.65)
         case .archivalPaper:
-            return Color(red: 0.114, green: 0.306, blue: 0.569)
-        case .obsidianGlass:
-            return Color(red: 0.55, green: 0.75, blue: 1.00)
-        case .midnightInk:
-            return Color(red: 0.46, green: 0.73, blue: 1.00)
+            return Color(red: 0.145, green: 0.255, blue: 0.450)
         }
     }
 
     public var descriptionText: String {
         switch self {
         case .cobaltSkyline:
-            return "Deep sapphire depth beneath optical frosted glass and crisp typography."
+            return "Luminous sapphire depth, glacier-cyan aurora ribbons, and high-refraction Liquid Glass."
+        case .emeraldAurora:
+            return "Deep oceanic teal and sea-glass jade layers engineered for vivid emerald Liquid Glass."
+        case .amethystDusk:
+            return "Velvet indigo, royal plum, and warm rose-amber horizon glow beneath optical crystal."
         case .darkArchivalPaper:
-            return "Matte-tuned dark cotton paper with fine fiber grain and luminous silver-cobalt ink."
+            return "Heavyweight charcoal-espresso cotton paper with fine fiber tooth and warm parchment ink."
         case .archivalPaper:
-            return "Warm ivory cotton-rag paper with crisp charcoal type and deep Oxford cobalt accents."
-        case .obsidianGlass:
-            return "Spatial graphite and titanium glass engineered for zero distraction on dark displays."
-        case .midnightInk:
-            return "Restrained Prussian ink wash with high-clarity frosted glass surfaces."
+            return "Warm ivory cotton-rag stationery with subtle laid-paper texture and Oxford ink."
         }
     }
 
@@ -63,8 +63,8 @@ public enum ChambersBackdropStyle: String, CaseIterable, Identifiable, Codable, 
         }
         switch raw {
         case "Twilight Dusk": return .darkArchivalPaper
-        case "Oxford Slate": return .obsidianGlass
-        case "Emerald Chambers": return .midnightInk
+        case "Obsidian Glass", "Oxford Slate": return .amethystDusk
+        case "Midnight Ink", "Emerald Chambers": return .emeraldAurora
         default: return .cobaltSkyline
         }
     }
@@ -324,9 +324,20 @@ private struct ArchivalPaperFiberOverlay: View {
                 return CGFloat((seed >> 33) & 0xFFFF) / 65535.0
             }
 
-            let dotLightColor = isDarkPaper ? Color.white.opacity(0.055) : Color.black.opacity(0.042)
-            let dotWarmColor = isDarkPaper ? Color(red: 0.75, green: 0.80, blue: 0.90).opacity(0.04) : Color(red: 0.50, green: 0.42, blue: 0.30).opacity(0.035)
-            let fiberColor = isDarkPaper ? Color.white.opacity(0.036) : Color.black.opacity(0.030)
+            let dotLightColor = isDarkPaper ? Color(red: 0.92, green: 0.87, blue: 0.78).opacity(0.065) : Color(red: 0.36, green: 0.28, blue: 0.18).opacity(0.055)
+            let dotWarmColor = isDarkPaper ? Color(red: 0.78, green: 0.72, blue: 0.62).opacity(0.05) : Color(red: 0.55, green: 0.43, blue: 0.28).opacity(0.048)
+            let fiberColor = isDarkPaper ? Color(red: 0.94, green: 0.89, blue: 0.80).opacity(0.048) : Color(red: 0.34, green: 0.26, blue: 0.16).opacity(0.040)
+            let laidLineColor = isDarkPaper ? Color.white.opacity(0.022) : Color(red: 0.44, green: 0.34, blue: 0.20).opacity(0.032)
+
+            // Subtle horizontal laid-paper watermark lines
+            var y: CGFloat = 14
+            while y < size.height {
+                var rule = Path()
+                rule.move(to: CGPoint(x: 0, y: y))
+                rule.addLine(to: CGPoint(x: size.width, y: y))
+                context.stroke(rule, with: .color(laidLineColor), lineWidth: 0.5)
+                y += 18
+            }
 
             let cols = Int(ceil(size.width / step)) + 1
             let rows = Int(ceil(size.height / step)) + 1
@@ -440,144 +451,154 @@ public struct ScholarBackdrop: View {
         ZStack {
             switch style {
             case .archivalPaper:
+                // Heavyweight warm cotton-rag stationery with subtle parchment warmth & laid fiber grain
                 LinearGradient(
                     colors: [
-                        Color(red: 0.985, green: 0.974, blue: 0.950),
-                        Color(red: 0.942, green: 0.922, blue: 0.885),
-                        Color(red: 0.972, green: 0.958, blue: 0.928)
+                        Color(red: 0.976, green: 0.957, blue: 0.916),
+                        Color(red: 0.925, green: 0.894, blue: 0.836),
+                        Color(red: 0.958, green: 0.937, blue: 0.892)
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
-                if !reduceTransparency {
-                    RadialGradient(
-                        colors: [Color(red: 0.72, green: 0.82, blue: 0.96).opacity(0.32), .clear],
-                        center: .topTrailing,
-                        startRadius: 20,
-                        endRadius: 680
-                    )
-                    SignatureOpticalCaustics(accent: style.themeAccent, isLight: true, intensity: 0.55)
-                }
+                RadialGradient(
+                    colors: [Color(red: 1.00, green: 0.985, blue: 0.945).opacity(0.55), .clear],
+                    center: .topLeading,
+                    startRadius: 20,
+                    endRadius: 680
+                )
                 ArchivalPaperFiberOverlay(isDarkPaper: false)
                 RadialGradient(
-                    colors: [Color.clear, Color.black.opacity(0.05)],
+                    colors: [Color.clear, Color(red: 0.38, green: 0.28, blue: 0.14).opacity(0.09)],
                     center: .center,
-                    startRadius: 160,
-                    endRadius: 920
+                    startRadius: 140,
+                    endRadius: 900
                 )
 
             case .darkArchivalPaper:
-                // Heavyweight matte charcoal cotton-rag stationery with crisp fiber tooth & optical depth
+                // Heavyweight dark espresso-charcoal cotton stationery with warm parchment fiber tooth
                 LinearGradient(
                     colors: [
-                        Color(red: 0.068, green: 0.075, blue: 0.090),
-                        Color(red: 0.108, green: 0.118, blue: 0.142),
-                        Color(red: 0.058, green: 0.064, blue: 0.078)
+                        Color(red: 0.084, green: 0.078, blue: 0.074),
+                        Color(red: 0.124, green: 0.116, blue: 0.108),
+                        Color(red: 0.070, green: 0.065, blue: 0.062)
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
                 if !reduceTransparency {
                     RadialGradient(
-                        colors: [Color(red: 0.24, green: 0.36, blue: 0.56).opacity(0.24), .clear],
+                        colors: [Color(red: 0.56, green: 0.45, blue: 0.30).opacity(0.18), .clear],
                         center: .topTrailing,
                         startRadius: 30,
                         endRadius: 680
                     )
                     RadialGradient(
-                        colors: [Color.white.opacity(0.065), .clear],
+                        colors: [Color(red: 0.82, green: 0.74, blue: 0.60).opacity(0.08), .clear],
                         center: .bottomLeading,
                         startRadius: 20,
                         endRadius: 620
                     )
-                    SignatureOpticalCaustics(accent: style.themeAccent, isLight: false, intensity: 0.45)
                 }
                 ArchivalPaperFiberOverlay(isDarkPaper: true)
 
             case .cobaltSkyline:
-                // Crisp luminous royal cobalt depth engineered for Clear Liquid Glass refraction
+                // Expressive royal sapphire, glacier cyan & deep ultramarine engineered for vivid Liquid Glass refraction
                 LinearGradient(
                     colors: [
-                        Color(red: 0.045, green: 0.125, blue: 0.330),
-                        Color(red: 0.095, green: 0.255, blue: 0.560),
-                        Color(red: 0.035, green: 0.095, blue: 0.245)
+                        Color(red: 0.032, green: 0.098, blue: 0.310),
+                        Color(red: 0.078, green: 0.250, blue: 0.620),
+                        Color(red: 0.028, green: 0.075, blue: 0.230)
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
                 if !reduceTransparency {
                     RadialGradient(
-                        colors: [Color(red: 0.28, green: 0.60, blue: 1.00).opacity(0.54), .clear],
+                        colors: [Color(red: 0.20, green: 0.72, blue: 1.00).opacity(0.62), .clear],
                         center: .topTrailing,
                         startRadius: 20,
-                        endRadius: 680
+                        endRadius: 660
                     )
                     RadialGradient(
-                        colors: [Color(red: 0.16, green: 0.44, blue: 0.88).opacity(0.44), .clear],
+                        colors: [Color(red: 0.18, green: 0.42, blue: 0.96).opacity(0.54), .clear],
                         center: .bottomLeading,
                         startRadius: 30,
                         endRadius: 660
                     )
                     RadialGradient(
-                        colors: [Color(red: 0.46, green: 0.72, blue: 1.00).opacity(0.20), .clear],
+                        colors: [Color(red: 0.48, green: 0.84, blue: 1.00).opacity(0.24), .clear],
                         center: .center,
                         startRadius: 40,
                         endRadius: 520
                     )
-                    SignatureOpticalCaustics(accent: style.themeAccent, isLight: false, intensity: 1.0)
+                    SignatureOpticalCaustics(accent: style.themeAccent, isLight: false, intensity: 1.15)
                 }
 
-            case .obsidianGlass:
-                // Spatial titanium-graphite dark studio backdrop with subtle specular depth planes
+            case .emeraldAurora:
+                // Vibrant oceanic teal, sea-glass jade & luminous mint depth for radiant Liquid Glass
                 LinearGradient(
                     colors: [
-                        Color(red: 0.036, green: 0.042, blue: 0.056),
-                        Color(red: 0.088, green: 0.100, blue: 0.132),
-                        Color(red: 0.034, green: 0.039, blue: 0.050)
+                        Color(red: 0.018, green: 0.135, blue: 0.155),
+                        Color(red: 0.045, green: 0.290, blue: 0.285),
+                        Color(red: 0.016, green: 0.090, blue: 0.115)
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
                 if !reduceTransparency {
                     RadialGradient(
-                        colors: [Color(red: 0.36, green: 0.58, blue: 0.94).opacity(0.26), .clear],
+                        colors: [Color(red: 0.22, green: 0.86, blue: 0.68).opacity(0.54), .clear],
                         center: .topTrailing,
                         startRadius: 20,
                         endRadius: 660
                     )
                     RadialGradient(
-                        colors: [Color.white.opacity(0.08), .clear],
+                        colors: [Color(red: 0.12, green: 0.56, blue: 0.72).opacity(0.48), .clear],
                         center: .bottomLeading,
-                        startRadius: 40,
-                        endRadius: 600
+                        startRadius: 30,
+                        endRadius: 640
                     )
-                    SignatureOpticalCaustics(accent: style.themeAccent, isLight: false, intensity: 0.68)
+                    RadialGradient(
+                        colors: [Color(red: 0.48, green: 0.94, blue: 0.80).opacity(0.20), .clear],
+                        center: .center,
+                        startRadius: 40,
+                        endRadius: 500
+                    )
+                    SignatureOpticalCaustics(accent: style.themeAccent, isLight: false, intensity: 1.10)
                 }
 
-            case .midnightInk:
+            case .amethystDusk:
+                // Expressive velvet indigo, royal plum & rose-amber twilight horizon beneath optical crystal
                 LinearGradient(
                     colors: [
-                        Color(red: 0.022, green: 0.050, blue: 0.115),
-                        Color(red: 0.060, green: 0.125, blue: 0.255),
-                        Color(red: 0.022, green: 0.045, blue: 0.095)
+                        Color(red: 0.082, green: 0.048, blue: 0.215),
+                        Color(red: 0.195, green: 0.095, blue: 0.355),
+                        Color(red: 0.055, green: 0.032, blue: 0.145)
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
                 )
                 if !reduceTransparency {
                     RadialGradient(
-                        colors: [Color(red: 0.26, green: 0.54, blue: 0.96).opacity(0.34), .clear],
-                        center: .topLeading,
+                        colors: [Color(red: 0.72, green: 0.42, blue: 0.96).opacity(0.52), .clear],
+                        center: .topTrailing,
                         startRadius: 20,
-                        endRadius: 640
+                        endRadius: 660
                     )
                     RadialGradient(
-                        colors: [Color(red: 0.18, green: 0.38, blue: 0.78).opacity(0.26), .clear],
-                        center: .bottomTrailing,
+                        colors: [Color(red: 0.92, green: 0.46, blue: 0.58).opacity(0.34), .clear],
+                        center: .bottomLeading,
                         startRadius: 30,
-                        endRadius: 600
+                        endRadius: 620
                     )
-                    SignatureOpticalCaustics(accent: style.themeAccent, isLight: false, intensity: 0.80)
+                    RadialGradient(
+                        colors: [Color(red: 0.52, green: 0.62, blue: 1.00).opacity(0.24), .clear],
+                        center: .center,
+                        startRadius: 40,
+                        endRadius: 520
+                    )
+                    SignatureOpticalCaustics(accent: style.themeAccent, isLight: false, intensity: 1.12)
                 }
             }
         }
@@ -641,22 +662,28 @@ public struct ChambersGlassActionModifier: ViewModifier {
             if #available(iOS 26.0, macOS 26.0, watchOS 26.0, *) {
                 content
                     .glassEffect(
-                        prominent
-                            ? .clear.tint(activeTint.opacity(isLight ? 0.62 : 0.36)).interactive()
-                            : .clear.interactive(),
+                        {
+                            if prominent {
+                                return .clear.tint(activeTint.opacity(isLight ? 0.68 : 0.44)).interactive()
+                            } else if let tint {
+                                return .clear.tint(tint.opacity(isLight ? 0.16 : 0.14)).interactive()
+                            } else {
+                                return .clear.interactive()
+                            }
+                        }(),
                         in: shape
                     )
                     .overlay(
                         shape.strokeBorder(
                             LinearGradient(
                                 colors: [
-                                    Color.white.opacity(isLight ? 0.65 : 0.42),
-                                    (prominent ? activeTint : Color.white).opacity(0.10)
+                                    Color.white.opacity(prominent ? (isLight ? 0.72 : 0.50) : (isLight ? 0.60 : 0.38)),
+                                    (prominent ? activeTint : (tint ?? Color.white)).opacity(prominent ? 0.22 : 0.10)
                                 ],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
                             ),
-                            lineWidth: 0.6
+                            lineWidth: prominent ? 0.85 : 0.6
                         )
                     )
             } else {
@@ -917,9 +944,17 @@ public struct ScholarCard<Content: View>: View {
             if #available(iOS 26.0, macOS 26.0, watchOS 26.0, *) {
                 // Pure Apple Clear Liquid Glass (crystalline transparency + top specular refraction + perimeter bevel)
                 let glass: Glass = {
-                    var base: Glass = accentBorder != nil
-                        ? .clear.tint(accentBorder!.opacity(isLight ? 0.08 : 0.06))
-                        : .clear
+                    var base: Glass = {
+                        if let accentBorder {
+                            return .clear.tint(accentBorder.opacity(isLight ? 0.10 : 0.08))
+                        }
+                        if isPaper {
+                            return isLight
+                                ? .clear.tint(Color(red: 0.99, green: 0.97, blue: 0.91).opacity(0.45))
+                                : .clear.tint(Color(red: 0.17, green: 0.155, blue: 0.145).opacity(0.34))
+                        }
+                        return .clear
+                    }()
                     if interactive {
                         base = base.interactive()
                     }
@@ -934,7 +969,7 @@ public struct ScholarCard<Content: View>: View {
                             .fill(
                                 LinearGradient(
                                     colors: [
-                                        Color.white.opacity(isLight ? 0.22 : (isPaper ? 0.06 : 0.095)),
+                                        Color.white.opacity(isLight ? 0.18 : (isPaper ? 0.045 : 0.095)),
                                         Color.clear
                                     ],
                                     startPoint: .top,
@@ -947,8 +982,9 @@ public struct ScholarCard<Content: View>: View {
                         shape.strokeBorder(
                             LinearGradient(
                                 colors: [
-                                    (accentBorder ?? Color.white).opacity(isLight ? 0.68 : (isPaper ? 0.34 : 0.54)),
-                                    Color.white.opacity(isLight ? 0.20 : 0.12),
+                                    (accentBorder ?? (isPaper ? Color(red: 0.88, green: 0.82, blue: 0.70) : Color.white))
+                                        .opacity(isLight ? 0.55 : (isPaper ? 0.28 : 0.54)),
+                                    Color.white.opacity(isLight ? 0.16 : 0.10),
                                     (isLight ? Color.black : Color.white).opacity(0.05)
                                 ],
                                 startPoint: .topLeading,

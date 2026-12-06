@@ -1631,10 +1631,6 @@ private struct PencilScratchpadCanvas: UIViewRepresentable {
 
         private func resolveToolPicker(for canvas: PKCanvasView) -> PKToolPicker {
             if let existing = currentPicker { return existing }
-            if let window = canvas.window, let shared = PKToolPicker.shared(for: window) {
-                currentPicker = shared
-                return shared
-            }
             let created = PKToolPicker()
             currentPicker = created
             return created
@@ -1671,10 +1667,6 @@ private struct PencilScratchpadCanvas: UIViewRepresentable {
                 picker.setVisible(false, forFirstResponder: canvas)
                 picker.removeObserver(canvas)
                 picker.removeObserver(self)
-            } else if let window = canvas.window, let shared = PKToolPicker.shared(for: window) {
-                shared.setVisible(false, forFirstResponder: canvas)
-                shared.removeObserver(canvas)
-                shared.removeObserver(self)
             }
             if canvas.isFirstResponder {
                 canvas.resignFirstResponder()
